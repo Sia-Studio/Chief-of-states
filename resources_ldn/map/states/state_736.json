@@ -1,0 +1,16 @@
+{
+  "id" : "state_736",
+  "owner" : "TAC",
+  "type" : "land",
+  "cantons" : [ 824 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "ESK", "TAC" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

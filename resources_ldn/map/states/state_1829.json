@@ -1,0 +1,16 @@
+{
+  "id" : "state_1829",
+  "owner" : "VHA",
+  "type" : "land",
+  "cantons" : [ 2033, 2053 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "VHA" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

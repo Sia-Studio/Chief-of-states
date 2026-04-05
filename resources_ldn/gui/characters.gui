@@ -1,0 +1,141 @@
+# file: resources_ldn/gui/characters.gui
+gui "characters" {
+
+    blocks_input = true
+
+    ghost "layout_root" {
+        x = 0
+        y = 156
+        width = 560
+        height = 563
+    }
+
+    picture "background" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 156
+        width = 560
+        height = 563
+    }
+
+    button "close.gui" {
+        background = "textures/gui/close_button.png"
+        x = 500
+        y = 166
+        width = 48
+        height = 48
+    }
+
+    text "title" {
+        value = "PERSONNAGE"
+        x = 20
+        y = 166
+        size = 22
+    }
+
+    picture "office_picture" {
+        source = "textures/offices/advisor_office.png"
+        x = 20
+        y = 209
+        width = 166
+        height = 208
+    }
+
+    picture "portrait" {
+        source = "@characters.selected.portrait"
+        x = 20
+        y = 209
+        width = 166
+        height = 208
+    }
+
+    text "name" {
+        value = "@characters.selected.name"
+        x = 230
+        y = 224
+        size = 20
+        max_width = 260
+    }
+
+    text "role" {
+        value = "@characters.selected.role"
+        x = 230
+        y = 254
+        size = 16
+        max_width = 260
+    }
+
+    text "country" {
+        value = "Pays: @characters.selected.country"
+        x = 230
+        y = 281
+        size = 14
+        max_width = 260
+    }
+
+    text "party" {
+        value = "Parti: @characters.selected.party"
+        x = 230
+        y = 304
+        size = 14
+        max_width = 400
+    }
+
+    text "age" {
+        value = "Âge: @characters.selected.age"
+        x = 230
+        y = 327
+        size = 14
+        max_width = 260
+    }
+
+    text "popularity" {
+        value = "Popularité: @characters.selected.popularity"
+        x = 230
+        y = 350
+        size = 14
+        max_width = 260
+    }
+
+    text "biography_title" {
+        value = "Biographie"
+        x = 30
+        y = 419
+        size = 18
+    }
+
+    dynamic_text "biography" {
+        value = "@characters.selected.biography"
+        x = 30
+        y = 449
+        size = 14
+        max_width = 470
+    }
+
+    text "traits_title" {
+        value = "Traits"
+        x = 30
+        y = 504
+        size = 18
+    }
+
+    list "traits_list" {
+        x = 30
+        y = 534
+        width = 470
+        height = 140
+        count = "@characters.selected.traits.count"
+        slot_height = 24
+        slot_spacing_y = 4
+
+        block {
+            text "trait.@i" {
+                value = "- @characters.selected.traits.@i.name"
+                x = 0
+                y = 0
+                size = 14
+                max_width = 440
+            }
+        }
+    }
+}

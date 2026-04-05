@@ -1,0 +1,4117 @@
+=================================================
+FILE : fr\example\gui\nationalprojects\NationalProjectsRuntime.java
+=================================================
+
+// file: src/main/java/fr/example/gui/nationalprojects/NationalProjectsRuntime.java
+package fr.example.gui.nationalprojects;
+
+import fr.example.game.country.CountryRuntime;
+
+import java.lang.reflect.Field;
+import java.util.*;
+
+public final class NationalProjectsRuntime {
+
+    private final Map<String, Progress> activeByProjectId = new LinkedHashMap<>();
+    private final Map<String, String> activeByCategory = new LinkedHashMap<>();
+    private final Set<String> completed = new LinkedHashSet<>();
+    private final Set<String> readyToComplete = new LinkedHashSet<>();
+
+    public NationalProjectsRuntime() {}
+
+    public Set<String> getActiveProjectIdsView() {
+        synchronized (this) {
+            if (activeByProjectId.isEmpty()) return Collections.emptySet();
+            return Collections.unmodifiableSet(new LinkedHashSet<>(activeByProjectId.keySet()));
+        }
+    }
+
+    public boolean isActive(String projectId) {
+        if (projectId == null || projectId.isBlank()) return false;
+        String pid = projectId.trim();
+        synchronized (this) {
+            return activeByProjectId.containsKey(pid);
+        }
+    }
+
+    public boolean isCompleted(String projectId) {
+        if (projectId == null || projectId.isBlank()) return false;
+        String pid = projectId.trim();
+        synchronized (this) {
+            return completed.contains(pid);
+        }
+    }
+
+    public int getTotalDays(String projectId) {
+        if (projectId == null || projectId.isBlank()) return -1;
+        String pid = projectId.trim();
+        synchronized (this) {
+            Progress p = activeByProjectId.get(pid);
+            return (p == null) ? -1 : p.totalDays;
+        }
+    }
+
+    public int getRemainingDays(String projectId) {
+        if (projectId == null || projectId.isBlank()) return -1;
+        String pid = projectId.trim();
+        synchronized (this) {
+            Progress p = activeByProjectId.get(pid);
+            return (p == null) ? -1 : p.remainingDays;
+        }
+    }
+
+    // =========================================================
+    // START / TICK / COMPLETE
+    // =========================================================
+
+    public boolean start(CountryRuntime c, String projectId) {
+        if (c == null || projectId == null || projectId.isBlank()) return false;
+
+        String pid = projectId.trim();
+
+        synchronized (this) {
+            if (completed.contains(pid)) return false;
+            if (activeByProjectId.containsKey(pid)) return true;
+        }
+
+        NationalProjectsLoader.loadAllIfNeeded();
+
+        String countryId = (c.getData() == null) ? null : c.getData().getId();
+        List<NationalProjectsLoader.ProjectDef> defs = NationalProjectsLoader.getForCountry(countryId);
+
+        if (defs == null || defs.isEmpty()) {
+            System.err.println("[NPROJECTS][START] defs empty country=" + countryId);
+            return false;
+        }
+
+        NationalProjectsLoader.ProjectDef def = findDef(defs, pid);
+        if (def == null) {
+            System.err.println("[NPROJECTS][START] def not found id=" + pid + " country=" + countryId);
+            return false;
+        }
+
+        // ✅ REQUIRES (AND/OR) : doit être complété pour démarrer
+        if (!prereqOk(def)) {
+            System.out.println("[NPROJECTS][START] blocked by requires id=" + pid + " country=" + countryId);
+            return false;
+        }
+
+        // opposites / règles catégorie (inchangé)
+        Set<String> opposites = findOppositesBidirectional(defs, pid);
+        if (!opposites.isEmpty()) {
+            for (String oppId : opposites) {
+                if (oppId == null || oppId.isBlank()) continue;
+                String o = oppId.trim();
+
+                boolean oppActive;
+                boolean oppCompleted;
+                synchronized (this) {
+                    oppActive = activeByProjectId.containsKey(o);
+                    oppCompleted = completed.contains(o);
+                }
+
+                if (oppActive || oppCompleted) {
+                    System.out.println("[NPROJECTS][START] blocked by opposite id=" + pid
+                            + " opposite=" + o
+                            + " active=" + oppActive
+                            + " completed=" + oppCompleted);
+                    return false;
+                }
+            }
+        }
+
+        String cat = safe(def.category);
+        if (cat.isEmpty()) {
+            System.err.println("[NPROJECTS][START] missing category id=" + pid);
+            return false;
+        }
+
+        synchronized (this) {
+            String already = activeByCategory.get(cat);
+            if (already != null && !already.isBlank()) {
+                System.out.println("[NPROJECTS][START] category busy cat=" + cat + " active=" + already + " asked=" + pid);
+                return false;
+            }
+
+            int total = Math.max(0, def.timeForCompletionDays);
+
+            Progress prog = new Progress();
+            prog.projectId = pid;
+            prog.category = cat;
+            prog.totalDays = total;
+            prog.remainingDays = total;
+
+            activeByProjectId.put(pid, prog);
+            activeByCategory.put(cat, pid);
+
+            System.out.println("[NPROJECTS][START] ok id=" + pid + " cat=" + cat + " days=" + total + " country=" + countryId);
+
+            if (total <= 0) {
+                markReadyAndPopup(c, prog);
+            }
+        }
+
+        try {
+            NationalProjectsEffectBridge.executeSelectedProjectEffects(c, def);
+        } catch (Throwable t) {
+            System.err.println("[NPROJECTS][EFFECTS] selected_project failed id=" + pid + " : " + t);
+            t.printStackTrace();
+        }
+
+        return true;
+    }
+
+    /** AND of groups, each group = OR alternatives */
+    private boolean prereqOk(NationalProjectsLoader.ProjectDef def) {
+        if (def == null) return true;
+        List<List<String>> groups = def.requiresGroups;
+        if (groups == null || groups.isEmpty()) return true;
+
+        synchronized (this) {
+            for (List<String> g : groups) {
+                if (g == null || g.isEmpty()) continue;
+
+                boolean any = false;
+                for (String id : g) {
+                    if (id == null || id.isBlank()) continue;
+                    if (completed.contains(id.trim())) {
+                        any = true;
+                        break;
+                    }
+                }
+                if (!any) return false; // un groupe OR non satisfait => start interdit
+            }
+        }
+        return true;
+    }
+
+    public void tickDay(CountryRuntime c) {
+        if (c == null) return;
+
+        List<Progress> actives;
+        synchronized (this) {
+            if (activeByProjectId.isEmpty()) return;
+            actives = new ArrayList<>(activeByProjectId.values());
+        }
+
+        for (Progress p : actives) {
+            if (p == null) continue;
+
+            Progress live;
+            synchronized (this) {
+                live = activeByProjectId.get(p.projectId);
+                if (live == null) continue;
+
+                if (readyToComplete.contains(live.projectId)) continue;
+
+                if (live.remainingDays > 0) live.remainingDays -= 1;
+
+                if (live.remainingDays <= 0) {
+                    markReadyAndPopup(c, live);
+                }
+            }
+        }
+    }
+
+    public boolean completeManually(CountryRuntime c, String projectId) {
+        if (c == null || projectId == null || projectId.isBlank()) return false;
+
+        String pid = projectId.trim();
+
+        Progress p;
+        synchronized (this) {
+            if (!readyToComplete.contains(pid)) {
+                System.out.println("[NPROJECTS][COMPLETE] manual refused (not ready) id=" + pid);
+                return false;
+            }
+
+            readyToComplete.remove(pid);
+            p = activeByProjectId.get(pid);
+        }
+
+        if (p == null) {
+            synchronized (this) {
+                completed.add(pid);
+            }
+            System.out.println("[NPROJECTS][COMPLETE] manual forced (progress missing) id=" + pid);
+            return true;
+        }
+
+        completeNow(c, p);
+        return true;
+    }
+
+    private void markReadyAndPopup(CountryRuntime c, Progress p) {
+        if (p == null) return;
+
+        if (!readyToComplete.add(p.projectId)) return;
+
+        System.out.println("[NPROJECTS][READY] id=" + p.projectId
+                + " cat=" + p.category
+                + " country=" + ((c.getData() == null) ? "null" : c.getData().getId()));
+
+        try {
+            NationalProjectsCompletionPopup.openForProject(p.projectId);
+        } catch (Throwable t) {
+            System.err.println("[NPROJECTS][READY] popup failed id=" + p.projectId + " : " + t);
+        }
+    }
+
+    private void completeNow(CountryRuntime c, Progress p) {
+        if (p == null) return;
+
+        synchronized (this) {
+            activeByProjectId.remove(p.projectId);
+
+            String cur = activeByCategory.get(p.category);
+            if (cur != null && cur.equals(p.projectId)) {
+                activeByCategory.remove(p.category);
+            }
+
+            completed.add(p.projectId);
+        }
+
+        System.out.println("[NPROJECTS][COMPLETE] id=" + p.projectId
+                + " cat=" + p.category
+                + " country=" + ((c.getData() == null) ? "null" : c.getData().getId()));
+
+        try {
+            NationalProjectsLoader.loadAllIfNeeded();
+
+            String countryId = (c.getData() == null) ? null : c.getData().getId();
+            List<NationalProjectsLoader.ProjectDef> defs = NationalProjectsLoader.getForCountry(countryId);
+            NationalProjectsLoader.ProjectDef def = findDef(defs, p.projectId);
+
+            if (def == null) {
+                System.err.println("[NPROJECTS][EFFECTS] def not found for complete_project id=" + p.projectId);
+                return;
+            }
+
+            NationalProjectsEffectBridge.executeCompleteProjectEffects(c, def);
+
+        } catch (Throwable t) {
+            System.err.println("[NPROJECTS][EFFECTS] complete_project failed id=" + p.projectId + " : " + t);
+            t.printStackTrace();
+        }
+    }
+
+    // =========================================================
+    // HELPERS
+    // =========================================================
+
+    private static NationalProjectsLoader.ProjectDef findDef(List<NationalProjectsLoader.ProjectDef> defs, String projectId) {
+        if (defs == null || projectId == null) return null;
+        for (NationalProjectsLoader.ProjectDef d : defs) {
+            if (d == null || d.id == null) continue;
+            if (projectId.equals(d.id.trim())) return d;
+        }
+        return null;
+    }
+
+    private static Set<String> findOppositesBidirectional(List<NationalProjectsLoader.ProjectDef> defs, String pid) {
+        Set<String> out = new LinkedHashSet<>();
+        if (defs == null || pid == null) return out;
+
+        NationalProjectsLoader.ProjectDef me = findDef(defs, pid);
+        if (me != null) out.addAll(readOppositeIds(me));
+
+        for (NationalProjectsLoader.ProjectDef d : defs) {
+            if (d == null || d.id == null) continue;
+            String id = d.id.trim();
+            if (id.isEmpty() || id.equals(pid)) continue;
+
+            Set<String> opp = readOppositeIds(d);
+            if (opp.contains(pid)) out.add(id);
+        }
+
+        out.remove(null);
+        out.remove("");
+        out.remove(pid);
+        return out;
+    }
+
+    private static Set<String> readOppositeIds(NationalProjectsLoader.ProjectDef d) {
+        Set<String> out = new LinkedHashSet<>();
+        if (d == null) return out;
+
+        String direct = readStringField(d, "oppositeId");
+        if (direct != null && !direct.isBlank()) out.add(direct.trim());
+
+        out.addAll(readStringListField(d, "opposite"));
+        out.addAll(readStringListField(d, "opposites"));
+        out.addAll(readStringListField(d, "oppositeIds"));
+
+        out.remove(null);
+        out.remove("");
+        return out;
+    }
+
+    private static String readStringField(Object obj, String fieldName) {
+        try {
+            Field f = obj.getClass().getField(fieldName);
+            Object v = f.get(obj);
+            if (v == null) return null;
+            String s = String.valueOf(v).trim();
+            return s.isEmpty() ? null : s;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static Set<String> readStringListField(Object obj, String fieldName) {
+        Set<String> out = new LinkedHashSet<>();
+        try {
+            Field f = obj.getClass().getField(fieldName);
+            Object v = f.get(obj);
+            if (!(v instanceof List<?> list) || list.isEmpty()) return out;
+
+            for (Object it : list) {
+                if (it == null) continue;
+                String s = String.valueOf(it).trim();
+                if (!s.isEmpty()) out.add(s);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static String safe(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        return t.isEmpty() ? "" : t;
+    }
+
+    private static final class Progress {
+        String projectId;
+        String category;
+        int totalDays;
+        int remainingDays;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\NationalProjectsRuntimeService.java
+=================================================
+
+// file: src/main/java/fr/example/gui/nationalprojects/NationalProjectsRuntimeService.java
+package fr.example.gui.nationalprojects;
+
+import java.util.*;
+
+/**
+ * NationalProjectsRuntimeService — COS WM
+ *
+ * ✅ MULTI-CATEGORIES :
+ * - un pays peut avoir plusieurs projets actifs en parallèle
+ * - MAIS jamais 2 projets actifs dans la même catégorie
+ */
+public final class NationalProjectsRuntimeService {
+
+    // countryId -> (category -> ActiveProject)
+    private static final Map<String, Map<String, ActiveProject>> ACTIVE =
+            new HashMap<>();
+
+    private NationalProjectsRuntimeService() {}
+
+    public static ActiveProject getActive(String countryId, String category) {
+        if (countryId == null || countryId.isBlank()) return null;
+        String cid = countryId.trim();
+
+        Map<String, ActiveProject> byCat = ACTIVE.get(cid);
+        if (byCat == null || byCat.isEmpty()) return null;
+
+        String cat = safeCat(category);
+        return byCat.get(cat);
+    }
+
+    /** Compat : retourne le 1er actif (si tu as encore des anciens affichages policy.np.*). */
+    public static ActiveProject getAnyActive(String countryId) {
+        if (countryId == null || countryId.isBlank()) return null;
+        Map<String, ActiveProject> byCat = ACTIVE.get(countryId.trim());
+        if (byCat == null || byCat.isEmpty()) return null;
+        for (ActiveProject ap : byCat.values()) {
+            if (ap != null) return ap;
+        }
+        return null;
+    }
+
+    public static boolean hasActiveInCategory(String countryId, String category) {
+        return getActive(countryId, category) != null;
+    }
+
+    public static boolean start(String countryId, NationalProjectsLoader.ProjectDef def) {
+        if (countryId == null || countryId.isBlank()) return false;
+        if (def == null || def.id == null || def.id.isBlank()) return false;
+
+        String cid = countryId.trim();
+        String cat = safeCat(def.category);
+
+        Map<String, ActiveProject> byCat = ACTIVE.computeIfAbsent(cid, k -> new HashMap<>());
+
+        // règle: jamais 2 projets de la même catégorie en parallèle
+        if (byCat.containsKey(cat)) {
+            System.out.println("[NPROJECTS][RUNTIME][START][DENY] country=" + cid
+                    + " category=" + cat + " alreadyActive=" + byCat.get(cat).id);
+            return false;
+        }
+
+        int total = Math.max(1, def.timeForCompletionDays);
+
+        ActiveProject ap = new ActiveProject();
+        ap.id = def.id.trim();
+        ap.icon = def.icon == null ? "" : def.icon.trim();
+        ap.name = ap.id;
+        ap.category = cat;
+
+        ap.totalDays = total;
+        ap.remainingDays = total;
+
+        ap.active = true;
+        ap.completed = false;
+        ap.progress = 0f;
+
+        byCat.put(cat, ap);
+
+        System.out.println("[NPROJECTS][RUNTIME][START][OK] country=" + cid
+                + " category=" + cat + " id=" + ap.id + " totalDays=" + ap.totalDays);
+
+        return true;
+    }
+
+    /** À appeler 1 fois/jour par pays. */
+    public static void tickDay(String countryId) {
+        if (countryId == null || countryId.isBlank()) return;
+        String cid = countryId.trim();
+
+        Map<String, ActiveProject> byCat = ACTIVE.get(cid);
+        if (byCat == null || byCat.isEmpty()) return;
+
+        for (ActiveProject ap : new ArrayList<>(byCat.values())) {
+            if (ap == null) continue;
+
+            ap.remainingDays = Math.max(0, ap.remainingDays - 1);
+
+            if (ap.remainingDays <= 0) {
+                ap.completed = true;
+                ap.active = false;
+                ap.progress = 1f;
+
+                System.out.println("[NPROJECTS][RUNTIME][DONE] country=" + cid
+                        + " category=" + ap.category + " id=" + ap.id);
+
+                // option: garder en mémoire en “completed”, ou remove
+                // byCat.remove(ap.category);
+            } else {
+                ap.active = true;
+                ap.completed = false;
+                ap.progress = 1f - (ap.remainingDays / (float) Math.max(1, ap.totalDays));
+            }
+        }
+    }
+
+    /** Pour le policy : liste des catégories actives + leurs projets. */
+    public static Map<String, ActiveProject> getAllActiveByCategory(String countryId) {
+        if (countryId == null || countryId.isBlank()) return Map.of();
+        Map<String, ActiveProject> byCat = ACTIVE.get(countryId.trim());
+        if (byCat == null || byCat.isEmpty()) return Map.of();
+        return Map.copyOf(byCat);
+    }
+
+    private static String safeCat(String category) {
+        if (category == null) return "";
+        String c = category.trim();
+        return c.isEmpty() ? "" : c;
+    }
+
+    public static final class ActiveProject {
+        public String id;
+        public String name;
+        public String icon;
+        public String category;
+
+        public int totalDays;
+        public int remainingDays;
+
+        public boolean active = true;
+        public boolean completed = false;
+
+        public float progress = 0f; // 0..1
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\NationalProjectsService.java
+=================================================
+
+// file: src/main/java/fr/example/gui/nationalprojects/NationalProjectsService.java
+package fr.example.gui.nationalprojects;
+
+import fr.example.GameContext;
+import fr.example.game.country.CountryRuntime;
+
+/**
+ * NationalProjectsService — COS WM
+ *
+ * ✅ API attendue:
+ * - buildDatasetForCountry(CountryRuntime)
+ * - startProject(CountryRuntime, String)
+ * - startProjectSafeForPlayer(String) (alias)
+ *
+ * Correction principale:
+ * - startProject() doit appeler NationalProjectsRuntime.start(CountryRuntime, String)
+ *   (et ne doit PAS faker via GuiContext).
+ */
+public final class NationalProjectsService {
+
+    private NationalProjectsService() {}
+
+    // =========================================================
+    // DATASET
+    // =========================================================
+
+    public static NationalProjectsTreeDataset buildDatasetForCountry(CountryRuntime c) {
+
+        String cid = (c == null || c.getData() == null) ? "null" : c.getData().getId();
+        System.out.println("[NPROJECTS][SERVICE] buildDatasetForCountry country=" + cid);
+
+        // ✅ IMPORTANT: s’assurer que le loader est bien chargé
+        NationalProjectsLoader.loadAllIfNeeded();
+
+        NationalProjectsTreeDataset ds =
+                NationalProjectsTreeDatasetBuilder.buildDatasetForCountry(c);
+
+        System.out.println("[NPROJECTS][SERVICE] buildDataset OK nodes=" + ds.nodes.size()
+                + " edges=" + ds.edges.size()
+                + " content=(" + ds.contentWidth + "," + ds.contentHeight + ")");
+
+        return ds;
+    }
+
+    // =========================================================
+    // START PROJECT (RUNTIME)
+    // =========================================================
+
+    public static boolean startProject(CountryRuntime c, String id) {
+
+        if (c == null || c.getData() == null) {
+            System.out.println("[NPROJECTS][SERVICE] startProject FAIL country=null id=" + id);
+            return false;
+        }
+        if (id == null || id.isBlank()) {
+            System.out.println("[NPROJECTS][SERVICE] startProject FAIL blank id");
+            return false;
+        }
+
+        String cid = c.getData().getId();
+        String projId = id.trim();
+
+        System.out.println("[NPROJECTS][SERVICE] startProject request country=" + cid + " id=" + projId);
+
+        try {
+            NationalProjectsRuntime rt = c.getNationalProjectsRuntime();
+            if (rt == null) {
+                System.out.println("[NPROJECTS][SERVICE] startProject FAIL runtime=null");
+                return false;
+            }
+
+            // ✅ BONNE SIGNATURE : start(CountryRuntime, String)
+            boolean ok = rt.start(c, projId);
+
+            System.out.println("[NPROJECTS][SERVICE] startProject runtime ok=" + ok
+                    + " rt=" + rt.getClass().getSimpleName());
+
+            return ok;
+
+        } catch (Throwable t) {
+            System.out.println("[NPROJECTS][SERVICE] startProject ERROR: "
+                    + t.getClass().getSimpleName() + " " + t.getMessage());
+            return false;
+        }
+    }
+
+    // =========================================================
+    // PLAYER HELPERS (compat)
+    // =========================================================
+
+    public static boolean startProjectSafeForPlayer(String projectId) {
+        return startProjectForPlayer(projectId);
+    }
+
+    public static boolean startProjectForPlayer(String projectId) {
+        CountryRuntime c = GameContext.getPlayerCountryOrNull();
+        return startProject(c, projectId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\NationalProjectsTooltipBuilder.java
+=================================================
+
+// file: src/main/java/fr/example/gui/nationalprojects/NationalProjectsTooltipBuilder.java
+package fr.example.gui.nationalprojects;
+
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+
+/**
+ * Injecte: national_projects.node.<id>.tooltip
+ * Texte BRUT: &keys + \n + valeurs finales.
+ * GuiTooltip se charge de traduire + resolve @bindings.
+ */
+public final class NationalProjectsTooltipBuilder {
+
+    private NationalProjectsTooltipBuilder() {}
+
+    public static void injectAllTooltips(CountryRuntime c, NationalProjectsTreeDataset ds) {
+        if (c == null || ds == null) return;
+
+        for (var n : ds.nodes) {
+            if (n == null || n.id == null) continue;
+
+            String tip = buildTooltipForNode(c, ds, n);
+            GuiContext.set("national_projects.node." + n.id + ".tooltip", tip == null ? "" : tip);
+        }
+    }
+
+    /** ✅ Permet au panneau gauche de réutiliser le tooltip injecté */
+    public static String getTooltipForNodeId(String nodeId) {
+        if (nodeId == null || nodeId.isBlank()) return "";
+        String k = "national_projects.node." + nodeId.trim() + ".tooltip";
+        String v = GuiContext.get(k);
+        return v == null ? "" : v;
+    }
+
+    private static String buildTooltipForNode(CountryRuntime c, NationalProjectsTreeDataset ds, NationalProjectsTreeDataset.Node n) {
+        StringBuilder sb = new StringBuilder();
+
+        if (n.name != null && !n.name.isBlank()) sb.append(n.name.trim()).append("\n\n");
+
+        sb.append("&category").append(" : ").append(n.category == null ? "" : n.category).append("\n");
+
+        if (n.completed) sb.append("&status").append(" : ").append("&completed").append("\n");
+        else if (n.active) sb.append("&status").append(" : ").append("&in_progress").append("\n");
+        else if (n.locked) sb.append("&status").append(" : ").append("&locked").append("\n");
+        else if (n.available) sb.append("&status").append(" : ").append("&available").append("\n");
+        else sb.append("&status").append(" : ").append("&unavailable").append("\n");
+
+        if (n.active) {
+            int pct = Math.round(Math.max(0f, Math.min(1f, n.progress)) * 100f);
+            sb.append("&progress").append(" : ").append(pct).append("%\n");
+        }
+
+        boolean hasReq = false;
+        for (var e : ds.edges) {
+            if (e != null && n.id.equals(e.toId)) {
+                if (!hasReq) {
+                    sb.append("\n").append("&requires").append("\n");
+                    hasReq = true;
+                }
+                sb.append("- ").append(e.fromId).append("\n");
+            }
+        }
+
+        return sb.toString().trim();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\NationalProjectsTreeDataset.java
+=================================================
+
+// file: src/main/java/fr/example/gui/nationalprojects/NationalProjectsTreeDataset.java
+package fr.example.gui.nationalprojects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class NationalProjectsTreeDataset {
+
+    public final List<Node> nodes = new ArrayList<>();
+    public final List<Edge> edges = new ArrayList<>();
+
+    // requis scrollbars / bounds
+    public int contentWidth = 0;
+    public int contentHeight = 0;
+
+    public Node findNode(String id) {
+        if (id == null) return null;
+        for (Node n : nodes) {
+            if (n != null && id.equals(n.id)) return n;
+        }
+        return null;
+    }
+
+    public static final class Node {
+        public String id;
+        public String name;
+        public String category;
+        public String icon;
+
+        public int x, y, w, h;
+
+        public boolean visible = true;
+
+        public boolean available = false;
+        public boolean locked = false;
+        public boolean active = false;
+        public boolean completed = false;
+
+        public float progress = 0f;
+
+        // ✅ NEW (pour panneau gauche / policy)
+        public int totalDays = 0;
+        public int remainingDays = 0;
+
+        // ✅ NEW (opposites)
+        // On stocke un seul opposite pour l’UI (suffisant pour ton cas)
+        public String oppositeId = null;
+    }
+
+    public static final class Edge {
+        public String fromId;
+        public String toId;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\NationalProjectsTreeDatasetBuilder.java
+=================================================
+
+// file: src/main/java/fr/example/gui/nationalprojects/NationalProjectsTreeDatasetBuilder.java
+package fr.example.gui.nationalprojects;
+
+import fr.example.game.country.CountryRuntime;
+
+import java.lang.reflect.Field;
+import java.util.*;
+
+public final class NationalProjectsTreeDatasetBuilder {
+
+    private static final int GRID_SIZE = 110;
+    private static final int NODE_W = 96;
+    private static final int NODE_H = 96;
+
+    private static final String UNKNOWN_ICON =
+            "textures/national_projects/unknown_national_project.png";
+
+    private NationalProjectsTreeDatasetBuilder() {}
+
+    public static NationalProjectsTreeDataset buildDatasetForCountry(CountryRuntime c) {
+
+        NationalProjectsTreeDataset ds = new NationalProjectsTreeDataset();
+
+        String countryId = (c == null || c.getData() == null) ? null : c.getData().getId();
+        if (countryId == null || countryId.isBlank()) return ds;
+
+        List<NationalProjectsLoader.ProjectDef> defs =
+                NationalProjectsLoader.getForCountry(countryId);
+
+        if (defs == null || defs.isEmpty()) return ds;
+
+        NationalProjectsRuntime rt = null;
+        try { rt = (c != null) ? c.getNationalProjectsRuntime() : null; } catch (Throwable ignored) {}
+
+        // index
+        Map<String, NationalProjectsLoader.ProjectDef> byId = new HashMap<>();
+        for (NationalProjectsLoader.ProjectDef d : defs) {
+            if (d == null || d.id == null || d.id.isBlank()) continue;
+            byId.put(d.id.trim(), d);
+        }
+
+        // opposites bidir
+        Map<String, Set<String>> oppMap = new HashMap<>();
+        for (NationalProjectsLoader.ProjectDef d : defs) {
+            if (d == null || d.id == null || d.id.isBlank()) continue;
+            String id = d.id.trim();
+
+            Set<String> opps = readOppositeIds(d);
+            if (opps.isEmpty()) continue;
+
+            for (String o : opps) {
+                if (o == null) continue;
+                String opp = o.trim();
+                if (opp.isEmpty()) continue;
+
+                oppMap.computeIfAbsent(id, k -> new LinkedHashSet<>()).add(opp);
+                oppMap.computeIfAbsent(opp, k -> new LinkedHashSet<>()).add(id);
+            }
+        }
+
+        // catégories occupées
+        Set<String> busyCategories = new HashSet<>();
+        if (rt != null) {
+            try {
+                for (String activeId : rt.getActiveProjectIdsView()) {
+                    if (activeId == null || activeId.isBlank()) continue;
+                    NationalProjectsLoader.ProjectDef def = byId.get(activeId.trim());
+                    if (def == null) continue;
+                    String cat = safe(def.category);
+                    if (!cat.isEmpty()) busyCategories.add(cat);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        // ✅ resolve absolute grid positions with relative_position
+        Map<String, int[]> absGridMemo = new HashMap<>();
+        Set<String> resolving = new HashSet<>();
+
+        int maxX = 0;
+        int maxY = 0;
+
+        for (NationalProjectsLoader.ProjectDef d : defs) {
+            if (d == null || d.id == null || d.id.isBlank()) continue;
+
+            String pid = d.id.trim();
+
+            NationalProjectsTreeDataset.Node n = new NationalProjectsTreeDataset.Node();
+            n.id = pid;
+            n.name = "&" + pid;
+
+            n.category = safe(d.category);
+
+            String icon = safe(d.icon);
+            n.icon = icon.isEmpty() ? UNKNOWN_ICON : icon;
+
+            int[] g = resolveAbsGrid(pid, byId, absGridMemo, resolving);
+            int gx = (g == null) ? d.gridX : g[0];
+            int gy = (g == null) ? d.gridY : g[1];
+
+            n.x = gx * GRID_SIZE;
+            n.y = gy * GRID_SIZE;
+            n.w = NODE_W;
+            n.h = NODE_H;
+
+            n.visible = !n.category.isEmpty();
+
+            n.locked = false;
+            n.completed = false;
+            n.active = false;
+            n.available = n.visible;
+
+            int defTotal = Math.max(0, d.timeForCompletionDays);
+            n.totalDays = defTotal;
+            n.remainingDays = defTotal;
+            n.progress = 0f;
+
+            n.oppositeId = resolveFirstOppositeId(d);
+
+            // runtime overlay
+            if (rt != null) {
+
+                boolean completed = false;
+                boolean active = false;
+
+                try { completed = rt.isCompleted(pid); } catch (Throwable ignored) {}
+                try { active = rt.isActive(pid); } catch (Throwable ignored) {}
+
+                n.completed = completed;
+                n.active = active;
+
+                if (n.completed) {
+
+                    n.available = false;
+                    n.locked = false;
+                    n.remainingDays = 0;
+                    n.progress = 1f;
+
+                    try {
+                        int t = rt.getTotalDays(pid);
+                        if (t > 0) n.totalDays = t;
+                    } catch (Throwable ignored) {}
+
+                } else if (n.active) {
+
+                    n.available = false;
+                    n.locked = false;
+
+                    int total = defTotal;
+                    int rem = defTotal;
+
+                    try {
+                        int t = rt.getTotalDays(pid);
+                        if (t >= 0) total = t;
+                    } catch (Throwable ignored) {}
+
+                    try {
+                        int r = rt.getRemainingDays(pid);
+                        if (r >= 0) rem = r;
+                    } catch (Throwable ignored) {}
+
+                    n.totalDays = Math.max(0, total);
+                    n.remainingDays = Math.max(0, rem);
+
+                    if (n.totalDays > 0) {
+                        int done = Math.max(0, n.totalDays - n.remainingDays);
+                        if (done > n.totalDays) done = n.totalDays;
+                        n.progress = (float) done / (float) n.totalDays;
+                    } else {
+                        n.progress = 0f;
+                    }
+
+                } else {
+
+                    // ✅ requires
+                    boolean reqOk = prereqOk(rt, d);
+
+                    boolean busyCat = (!n.category.isEmpty() && busyCategories.contains(n.category));
+
+                    boolean blockedByOpposite = false;
+                    Set<String> opps = oppMap.get(pid);
+                    if (opps != null && !opps.isEmpty()) {
+                        for (String o : opps) {
+                            if (o == null || o.isBlank()) continue;
+                            String opp = o.trim();
+                            boolean oppActive = false;
+                            boolean oppCompleted = false;
+                            try { oppActive = rt.isActive(opp); } catch (Throwable ignored) {}
+                            try { oppCompleted = rt.isCompleted(opp); } catch (Throwable ignored) {}
+                            if (oppActive || oppCompleted) { blockedByOpposite = true; break; }
+                        }
+                    }
+
+                    if (!reqOk || busyCat || blockedByOpposite) {
+                        n.locked = true;
+                        n.available = false;
+                    } else {
+                        n.locked = false;
+                        n.available = n.visible;
+                    }
+
+                    n.progress = 0f;
+                    n.totalDays = defTotal;
+                    n.remainingDays = defTotal;
+                }
+            }
+
+            ds.nodes.add(n);
+
+            maxX = Math.max(maxX, n.x + n.w);
+            maxY = Math.max(maxY, n.y + n.h);
+        }
+
+        // edges from requires (flat) => pour OR on trace tous les liens possibles
+        for (NationalProjectsLoader.ProjectDef d : defs) {
+            if (d == null || d.id == null || d.id.isBlank()) continue;
+            String to = d.id.trim();
+
+            if (d.requiresGroups == null || d.requiresGroups.isEmpty()) continue;
+
+            for (List<String> group : d.requiresGroups) {
+                if (group == null || group.isEmpty()) continue;
+                for (String req : group) {
+                    String from = (req == null) ? "" : req.trim();
+                    if (from.isEmpty()) continue;
+
+                    NationalProjectsTreeDataset.Edge e = new NationalProjectsTreeDataset.Edge();
+                    e.fromId = from;
+                    e.toId = to;
+                    ds.edges.add(e);
+                }
+            }
+        }
+
+        ds.contentWidth = Math.max(0, maxX);
+        ds.contentHeight = Math.max(0, maxY);
+
+        return ds;
+    }
+
+    // =========================================================
+    // requires helper (AND of OR-groups)
+    // =========================================================
+    private static boolean prereqOk(NationalProjectsRuntime rt, NationalProjectsLoader.ProjectDef def) {
+        if (rt == null || def == null) return true;
+        List<List<String>> groups = def.requiresGroups;
+        if (groups == null || groups.isEmpty()) return true;
+
+        for (List<String> g : groups) {
+            if (g == null || g.isEmpty()) continue;
+            boolean any = false;
+            for (String id : g) {
+                if (id == null || id.isBlank()) continue;
+                try {
+                    if (rt.isCompleted(id.trim())) { any = true; break; }
+                } catch (Throwable ignored) {}
+            }
+            if (!any) return false;
+        }
+        return true;
+    }
+
+    // =========================================================
+    // relative_position: abs grid resolver
+    // =========================================================
+    private static int[] resolveAbsGrid(
+            String id,
+            Map<String, NationalProjectsLoader.ProjectDef> byId,
+            Map<String, int[]> memo,
+            Set<String> resolving
+    ) {
+        if (id == null) return null;
+        String pid = id.trim();
+        if (pid.isEmpty()) return null;
+
+        int[] got = memo.get(pid);
+        if (got != null) return got;
+
+        if (!resolving.add(pid)) {
+            // cycle
+            NationalProjectsLoader.ProjectDef d0 = byId.get(pid);
+            int[] cyc = new int[]{ (d0 == null ? 0 : d0.gridX), (d0 == null ? 0 : d0.gridY) };
+            memo.put(pid, cyc);
+            return cyc;
+        }
+
+        NationalProjectsLoader.ProjectDef d = byId.get(pid);
+        if (d == null) {
+            resolving.remove(pid);
+            return null;
+        }
+
+        String rel = safe(d.relative_position);
+        int gx = d.gridX;
+        int gy = d.gridY;
+
+        if (!rel.isEmpty()) {
+            NationalProjectsLoader.ProjectDef anchor = byId.get(rel);
+            if (anchor != null && anchor.id != null) {
+                int[] a = resolveAbsGrid(anchor.id, byId, memo, resolving);
+                if (a != null) {
+                    gx = a[0] + d.gridX;
+                    gy = a[1] + d.gridY;
+                }
+            }
+        }
+
+        int[] out = new int[]{ gx, gy };
+        memo.put(pid, out);
+        resolving.remove(pid);
+        return out;
+    }
+
+    private static String safe(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        return t.isEmpty() ? "" : t;
+    }
+
+    // ---------------------------------------------------------
+    // Opposites tolerant parsing (same spirit)
+    // ---------------------------------------------------------
+    private static Set<String> readOppositeIds(NationalProjectsLoader.ProjectDef d) {
+        Set<String> out = new LinkedHashSet<>();
+        if (d == null) return out;
+
+        String direct = readStringField(d, "oppositeId");
+        if (direct != null && !direct.isBlank()) out.add(direct.trim());
+
+        out.addAll(readStringListField(d, "opposite"));
+        out.addAll(readStringListField(d, "opposites"));
+        out.addAll(readStringListField(d, "oppositeIds"));
+
+        out.remove(null);
+        out.remove("");
+        return out;
+    }
+
+    private static String readStringField(Object obj, String fieldName) {
+        try {
+            Field f = obj.getClass().getField(fieldName);
+            Object v = f.get(obj);
+            if (v == null) return null;
+            String s = String.valueOf(v).trim();
+            return s.isEmpty() ? null : s;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static Set<String> readStringListField(Object obj, String fieldName) {
+        Set<String> out = new LinkedHashSet<>();
+        try {
+            Field f = obj.getClass().getField(fieldName);
+            Object v = f.get(obj);
+            if (!(v instanceof List<?> list) || list.isEmpty()) return out;
+
+            for (Object it : list) {
+                if (it == null) continue;
+                String s = String.valueOf(it).trim();
+                if (!s.isEmpty()) out.add(s);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static String resolveFirstOppositeId(NationalProjectsLoader.ProjectDef d) {
+        if (d == null) return null;
+
+        String direct = readStringField(d, "oppositeId");
+        if (direct != null && !direct.isBlank()) return direct.trim();
+
+        Set<String> a = readStringListField(d, "opposite");
+        if (!a.isEmpty()) return a.iterator().next();
+
+        a = readStringListField(d, "opposites");
+        if (!a.isEmpty()) return a.iterator().next();
+
+        a = readStringListField(d, "oppositeIds");
+        if (!a.isEmpty()) return a.iterator().next();
+
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\ParsedFile.java
+=================================================
+
+package fr.example.gui.nationalprojects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+final class ParsedFile { // package-private (pas public)
+    String allowedCountry;
+    boolean defaultYes = false;
+    final List<ProjectDef> projects = new ArrayList<>();
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalprojects\ProjectDef.java
+=================================================
+
+package fr.example.gui.nationalprojects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class ProjectDef {
+    public String id;
+
+    public String icon = "";
+    public String category = "";
+    public String relativePosition = "";
+
+    public int gridX = 0;
+    public int gridY = 0;
+
+    public final List<String> requires = new ArrayList<>();
+    public final List<String> opposite = new ArrayList<>();
+
+    public boolean isDefault = false;
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalsituation\NationalSituationGuiActionDispatcher.java
+=================================================
+
+package fr.example.gui.nationalsituation;
+
+import fr.example.gui.GuiManager;
+
+/**
+ * NationalSituationGuiActionDispatcher — COS WM
+ *
+ * Actions:
+ * - open_tab.national_situation
+ * - close.tab (si tu veux gérer la fermeture ici, optionnel)
+ */
+public final class NationalSituationGuiActionDispatcher {
+
+    private NationalSituationGuiActionDispatcher() {}
+
+    public static void handle(String action, String arg) {
+
+        if (action == null || action.isBlank()) return;
+
+        switch (action) {
+
+            // ✅ ouverture + injection
+            case "open_tab.national_situation" -> {
+                GuiManager.openTab("national_situation");
+                NationalSituationGuiController.onOpen();
+            }
+
+            // optionnel : si tu routes close.tab ici
+            // case "close.tab" -> GuiManager.closeTab();
+
+            default -> {
+                // silence (ou log si tu veux)
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\nationalsituation\NationalSituationGuiController.java
+=================================================
+
+package fr.example.gui.nationalsituation;
+
+import fr.example.GameContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.nationalsituation.NationalSituationData;
+import fr.example.nationalsituation.NationalSituationModifier;
+
+import java.util.List;
+
+/**
+ * NationalSituationGuiController — COS WM
+ *
+ * Bindings:
+ * - national_situation.count
+ * - national_situation.<i>.id / name / desc / icon / mods
+ *
+ * mods = multi-lignes (split "\n" par GuiText)
+ */
+public final class NationalSituationGuiController {
+
+    private NationalSituationGuiController() {}
+
+    // =================================================
+    // COMPAT (alias)
+    // =================================================
+
+    /**
+     * 🔒 Alias compat : certains appels utilisent encore update()
+     */
+    public static void update() {
+        refresh();
+    }
+
+    /**
+     * 🔒 Alias compat : certains appels peuvent passer un arg.
+     * On l’ignore (pattern ancien).
+     */
+    public static void update(String ignored) {
+        refresh();
+    }
+
+    // =================================================
+    // OPEN / REFRESH
+    // =================================================
+
+    public static void onOpen() {
+        refresh();
+
+        GuiContext.set("np.ctrlw_down", "false");
+    }
+
+    public static void refresh() {
+
+        CountryRuntime country = GameContext.getPlayerCountryOrNull();
+        if (country == null) {
+            return;
+        }
+
+        List<NationalSituationData> actives =
+                country.getNationalSituations().getActiveList();
+
+        // clear old
+        GuiContext.clearPrefix("national_situation.");
+
+        GuiContext.set(
+                "national_situation.count",
+                Integer.toString(actives.size())
+        );
+
+        for (int i = 0; i < actives.size(); i++) {
+
+            NationalSituationData d = actives.get(i);
+            if (d == null) continue;
+
+            GuiContext.set("national_situation." + i + ".id", safe(d.getId()));
+            GuiContext.set("national_situation." + i + ".name", safe(d.getName()));
+            GuiContext.set("national_situation." + i + ".desc", safe(d.getDesc()));
+            GuiContext.set("national_situation." + i + ".icon", safe(d.getIcon()));
+
+            // ✅ multi-lignes
+            GuiContext.set(
+                    "national_situation." + i + ".mods",
+                    buildModsMultiline(d)
+            );
+        }
+    }
+
+    // =================================================
+    // BUILD MODS
+    // =================================================
+
+    private static String buildModsMultiline(NationalSituationData data) {
+
+        if (data == null || data.getModifiers() == null || data.getModifiers().isEmpty()) {
+            return "";
+        }
+
+        StringBuilder sb = new StringBuilder();
+
+        for (NationalSituationModifier m : data.getModifiers()) {
+
+            if (m == null) continue;
+            if (m.getKey() == null || m.getKey().isBlank()) continue;
+
+            if (sb.length() > 0) sb.append("\n");
+
+            String key = m.getKey();
+            float value = m.getValue();
+            int days = m.getDays();
+
+            sb.append(key)
+                    .append(" ")
+                    .append(formatFloat(value))
+                    .append(" (")
+                    .append(days > 0 ? days : 0)
+                    .append("d)");
+        }
+
+        return sb.toString();
+    }
+
+    private static String formatFloat(float v) {
+        // évite -0.15000001
+        float r = Math.round(v * 100f) / 100f;
+
+        // proche d’un int => int
+        if (Math.abs(r - Math.round(r)) < 0.00001f) {
+            return Integer.toString(Math.round(r));
+        }
+
+        String s = Float.toString(r);
+        if (s.contains(".")) {
+            while (s.endsWith("0")) s = s.substring(0, s.length() - 1);
+            if (s.endsWith(".")) s = s.substring(0, s.length() - 1);
+        }
+        return s;
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\parser\GuiListTemplate.java
+=================================================
+
+package fr.example.gui.parser;
+
+import fr.example.gui.elements.GuiElement;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class GuiListTemplate {
+
+    private final List<GuiElement> children = new ArrayList<>();
+
+    public void add(GuiElement e) {
+        if (e != null) children.add(e);
+    }
+
+    public List<GuiElement> getChildren() {
+        return children;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\parser\GuiParser.java
+=================================================
+
+// file: src/main/java/fr/example/gui/parser/GuiParser.java
+package fr.example.gui.parser;
+
+import fr.example.gui.GuiScreen;
+import fr.example.gui.elements.*;
+import fr.example.gui.parser.GuiListTemplate;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public final class GuiParser {
+
+    private GuiParser() {}
+
+    public static GuiScreen parse(Path file) {
+
+        String screenId =
+                file.getFileName().toString().replace(".gui", "");
+
+        GuiScreen screen = new GuiScreen(screenId);
+
+        GuiBlock root = new GuiBlock("__root__");
+
+        Deque<GuiElement> stack = new ArrayDeque<>();
+        stack.push(root);
+
+        Deque<GuiList> listStack = new ArrayDeque<>();
+        Deque<GuiBlock> listTemplateBlocks = new ArrayDeque<>();
+
+        try (BufferedReader br = Files.newBufferedReader(file)) {
+
+            String line;
+            while ((line = br.readLine()) != null) {
+
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#") || line.startsWith("//"))
+                    continue;
+
+                if (line.startsWith("gui ") && line.endsWith("{")) {
+                    continue;
+                }
+
+                if (line.endsWith("{")) {
+
+                    String header = line.substring(0, line.length() - 1).trim();
+
+                    String type;
+                    String id;
+
+                    int firstSpace = header.indexOf(' ');
+                    if (firstSpace < 0) {
+                        type = header;
+                        id = type + "_" + System.nanoTime();
+                    } else {
+                        type = header.substring(0, firstSpace).trim();
+                        id = header.substring(firstSpace + 1).trim();
+                        id = stripQuotes(id);
+                        if (id.isEmpty()) id = type + "_" + System.nanoTime();
+                    }
+
+                    GuiElement element = create(type, id);
+
+                    if (element instanceof GuiList list) {
+
+                        GuiListTemplate tpl = new GuiListTemplate();
+                        list.setTemplate(tpl);
+
+                        GuiElement parent = stack.peek();
+                        if (parent instanceof GuiBlock b) b.add(list);
+                        else screen.addElement(list);
+
+                        stack.push(list);
+                        listStack.push(list);
+                        continue;
+                    }
+
+                    if (!listStack.isEmpty()
+                            && stack.peek() instanceof GuiList
+                            && element instanceof GuiBlock block) {
+
+                        listTemplateBlocks.push(block);
+                        stack.push(block);
+                        continue;
+                    }
+
+                    GuiElement parent = stack.peek();
+                    if (parent instanceof GuiBlock b) b.add(element);
+                    else screen.addElement(element);
+
+                    stack.push(element);
+                    continue;
+                }
+
+                if (line.equals("}")) {
+
+                    GuiElement closed = stack.pop();
+
+                    if (!listTemplateBlocks.isEmpty()
+                            && closed == listTemplateBlocks.peek()) {
+
+                        GuiBlock tplBlock = listTemplateBlocks.pop();
+                        GuiList currentList = listStack.peek();
+
+                        for (GuiElement child : tplBlock.getChildren()) {
+                            currentList.getTemplate().add(child);
+                        }
+                        continue;
+                    }
+
+                    if (closed instanceof GuiList) {
+                        listStack.pop();
+                    }
+                    continue;
+                }
+
+                if (line.contains("=")) {
+                    String[] kv = line.split("=", 2);
+                    String key = kv[0].trim();
+                    Object value = parseValue(kv[1].trim());
+
+                    GuiElement target = stack.peek();
+
+                    boolean isRootTarget = (target == root);
+
+                    if (isRootTarget) {
+
+                        if ("blocks_input".equals(key)) {
+                            if (value instanceof Boolean b) screen.setBlocksMapInput(b);
+                            else if (value instanceof Number n) screen.setBlocksMapInput(n.intValue() != 0);
+                            else screen.setBlocksMapInput("true".equalsIgnoreCase(value.toString()));
+                            continue;
+                        }
+
+                        if ("movable".equals(key)) {
+                            if (value instanceof Boolean b) screen.setMovable(b);
+                            else if (value instanceof Number n) screen.setMovable(n.intValue() != 0);
+                            else screen.setMovable("true".equalsIgnoreCase(value.toString()));
+                            continue;
+                        }
+                    }
+
+                    applyProperty(target, key, value);
+                }
+            }
+
+        } catch (IOException e) {
+            throw new RuntimeException("GUI parse error: " + screenId, e);
+        }
+
+        for (GuiElement e : root.getChildren()) {
+            screen.addElement(e);
+        }
+
+        return screen;
+    }
+
+    private static GuiElement create(String type, String id) {
+        return switch (type) {
+            case "picture" -> new GuiPicture(id);
+            case "text" -> new GuiText(id);
+            case "button" -> new GuiButton(id);
+            case "list" -> new GuiList(id);
+            case "block" -> new GuiBlock(id);
+            case "ghost" -> new GuiGhost(id);
+            case "half_donut" -> new GuiHalfDonut(id);
+            case "party_color" -> new GuiPartyColor(id);
+            case "slider" -> new GuiSlider(id);
+
+            case "scrollbar", "v_scrollbar" -> new GuiScrollBar(id);
+            case "h_scrollbar", "hscrollbar" -> new GuiHScrollBar(id);
+
+            case "progress_bar" -> new GuiProgressBar(id);
+
+            case "national_projects_tree", "national_project_tree" -> new GuiNationalProjectsTree(id);
+
+            default -> throw new RuntimeException("Unknown GUI element: " + type);
+        };
+    }
+
+    private static void applyProperty(GuiElement e, String key, Object v) {
+
+        // =========================================================
+        // ✅ NATIONAL PROJECTS TREE (EARLY)
+        // =========================================================
+        if (e instanceof GuiNationalProjectsTree t) {
+            switch (key) {
+                case "dataset" -> t.setDataset(v == null ? null : v.toString());
+
+                case "scroll_x", "scrollX" -> {
+                    String s = v == null ? null : v.toString().trim();
+                    if (s != null && s.startsWith("@")) s = s.substring(1).trim();
+                    t.setScrollX(s);
+                }
+
+                // ✅ FIX: accepte scroll_y comme dans le .gui
+                case "scroll_y", "scrollY", "tree_scroll_y", "scroll_y_tree", "scrollYTree" -> {
+                    String s = v == null ? null : v.toString().trim();
+                    if (s != null && s.startsWith("@")) s = s.substring(1).trim();
+                    t.setScrollY(s);
+                }
+
+                case "select_action_prefix", "selectActionPrefix" ->
+                        t.setSelectActionPrefix(v == null ? null : v.toString());
+
+                default -> { /* continue normal flow */ }
+            }
+
+            // si c’était une propriété du tree, on sort
+            if ("dataset".equals(key)
+                    || "scroll_x".equals(key) || "scrollX".equals(key)
+                    || "scroll_y".equals(key) || "scrollY".equals(key)
+                    || "tree_scroll_y".equals(key) || "scroll_y_tree".equals(key) || "scrollYTree".equals(key)
+                    || "select_action_prefix".equals(key) || "selectActionPrefix".equals(key)) {
+                return;
+            }
+        }
+
+        // =========================================================
+        // ✅ PROGRESS BAR (early handled)
+        // =========================================================
+        if (e instanceof fr.example.gui.elements.GuiProgressBar pb) {
+            switch (key) {
+                case "color" -> pb.setColor(v == null ? null : v.toString());
+                case "background" -> pb.setBackground(v == null ? null : v.toString());
+                case "value" -> pb.setValue(v == null ? null : v.toString());
+                case "border" -> pb.setBorder(v == null ? null : v.toString());
+                case "draw_border" -> pb.setDrawBorder(parseBool(v));
+                default -> { /* ignore */ }
+            }
+            return;
+        }
+
+        // =========================================================
+        // ✅ NORMAL ELEMENTS
+        // =========================================================
+        switch (key) {
+            case "x" -> { if (v instanceof Number n) e.setX(n.intValue()); }
+            case "y" -> { if (v instanceof Number n) e.setY(n.intValue()); }
+            case "width" -> setW(e, v);
+            case "height" -> setH(e, v);
+
+            case "anchor" -> { if (v instanceof String s) e.setAnchor(s); }
+
+            case "source" -> {
+                if (e instanceof GuiPicture p) p.setSource(v.toString());
+            }
+
+            case "text", "value" -> {
+                if (e instanceof GuiText t) t.setText(v.toString());
+                if (e instanceof GuiButton b) b.setText(v.toString());
+            }
+
+            case "background" -> {
+                if (e instanceof GuiButton b) b.setBackground(v.toString());
+            }
+
+            case "transparent" -> {
+                if (e instanceof GuiButton b && v instanceof Boolean bool) b.setTransparent(bool);
+                else if (e instanceof GuiButton b && v instanceof Number n) b.setTransparent(n.intValue() != 0);
+                else if (e instanceof GuiButton b) b.setTransparent("true".equalsIgnoreCase(v.toString()));
+            }
+
+            case "drag_handle", "dragHandle" -> {
+                if (v instanceof Boolean b) e.setDragHandle(b);
+                else if (v instanceof Number n) e.setDragHandle(n.intValue() != 0);
+                else e.setDragHandle("true".equalsIgnoreCase(v.toString()));
+            }
+
+            case "visible" -> {
+                if (v instanceof Boolean b) {
+                    e.setVisible(b);
+                    e.setVisibleBinding(null);
+                } else if (v instanceof Number n) {
+                    int iv = n.intValue();
+                    e.setVisible(iv != 0);
+                    e.setVisibleBinding(null);
+                } else {
+                    String s = v.toString().trim();
+                    if (s.startsWith("@")) {
+                        e.setVisible(true);
+                        e.setVisibleBinding(s);
+                    } else if ("false".equalsIgnoreCase(s) || "0".equals(s)) {
+                        e.setVisible(false);
+                        e.setVisibleBinding(null);
+                    } else {
+                        e.setVisible(true);
+                        e.setVisibleBinding(null);
+                    }
+                }
+            }
+
+            case "data" -> {
+                if (e instanceof GuiHalfDonut d) {
+                    String s = v.toString();
+                    if (!s.startsWith("@")) s = "@" + s;
+                    d.setData(s);
+                }
+            }
+
+            case "side" -> {
+                if (e instanceof GuiHalfDonut d) d.setSide(v.toString());
+            }
+
+            case "slot_height" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setSlotHeight(n.intValue());
+            }
+            case "slot_spacing_y", "slot_spacing" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setSlotSpacingY(n.intValue());
+            }
+            case "slot_spacing_x" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setSlotSpacingX(n.intValue());
+            }
+            case "slot_width" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setSlotWidth(n.intValue());
+            }
+            case "maxXslot", "max_x_slot" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setMaxXslot(n.intValue());
+            }
+            case "maxYslot", "max_y_slot" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setMaxYslot(n.intValue());
+            }
+            case "maxslot", "max_slots" -> {
+                if (e instanceof GuiList list && v instanceof Number n) list.setMaxSlots(n.intValue());
+            }
+            case "count" -> {
+                if (e instanceof GuiList list) {
+                    if (v instanceof Number n) list.setCount(n.intValue());
+                    else list.setCountBinding(v.toString());
+                }
+            }
+
+            case "enabledBinding", "enabled_binding", "enabled" -> {
+                if (e instanceof GuiButton b) {
+                    String s = v.toString().trim();
+                    b.setEnabledBinding(s);
+                }
+            }
+
+            case "scroll_y", "scrollY" -> {
+                if (e instanceof GuiList list) {
+                    String s = v.toString().trim();
+                    if (s.startsWith("@")) s = s.substring(1).trim();
+                    list.setScrollYBinding(s);
+                }
+            }
+
+            case "max_width", "maxWidth" -> {
+                if (e instanceof GuiText t && v instanceof Number n) t.setMaxWidth(n.intValue());
+                else if (e instanceof GuiText t) {
+                    try { t.setMaxWidth(Integer.parseInt(v.toString().trim())); } catch (Exception ignored) {}
+                }
+            }
+
+            case "min" -> {
+                if (e instanceof GuiSlider s && v instanceof Number n) s.setMin(n.floatValue());
+                else if (e instanceof GuiSlider s) s.setMin(v.toString());
+            }
+            case "max" -> {
+                if (e instanceof GuiSlider s && v instanceof Number n) s.setMax(n.floatValue());
+                else if (e instanceof GuiSlider s) s.setMax(v.toString());
+            }
+            case "step" -> {
+                if (e instanceof GuiSlider s && v instanceof Number n) s.setStep(n.floatValue());
+                else if (e instanceof GuiSlider s) s.setStep(v.toString());
+            }
+
+            case "bind" -> {
+                String s = v.toString().trim();
+                if (s.startsWith("@")) s = s.substring(1).trim();
+
+                if (e instanceof GuiSlider sl) sl.setBind(s);
+                if (e instanceof GuiScrollBar sb) sb.setBind(s);
+            }
+
+            case "action" -> {
+                if (e instanceof GuiButton b) b.setAction(v.toString());
+                if (e instanceof GuiSlider s) s.setAction(v.toString());
+            }
+
+            case "bind_scroll" -> {
+                if (e instanceof GuiScrollBar sb) {
+                    String s = v.toString().trim();
+                    if (s.startsWith("@")) s = s.substring(1).trim();
+                    sb.setBind(s);
+                }
+            }
+            case "target" -> { if (e instanceof GuiScrollBar sb) sb.setTarget(v.toString()); }
+
+            case "tooltip" -> e.setTooltip(v == null ? null : v.toString());
+        }
+    }
+
+    private static boolean parseBool(Object v) {
+        if (v == null) return false;
+        if (v instanceof Boolean b) return b;
+        if (v instanceof Number n) return n.intValue() != 0;
+        return "true".equalsIgnoreCase(v.toString().trim()) || "1".equals(v.toString().trim());
+    }
+
+    private static Object parseValue(String raw) {
+
+        raw = raw.trim();
+
+        if (raw.startsWith("\"") && raw.endsWith("\"")) {
+            return raw.substring(1, raw.length() - 1);
+        }
+
+        if ("true".equalsIgnoreCase(raw)) return true;
+        if ("false".equalsIgnoreCase(raw)) return false;
+
+        if ("0".equals(raw)) return 0;
+        if ("1".equals(raw)) return 1;
+
+        try {
+            if (raw.contains(".")) return Float.parseFloat(raw);
+            return Integer.parseInt(raw);
+        } catch (Exception ignored) {}
+
+        return raw;
+    }
+
+    private static void setW(GuiElement e, Object v) {
+        if (v instanceof Number n) {
+            float f = n.floatValue();
+            if (f > 0 && f <= 1) e.setWidthPercent(f);
+            else e.setWidth((int) f);
+        }
+    }
+
+    private static void setH(GuiElement e, Object v) {
+        if (v instanceof Number n) {
+            float f = n.floatValue();
+            if (f > 0 && f <= 1) e.setHeightPercent(f);
+            else e.setHeight((int) f);
+        }
+    }
+
+    private static String stripQuotes(String s) {
+        if (s == null) return "";
+        s = s.trim();
+        if (s.startsWith("\"") && s.endsWith("\"") && s.length() >= 2) {
+            return s.substring(1, s.length() - 1);
+        }
+        return s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\parties\PartiesGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/gui/parties/PartiesGuiActionDispatcher.java
+package fr.example.gui.parties;
+
+import fr.example.gui.GuiContext;
+
+public final class PartiesGuiActionDispatcher {
+
+    private PartiesGuiActionDispatcher() {}
+
+    public static void handle(String action) {
+        if (action == null || action.isBlank()) return;
+
+        String a = action.trim();
+
+        // support anciens alias
+        if (a.startsWith("party_open.")) {
+            a = "parties.open." + a.substring("party_open.".length());
+        }
+
+        // ✅ clic depuis policy list (partyId direct)
+        // ex: "politics.party.open.WAN_regalian_party"
+        if (a.startsWith("politics.party.open.")) {
+            String partyId = a.substring("politics.party.open.".length()).trim();
+            if (partyId.isEmpty()) return;
+
+            PartiesGuiController.openParty(partyId);
+            return;
+        }
+
+        // ✅ clic par index (legal)
+        // ex: "politics.legal.open.0"
+        if (a.startsWith("politics.legal.open.")) {
+            String idx = a.substring("politics.legal.open.".length()).trim();
+            String partyId = resolvePartyIdFromIndex("politics.legal.", idx);
+            if (partyId == null) return;
+
+            PartiesGuiController.openParty(partyId);
+            return;
+        }
+
+        // ✅ clic par index (illegal)
+        // ex: "politics.illegal.open.0"
+        if (a.startsWith("politics.illegal.open.")) {
+            String idx = a.substring("politics.illegal.open.".length()).trim();
+            String partyId = resolvePartyIdFromIndex("politics.illegal.", idx);
+            if (partyId == null) return;
+
+            PartiesGuiController.openParty(partyId);
+            return;
+        }
+
+        // ex: "parties.open.WAN_regalian_party"
+        if (a.startsWith("parties.open.")) {
+            String partyId = a.substring("parties.open.".length()).trim();
+            if (partyId.isEmpty()) return;
+
+            PartiesGuiController.openParty(partyId);
+        }
+    }
+
+    private static String resolvePartyIdFromIndex(String base, String idxRaw) {
+
+        if (idxRaw == null || idxRaw.isBlank()) return null;
+
+        int idx;
+        try {
+            idx = Integer.parseInt(idxRaw);
+        } catch (Exception e) {
+            return null;
+        }
+
+        if (idx < 0) return null;
+
+        String key = base + idx + ".id";
+        String partyId = GuiContext.get(key);
+
+        if (partyId == null || partyId.isBlank()) return null;
+        return partyId.trim();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\parties\PartiesGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/parties/PartiesGuiController.java
+package fr.example.gui.parties;
+
+import fr.example.GameContext;
+import fr.example.characters.CharacterData;
+import fr.example.conditions.context.PartyContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.map.country.CountryData;
+import fr.example.parties.Party;
+import fr.example.parties.PartyLeaderService;
+import fr.example.parties.PartyRegistry;
+
+import java.util.Map;
+
+public final class PartiesGuiController {
+
+    private static final String UNKNOWN_NAME = "unknown";
+    private static final String UNKNOWN_PORTRAIT = "textures/characters/Portrait_Unknown.png";
+
+    private static String selectedPartyId;
+
+    private PartiesGuiController() {}
+
+    public static void openParty(String partyId) {
+        if (partyId == null || partyId.isBlank()) return;
+
+        Party p = PartyRegistry.get(partyId);
+        if (p == null) {
+            System.err.println("[PARTIES][GUI] Unknown partyId=" + partyId);
+            return;
+        }
+
+        selectedPartyId = partyId.trim();
+
+        // ✅ ouvre UNE fois ici (et plus dans le dispatcher)
+        GuiManager.openTab("parties");
+
+        injectPartyView();
+
+        System.out.println("[PARTIES][GUI] openTab parties (selected=" + selectedPartyId + ")");
+    }
+
+    public static void update() {
+        if (selectedPartyId != null && !selectedPartyId.isBlank()) {
+            injectPartyView();
+        }
+    }
+
+    public static String getSelectedPartyId() {
+        return selectedPartyId;
+    }
+
+    private static void injectPartyView() {
+
+        String partyId = selectedPartyId;
+        if (partyId == null || partyId.isBlank()) return;
+
+        Party p = PartyRegistry.get(partyId);
+        if (p == null) return;
+
+        CountryRuntime country = GameContext.getPlayerCountryOrNull();
+        PartyContext pctx = (country != null) ? country.getPartyContext() : null;
+
+        GuiContext.set("party_view.name", p.getId());
+        GuiContext.set("party_view.long", p.getId() + "_long");
+
+        GuiContext.set("party_view.icon",
+                (p.getIcon() != null && !p.getIcon().isBlank()) ? p.getIcon() : "");
+
+        GuiContext.set("party_view.ideology",
+                (p.getIdeology() != null && !p.getIdeology().isBlank()) ? p.getIdeology() : "unknown");
+
+        String legal = "unknown";
+        if (pctx != null) {
+            legal = pctx.isLegal(partyId) ? "legal" : "illegal";
+        }
+        GuiContext.set("party_view.legal", legal);
+
+        String support = "0%";
+        String force = "0%";
+        if (pctx != null) {
+            Map<String, Integer> pub = pctx.getPublicSupportRaw();
+            Map<String, Integer> pol = pctx.getPoliticalForceRaw();
+            support = pub.getOrDefault(partyId, 0) + "%";
+            force = pol.getOrDefault(partyId, 0) + "%";
+        }
+        GuiContext.set("party_view.support", support);
+        GuiContext.set("party_view.force", force);
+
+        CharacterData leader = resolvePartyLeader(country, partyId);
+        if (leader != null) {
+            GuiContext.set("party_view.leader_name", safe(leader.getName()));
+
+            String portrait = leader.getPortraitTexture();
+            GuiContext.set("party_view.leader_portrait",
+                    (portrait != null && !portrait.isBlank()) ? portrait : UNKNOWN_PORTRAIT);
+
+            String roles = (leader.getRoles() == null) ? "" : String.join(", ", leader.getRoles());
+            GuiContext.set("party_view.leader_roles", roles);
+        } else {
+            GuiContext.set("party_view.leader_name", UNKNOWN_NAME);
+            GuiContext.set("party_view.leader_portrait", UNKNOWN_PORTRAIT);
+            GuiContext.set("party_view.leader_roles", "");
+        }
+    }
+
+    private static String safe(String s) {
+        return s == null ? "" : s;
+    }
+
+    /**
+     * ✅ RÈGLES COS WM :
+     * - si aucun membre du parti recruté dans le pays => créer un leader générique
+     * - si membres existent mais aucun party_leader => leader = premier membre (ordre JSON du pays)
+     */
+    private static CharacterData resolvePartyLeader(CountryRuntime country, String partyId) {
+
+        if (country == null || partyId == null || partyId.isBlank()) return null;
+
+        CountryData data = country.getData();
+        if (data == null || data.getId() == null || data.getId().isBlank()) return null;
+
+        String countryId = data.getId();
+        String cultureId = data.getCulture();
+
+        return PartyLeaderService.getOrCreateLeader(countryId, partyId, cultureId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\parties\PartyLeaderResolver.java
+=================================================
+
+package fr.example.gui.parties;
+
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterRegistry;
+
+import java.util.Comparator;
+
+public final class PartyLeaderResolver {
+
+    private PartyLeaderResolver() {}
+
+    /**
+     * Règle :
+     * 1) perso du parti avec rôle "party_leader"
+     * 2) sinon perso du parti le + populaire
+     * 3) sinon null
+     */
+    public static CharacterData findLeader(String countryId, String partyId) {
+
+        if (countryId == null || partyId == null) return null;
+
+        // 1) party_leader
+        for (CharacterData c : CharacterRegistry.getForCountry(countryId)) {
+            if (c == null) continue;
+            if (partyId.equals(c.getParty())
+                    && c.getRoles() != null
+                    && c.getRoles().contains("party_leader")) {
+                return c;
+            }
+        }
+
+        // 2) fallback popularité
+        return CharacterRegistry.getForCountry(countryId).stream()
+                .filter(c -> c != null && partyId.equals(c.getParty()))
+                .max(Comparator.comparingDouble(CharacterData::getPopularity))
+                .orElse(null);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\politics\PartyColorResolver.java
+=================================================
+
+package fr.example.gui.politics;
+
+import fr.example.parties.Party;
+import fr.example.parties.PartyRegistry;
+
+public final class PartyColorResolver {
+
+    private static final int FALLBACK = 0xFFFFFFFF; // blanc
+
+    private PartyColorResolver() {}
+
+    public static int resolveARGB(String partyId) {
+
+        Party p = PartyRegistry.get(partyId);
+        if (p == null || p.getColor() == null) {
+            return FALLBACK;
+        }
+
+        try {
+            return (int) Long.parseLong(
+                    p.getColor().replace("#", ""),
+                    16
+            ) | 0xFF000000;
+        } catch (Exception e) {
+            return FALLBACK;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\politics\PartyDonutProjection.java
+=================================================
+
+package fr.example.gui.politics;
+
+import fr.example.conditions.context.PartyContext;
+import fr.example.gui.elements.data.GuiDonutDataset;
+import fr.example.parties.Party;
+import fr.example.parties.PartyRegistry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public final class PartyDonutProjection {
+
+    private static final int FALLBACK_COLOR = 0xFFCCCCCC;
+
+    private PartyDonutProjection() {}
+
+    public static GuiDonutDataset build(
+            PartyContext ctx,
+            boolean legalOnly
+    ) {
+        if (ctx == null) return null;
+
+        Map<String, Integer> source =
+                legalOnly
+                        ? ctx.getPoliticalForceRaw()
+                        : ctx.getPublicSupportRaw();
+
+        if (source == null || source.isEmpty()) {
+            return null;
+        }
+
+        List<GuiDonutDataset.Slice> slices =
+                new ArrayList<>();
+
+        for (var e : source.entrySet()) {
+
+            int value = e.getValue();
+            if (value <= 0) continue;
+
+            Party party = PartyRegistry.get(e.getKey());
+
+            int color = party != null
+                    ? parseColor(party.getColor())
+                    : FALLBACK_COLOR;
+
+            slices.add(
+                    new GuiDonutDataset.Slice(
+                            e.getKey(),
+                            value,
+                            color
+                    )
+            );
+        }
+
+        return slices.isEmpty()
+                ? null
+                : new GuiDonutDataset(slices);
+    }
+
+    private static int parseColor(String color) {
+        if (color == null || color.isBlank()) {
+            return FALLBACK_COLOR;
+        }
+        return (int) Long.parseLong(
+                color.replace("#", ""),
+                16
+        ) | 0xFF000000;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\politics\PoliticalDonutInitializer.java
+=================================================
+
+package fr.example.gui.politics;
+
+import fr.example.GameContext;
+import fr.example.conditions.context.PartyContext;
+import fr.example.gui.GuiContext;
+import fr.example.gui.elements.data.GuiDonutDataset;
+import fr.example.parties.Party;
+import fr.example.parties.PartyRegistry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public final class PoliticalDonutInitializer {
+
+    private PoliticalDonutInitializer() {}
+
+    public static void init() {
+
+        if (GameContext.getPlayerCountryOrNull() == null) return;
+
+        PartyContext ctx =
+                GameContext.getPlayerCountry().getPartyContext();
+
+        if (ctx == null) return;
+
+        // =================================================
+        // PUBLIC SUPPORT (TOUS)
+        // =================================================
+        GuiContext.setDataset(
+                "public_support_donut",
+                buildDataset(ctx.getPublicSupportRaw())
+        );
+
+        // =================================================
+        // POLITICAL FORCE (LÉGAUX)
+        // =================================================
+        GuiContext.setDataset(
+                "political_force_donut",
+                buildDataset(ctx.getPoliticalForceRaw())
+        );
+    }
+
+    private static GuiDonutDataset buildDataset(
+            Map<String, Integer> values
+    ) {
+        List<GuiDonutDataset.Slice> slices =
+                new ArrayList<>();
+
+        for (var e : values.entrySet()) {
+
+            Party party = PartyRegistry.get(e.getKey());
+            if (party == null) continue;
+
+            int color =
+                    Integer.parseUnsignedInt(
+                            party.getColor().substring(1),
+                            16
+                    ) | 0xFF000000;
+
+            slices.add(
+                    new GuiDonutDataset.Slice(
+                            party.getId(),
+                            e.getValue(),
+                            color
+                    )
+            );
+        }
+
+        return new GuiDonutDataset(slices);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\politics\PoliticalGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/politics/PoliticalGuiController.java
+package fr.example.gui.politics;
+
+import fr.example.GameContext;
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterRegistry;
+import fr.example.conditions.context.PartyContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.gui.elements.data.GuiDonutDataset;
+import fr.example.map.country.CountryData;
+import fr.example.parties.Party;
+import fr.example.parties.PartyLeaderService;
+import fr.example.parties.PartyRegistry;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public final class PoliticalGuiController {
+
+    private static final String UNKNOWN_NAME = "unknown";
+    private static final String UNKNOWN_PORTRAIT = "textures/characters/Portrait_Unknown.png";
+
+    private PoliticalGuiController() {}
+
+    public static void update() {
+
+        // ✅ 1) pays affiché par le GUI (policy)
+        String guiCountryId = GuiContext.get("country_id");
+
+        CountryRuntime country = null;
+        if (guiCountryId != null && !guiCountryId.isBlank()) {
+            country = resolveCountryRuntimeById(guiCountryId.trim());
+        }
+
+        // ✅ 2) fallback = joueur
+        if (country == null) {
+            country = GameContext.getPlayerCountryOrNull();
+        }
+
+        if (country == null) return;
+
+        PartyContext ctx = country.getPartyContext();
+        if (ctx == null) return;
+
+        // ✅ IMPORTANT : dataset/object pour half_donuts policy
+        guiContextSetObject("policy.party_ctx", ctx);
+
+        injectLeaders(country);
+
+        // ordre stable par position (sert listes + donuts)
+        List<String> orderedPartyIds = getOrderedPartyIdsByPosition(ctx);
+
+        injectPartyList(country, ctx, orderedPartyIds);
+        injectPartyColors();
+
+        // donuts datasets triés
+        injectPartyDonuts(ctx, orderedPartyIds);
+
+        // ❌ IMPORTANT : on ne touche PAS np.selected.* ici.
+        // Le projet national runtime est injecté par NationalProjectsPolicyController.
+    }
+
+    // =================================================
+    // COUNTRY RUNTIME RESOLVER (SAFE / REFLECTION)
+    // =================================================
+    private static CountryRuntime resolveCountryRuntimeById(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) return null;
+
+        // A) GameContext.getCountryRuntimeOrNull(String)
+        try {
+            Method m = GameContext.class.getMethod("getCountryRuntimeOrNull", String.class);
+            Object out = m.invoke(null, countryId);
+            if (out instanceof CountryRuntime cr) return cr;
+        } catch (Throwable ignored) {}
+
+        // B) GameContext.getWorld().getCountryRuntimeOrNull(String)
+        try {
+            Method getWorld = GameContext.class.getMethod("getWorld");
+            Object world = getWorld.invoke(null);
+            if (world != null) {
+                try {
+                    Method m = world.getClass().getMethod("getCountryRuntimeOrNull", String.class);
+                    Object out = m.invoke(world, countryId);
+                    if (out instanceof CountryRuntime cr) return cr;
+                } catch (Throwable ignored2) {}
+
+                try {
+                    Method m = world.getClass().getMethod("getCountryRuntime", String.class);
+                    Object out = m.invoke(world, countryId);
+                    if (out instanceof CountryRuntime cr) return cr;
+                } catch (Throwable ignored2) {}
+            }
+        } catch (Throwable ignored) {}
+
+        // C) CountryService.getRuntimeOrNull(String) (si service existe)
+        try {
+            Class<?> cls = Class.forName("fr.example.map.country.CountryService");
+            try {
+                Method m = cls.getMethod("getRuntimeOrNull", String.class);
+                Object out = m.invoke(null, countryId);
+                if (out instanceof CountryRuntime cr) return cr;
+            } catch (Throwable ignored2) {}
+
+            try {
+                Method m = cls.getMethod("getRuntime", String.class);
+                Object out = m.invoke(null, countryId);
+                if (out instanceof CountryRuntime cr) return cr;
+            } catch (Throwable ignored2) {}
+        } catch (Throwable ignored) {}
+
+        return null;
+    }
+
+    // =================================================
+    // EXECUTIF (FIXED + FALLBACK)
+    // =================================================
+    private static void injectLeaders(CountryRuntime country) {
+
+        CountryData data = country.getData();
+
+        boolean monarch  = data != null && safeHasRole(data, "monarch");
+        boolean assembly = data != null && safeHasRole(data, "assembly");
+
+        GuiContext.set("country.role.monarch", monarch ? "true" : "false");
+        GuiContext.set("country.role.assembly", assembly ? "true" : "false");
+
+        CharacterData president = country.getPresident();
+        CharacterData pm = country.getPrimeMinister();
+
+        // fallback si runtime pas initialisé
+        if (president == null) president = fallbackFindByRole(country, "president");
+        if (pm == null) pm = fallbackFindByRoleAny(country, "pm", "prime_minister", "head_of_government");
+
+        CharacterData head = president;
+        CharacterData second = pm;
+
+        String headLabel = monarch ? "MONARCH" : "PRESIDENT";
+        String secondLabel = assembly ? "ASSEMBLY" : "PRIME MINISTER";
+
+        String headName = UNKNOWN_NAME;
+        String headPortrait = UNKNOWN_PORTRAIT;
+
+        String secondName = UNKNOWN_NAME;
+        String secondPortrait = UNKNOWN_PORTRAIT;
+
+        if (head != null) {
+            String n = head.getName();
+            if (n != null && !n.isBlank()) headName = n;
+
+            String p = head.getPortraitTexture();
+            if (p != null && !p.isBlank()) headPortrait = p;
+        }
+
+        if (second != null) {
+            String n = second.getName();
+            if (n != null && !n.isBlank()) secondName = n;
+
+            String p = second.getPortraitTexture();
+            if (p != null && !p.isBlank()) secondPortrait = p;
+        }
+
+        // clés “head/second”
+        GuiContext.set("character_head_name", headName);
+        GuiContext.set("character_head_portrait", headPortrait);
+
+        GuiContext.set("character_second_name", secondName);
+        GuiContext.set("character_second_portrait", secondPortrait);
+
+        GuiContext.set("character_head_label", headLabel);
+        GuiContext.set("character_second_label", secondLabel);
+
+        // alias attendus par policy.gui
+        GuiContext.set("character_president_name", headName);
+        GuiContext.set("character_president_portrait", headPortrait);
+
+        GuiContext.set("character_pm_name", secondName);
+        GuiContext.set("character_pm_portrait", secondPortrait);
+    }
+
+    private static boolean safeHasRole(CountryData d, String role) {
+        try {
+            return d.hasRole(role);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static CharacterData fallbackFindByRole(CountryRuntime country, String role) {
+        if (country == null || role == null || role.isBlank()) return null;
+
+        CountryData cd = country.getData();
+        if (cd == null || cd.getId() == null || cd.getId().isBlank()) return null;
+
+        String countryId = cd.getId();
+
+        for (CharacterData c : CharacterRegistry.getForCountry(countryId)) {
+            if (c == null) continue;
+            List<String> rs = c.getRoles();
+            if (rs != null && rs.contains(role)) return c;
+        }
+        return null;
+    }
+
+    private static CharacterData fallbackFindByRoleAny(CountryRuntime country, String... roles) {
+        if (country == null || roles == null || roles.length == 0) return null;
+
+        CountryData cd = country.getData();
+        if (cd == null || cd.getId() == null || cd.getId().isBlank()) return null;
+
+        String countryId = cd.getId();
+
+        for (CharacterData c : CharacterRegistry.getForCountry(countryId)) {
+            if (c == null) continue;
+
+            List<String> rs = c.getRoles();
+            if (rs == null || rs.isEmpty()) continue;
+
+            for (String r : roles) {
+                if (r == null || r.isBlank()) continue;
+                if (rs.contains(r)) return c;
+            }
+        }
+        return null;
+    }
+
+    // =================================================
+    // LISTES PARTIS (TRI PAR position)
+    // =================================================
+    private static void injectPartyList(CountryRuntime country, PartyContext ctx, List<String> orderedPartyIds) {
+
+        GuiContext.clearPrefix("politics.legal.");
+        GuiContext.clearPrefix("politics.illegal.");
+
+        int legalIndex = 0;
+        int illegalIndex = 0;
+
+        Map<String, Integer> publicSupport = ctx.getPublicSupportRaw();
+        Map<String, Integer> politicalForce = ctx.getPoliticalForceRaw();
+
+        for (String partyId : orderedPartyIds) {
+
+            Party party = PartyRegistry.get(partyId);
+            if (party == null) continue;
+
+            boolean legal = ctx.isLegal(partyId);
+
+            String prefix = legal
+                    ? "politics.legal." + (legalIndex++)
+                    : "politics.illegal." + (illegalIndex++);
+
+            GuiContext.set(prefix + ".id", party.getId());
+
+            String icon = party.getIcon();
+            if (icon != null && !icon.isBlank()) {
+                GuiContext.set(prefix + ".icon", icon);
+            }
+
+            GuiContext.set(prefix + ".support",
+                    publicSupport.getOrDefault(partyId, 0) + "%");
+
+            GuiContext.set(prefix + ".force",
+                    politicalForce.getOrDefault(partyId, 0) + "%");
+
+            CharacterData leader = resolvePartyLeader(country, partyId);
+            if (leader != null) {
+                GuiContext.set(prefix + ".leader_name", safeStr(leader.getName(), UNKNOWN_NAME));
+                String p = leader.getPortraitTexture();
+                GuiContext.set(prefix + ".leader_portrait",
+                        (p != null && !p.isBlank()) ? p : UNKNOWN_PORTRAIT);
+            } else {
+                GuiContext.set(prefix + ".leader_name", UNKNOWN_NAME);
+                GuiContext.set(prefix + ".leader_portrait", UNKNOWN_PORTRAIT);
+            }
+
+            // compat si gui attend encore ".name"
+            GuiContext.set(prefix + ".name", party.getId());
+
+            GuiContext.set(prefix + ".position", String.valueOf(getPositionSafe(party)));
+        }
+
+        GuiContext.set("politics.legal.count", String.valueOf(legalIndex));
+        GuiContext.set("politics.illegal.count", String.valueOf(illegalIndex));
+    }
+
+    // =================================================
+    // DONUTS (ordre = position asc)
+    // =================================================
+    private static void injectPartyDonuts(PartyContext ctx, List<String> orderedPartyIds) {
+
+        if (orderedPartyIds == null || orderedPartyIds.isEmpty()) {
+            GuiContext.setDataset("donut.public_support", null);
+            GuiContext.setDataset("donut.political_force", null);
+            return;
+        }
+
+        Map<String, Integer> publicSupport = ctx.getPublicSupportRaw();
+        Map<String, Integer> politicalForce = ctx.getPoliticalForceRaw();
+
+        // 1) Public support : légaux + illégaux
+        List<GuiDonutDataset.Slice> supportSlices = new ArrayList<>();
+        for (String partyId : orderedPartyIds) {
+
+            int v = publicSupport.getOrDefault(partyId, 0);
+            if (v <= 0) continue;
+
+            Party p = PartyRegistry.get(partyId);
+            if (p == null) continue;
+
+            int argb = parseColorToArgbSafe(p.getColor(), 0xFFFFFFFF);
+
+            supportSlices.add(new GuiDonutDataset.Slice(
+                    partyId,
+                    (float) v,
+                    argb
+            ));
+        }
+        GuiContext.setDataset("donut.public_support", new GuiDonutDataset(supportSlices));
+
+        // 2) Political force : légaux uniquement
+        List<GuiDonutDataset.Slice> forceSlices = new ArrayList<>();
+        for (String partyId : orderedPartyIds) {
+
+            if (!ctx.isLegal(partyId)) continue;
+
+            int v = politicalForce.getOrDefault(partyId, 0);
+            if (v <= 0) continue;
+
+            Party p = PartyRegistry.get(partyId);
+            if (p == null) continue;
+
+            int argb = parseColorToArgbSafe(p.getColor(), 0xFFFFFFFF);
+
+            forceSlices.add(new GuiDonutDataset.Slice(
+                    partyId,
+                    (float) v,
+                    argb
+            ));
+        }
+        GuiContext.setDataset("donut.political_force", new GuiDonutDataset(forceSlices));
+    }
+
+    private static int parseColorToArgbSafe(String hex, int fallback) {
+        if (hex == null) return fallback;
+        String s = hex.trim();
+        if (s.isEmpty()) return fallback;
+        if (s.startsWith("#")) s = s.substring(1);
+        if (s.length() != 6) return fallback;
+
+        try {
+            int rgb = Integer.parseInt(s, 16);
+            return 0xFF000000 | rgb;
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static List<String> getOrderedPartyIdsByPosition(PartyContext ctx) {
+
+        Map<String, Integer> publicSupport = ctx.getPublicSupportRaw();
+
+        List<Party> parties = new ArrayList<>();
+        for (String id : publicSupport.keySet()) {
+            Party p = PartyRegistry.get(id);
+            if (p != null) parties.add(p);
+        }
+
+        parties.sort((a, b) -> {
+            int pa = getPositionSafe(a);
+            int pb = getPositionSafe(b);
+            if (pa != pb) return Integer.compare(pa, pb);
+            return safeStr(a.getId(), "").compareToIgnoreCase(safeStr(b.getId(), ""));
+        });
+
+        List<String> out = new ArrayList<>();
+        for (Party p : parties) out.add(p.getId());
+        return out;
+    }
+
+    private static int getPositionSafe(Party p) {
+        if (p == null) return 0;
+        try { return p.getPosition(); }
+        catch (Throwable t) { return 0; }
+    }
+
+    private static CharacterData resolvePartyLeader(CountryRuntime country, String partyId) {
+
+        if (country == null || partyId == null || partyId.isBlank()) return null;
+
+        CountryData data = country.getData();
+        if (data == null || data.getId() == null || data.getId().isBlank()) return null;
+
+        String countryId = data.getId();
+        String cultureId = data.getCulture();
+
+        // ✅ règle COS WM (centralisée)
+        return PartyLeaderService.getOrCreateLeader(
+                countryId,
+                partyId,
+                cultureId
+        );
+    }
+
+    // =================================================
+    // PARTY COLORS
+    // =================================================
+    private static void injectPartyColors() {
+        for (Party party : PartyRegistry.getAll()) {
+            if (party == null) continue;
+            String color = party.getColor();
+            if (color == null || color.isBlank()) continue;
+            GuiContext.set("party." + party.getId() + ".color", color);
+        }
+    }
+
+    // =================================================
+    // GuiContext object helper (compat setObject / setDataset)
+    // =================================================
+    private static void guiContextSetObject(String key, Object value) {
+        try {
+            Method m = GuiContext.class.getMethod("setObject", String.class, Object.class);
+            m.invoke(null, key, value);
+            return;
+        } catch (Throwable ignored) {}
+
+        try {
+            Method m = GuiContext.class.getMethod("setDataset", String.class, Object.class);
+            m.invoke(null, key, value);
+        } catch (Throwable ignored) {}
+    }
+
+    private static String safeStr(String s, String def) {
+        if (s == null) return def;
+        String t = s.trim();
+        return t.isEmpty() ? def : t;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\politics\PoliticsGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/gui/politics/PoliticsGuiActionDispatcher.java
+package fr.example.gui.politics;
+
+import fr.example.GameContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.nationalprojects.NationalProjectsPolicySlotsController;
+
+public final class PoliticsGuiActionDispatcher {
+
+    private PoliticsGuiActionDispatcher() {}
+
+    public static void onOpen() {
+
+        CountryRuntime c = GameContext.getPlayerCountryOrNull();
+        if (c == null) return;
+
+        // ton existant
+        PoliticalGuiController.update();
+
+        // ✅ NEW: slots projets nationaux dans policy
+        NationalProjectsPolicySlotsController.updateForCountry(c);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\population\PopulationGuiActionDispatcher.java
+=================================================
+
+package fr.example.gui.population;
+
+/**
+ * PopulationGuiActionDispatcher — COS WM
+ *
+ * Écran "population" = GUI (pas tab).
+ * Rôle : hooks d'ouverture/refresh côté GUI Action Dispatcher.
+ *
+ * ✅ Aucun dispatch direct dans GuiContext.
+ * ✅ Appelle uniquement PopulationGuiController.update().
+ */
+public final class PopulationGuiActionDispatcher {
+
+    private PopulationGuiActionDispatcher() {}
+
+    /**
+     * Appelé quand l'écran population est ouvert (open.population).
+     */
+    public static void onOpen() {
+        PopulationGuiController.update();
+    }
+
+    /**
+     * Optionnel : si tu routes des actions du style "population.refresh".
+     */
+    public static void onRefresh() {
+        PopulationGuiController.update();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\population\PopulationGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/population/PopulationGuiController.java
+package fr.example.gui.population;
+
+import fr.example.GameContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.jobs.JobDefinition;
+import fr.example.jobs.JobRegistry;
+import fr.example.jobs.SocialClass;
+import fr.example.map.State;
+import fr.example.population.*;
+
+import java.text.NumberFormat;
+import java.util.*;
+
+/**
+ * PopulationGuiController — COS WM
+ *
+ * Affiche:
+ * - summary population (employed/unemployed/retired/disabled/children)
+ * - jobs list: job (filled/slots)
+ */
+public final class PopulationGuiController {
+
+    private PopulationGuiController() {}
+
+    public static void update() {
+
+        CountryRuntime country = GameContext.getPlayerCountryOrNull();
+        if (country == null || country.getData() == null) return;
+
+        String countryId = country.getData().getId();
+        if (countryId == null || countryId.isBlank()) return;
+
+        // jobs defs data-driven
+        JobRegistry.loadAll();
+
+        Collection<State> allStates = GameContext.getWorld().getStates();
+        if (allStates == null || allStates.isEmpty()) return;
+
+        long totalPop = 0L;
+        long employed = 0L;
+        long unemployed = 0L;
+        long retired = 0L;
+        long disabled = 0L;
+        long children = 0L;
+
+        for (State s : allStates) {
+            if (s == null || s.isOcean()) continue;
+            if (!countryId.equalsIgnoreCase(s.getOwner())) continue;
+
+            totalPop += Math.max(0L, s.getPopulation());
+
+            PopulationBreakdown b = PopulationService.compute(s);
+            employed += b.get(PopulationActivity.EMPLOYED);
+            unemployed += b.get(PopulationActivity.UNEMPLOYED);
+            retired += b.get(PopulationActivity.RETIRED);
+            disabled += b.get(PopulationActivity.DISABLED);
+            children += b.get(PopulationActivity.CHILDREN);
+        }
+
+        float taxRate = readTaxRateSafe(); // 0..1
+
+        // =========================
+        // SUMMARY
+        // =========================
+        GuiContext.set("population.country_name", safe(country.getData().getName()));
+        GuiContext.set("population.total", fmt(totalPop));
+        GuiContext.set("population.employed", fmt(employed));
+        GuiContext.set("population.unemployed", fmt(unemployed));
+        GuiContext.set("population.retired", fmt(retired));
+        GuiContext.set("population.disabled", fmt(disabled));
+        GuiContext.set("population.children", fmt(children));
+        GuiContext.set("population.tax_rate", Math.round(taxRate * 100f) + "%");
+
+        // =========================
+        // JOBS LIST (filled/slots)
+        // =========================
+        GuiContext.clearPrefix("population.jobs.");
+
+        List<JobEmploymentAllocator.JobCounts> counts =
+                JobEmploymentAllocator.computeCountryJobs(() -> allStates);
+
+        // pour avoir aussi les jobs defs même si slots=0
+        Map<String, JobEmploymentAllocator.JobCounts> byId = new HashMap<>();
+        for (var jc : counts) byId.put(jc.jobId, jc);
+
+        List<String> jobIds = new ArrayList<>();
+        for (JobDefinition d : JobRegistry.all()) {
+            if (d != null && d.getId() != null && !d.getId().isBlank()) jobIds.add(d.getId());
+        }
+        for (String id : byId.keySet()) {
+            if (id != null && !id.isBlank() && !jobIds.contains(id)) jobIds.add(id);
+        }
+        jobIds.sort(String::compareToIgnoreCase);
+
+        int idx = 0;
+        for (String jobId : jobIds) {
+            if (jobId == null || jobId.isBlank()) continue;
+
+            JobDefinition def = JobRegistry.get(jobId);
+            SocialClass sc = (def != null ? def.getSocialClass() : SocialClass.INFERIOR_CLASS);
+            int pctSalary = (def != null ? def.getPercentageSalary() : 0);
+
+            float base = 100f;
+            float salary = base * (Math.max(0, pctSalary) / 100f);
+            float tax = salary * taxRate;
+
+            var jc = byId.get(jobId);
+            long slots = (jc != null) ? jc.slots : 0L;
+            long filled = (jc != null) ? jc.filled : 0L;
+
+            String p = "population.jobs." + (idx++);
+            GuiContext.set(p + ".id", jobId);
+            GuiContext.set(p + ".name", jobId);
+            GuiContext.set(p + ".count", filled + "/" + slots);
+            GuiContext.set(p + ".class", formatSocialClass(sc));
+            GuiContext.set(p + ".salary", Math.round(salary) + " (" + pctSalary + "%)");
+            GuiContext.set(p + ".tax", String.valueOf(Math.round(tax)));
+        }
+
+        GuiContext.set("population.jobs.count", String.valueOf(idx));
+    }
+
+    private static float readTaxRateSafe() {
+        String[] keys = {
+                "economy.tax_rate",
+                "economy.taxes.rate",
+                "tax.rate",
+                "taxes.rate"
+        };
+
+        for (String k : keys) {
+            String v = GuiContext.getResolved(k);
+            if (v == null) continue;
+            try {
+                String t = v.trim().replace("%", "");
+                float f = Float.parseFloat(t);
+                if (f > 1.5f) f /= 100f;
+                if (f < 0f) f = 0f;
+                if (f > 1f) f = 1f;
+                return f;
+            } catch (Exception ignored) {}
+        }
+        return 0.20f;
+    }
+
+    private static String fmt(long v) {
+        try {
+            String s = NumberFormat.getInstance(Locale.FRANCE).format(v);
+
+            // ✅ bitmap fonts ne supportent pas NBSP / narrow NBSP -> carrés
+            s = s.replace('\u00A0', ' '); // NBSP
+            s = s.replace('\u202F', ' '); // narrow NBSP
+
+            // optionnel : si tu veux zéro espaces
+            // s = s.replace(" ", "");
+
+            return s;
+        } catch (Exception e) {
+            return String.valueOf(v);
+        }
+    }
+
+
+    private static String safe(String s) { return s == null ? "" : s; }
+
+    private static String formatSocialClass(SocialClass sc) {
+        if (sc == null) return "INFERIOR_CLASS";
+        return sc.name();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\render\GuiDonutRenderer.java
+=================================================
+
+package fr.example.gui.render;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.elements.data.GuiDonutDataset;
+import org.lwjgl.nanovg.NVGColor;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+public final class GuiDonutRenderer {
+
+    private GuiDonutRenderer() {}
+
+    public static void render(
+            long vg,
+            String donutId,
+            float cx,
+            float cy,
+            float radius,
+            float thickness
+    ) {
+        System.out.println(
+                "[GUI][DONUT][RENDER] id=" + donutId
+                        + " cx=" + cx
+                        + " cy=" + cy
+                        + " r=" + radius
+                        + " t=" + thickness
+        );
+
+        float startAngle = (float) Math.PI;
+        float endAngle   = (float) (2 * Math.PI);
+        float totalAngle = endAngle - startAngle;
+
+        NVGColor color = NVGColor.calloc();
+
+        // =========================
+        // FOND BLANC
+        // =========================
+        nvgBeginPath(vg);
+        nvgArc(vg, cx, cy, radius, startAngle, endAngle, NVG_CW);
+        nvgStrokeWidth(vg, thickness);
+        nvgStrokeColor(
+                vg,
+                nvgRGBA((byte) 255, (byte) 255, (byte) 255, (byte) 255, color)
+        );
+        nvgStroke(vg);
+
+        // =========================
+        // DATASET DEBUG
+        // =========================
+        GuiDonutDataset dataset =
+                GuiContext.getDataset(donutId);
+
+        if (dataset == null) {
+            System.out.println(
+                    "[GUI][DONUT][SKIP] dataset NULL for " + donutId
+            );
+            color.free();
+            return;
+        }
+
+        if (dataset.isEmpty()) {
+            System.out.println(
+                    "[GUI][DONUT][SKIP] dataset EMPTY for " + donutId
+            );
+            color.free();
+            return;
+        }
+
+        float total = dataset.getTotal();
+        if (total <= 0f) {
+            System.out.println(
+                    "[GUI][DONUT][SKIP] dataset TOTAL=" + total
+                            + " for " + donutId
+            );
+            color.free();
+            return;
+        }
+
+        System.out.println(
+                "[GUI][DONUT][DATA] slices="
+                        + dataset.getSlices().size()
+                        + " total=" + total
+        );
+
+        // =========================
+        // SEGMENTS
+        // =========================
+        float angleCursor = startAngle;
+
+        for (GuiDonutDataset.Slice slice : dataset.getSlices()) {
+
+            if (slice.value <= 0f) continue;
+
+            float sweep = (slice.value / total) * totalAngle;
+            float nextAngle = angleCursor + sweep;
+
+            int argb = slice.color;
+
+            byte a = (byte) ((argb >> 24) & 0xFF);
+            byte r = (byte) ((argb >> 16) & 0xFF);
+            byte g = (byte) ((argb >> 8)  & 0xFF);
+            byte b = (byte) ( argb        & 0xFF);
+
+            System.out.println(
+                    "[GUI][DONUT][SLICE] id=" + slice.id
+                            + " value=" + slice.value
+                            + " sweep=" + sweep
+            );
+
+            nvgBeginPath(vg);
+            nvgArc(vg, cx, cy, radius, angleCursor, nextAngle, NVG_CW);
+            nvgStrokeWidth(vg, thickness);
+            nvgStrokeColor(vg, nvgRGBA(r, g, b, a, color));
+            nvgStroke(vg);
+
+            angleCursor = nextAngle;
+        }
+
+        color.free();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\render\TextureManager.java
+=================================================
+
+package fr.example.gui.render;
+
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+
+public final class TextureManager {
+
+    private static final Map<String, Integer> CACHE = new HashMap<>();
+    private static final String ROOT = "resources_ldn";
+
+    private TextureManager() {}
+
+    // =========================
+    // API UTILITAIRE
+    // =========================
+    public static boolean exists(String path) {
+        if (path == null || path.isBlank()) return false;
+        File file = new File(ROOT, path);
+        return file.exists() && file.isFile();
+    }
+
+    // =========================
+    // GET / LOAD
+    // =========================
+    public static int get(String path) {
+
+        if (path == null || path.isBlank()) return 0;
+
+        // =========================
+        // 🔒 SANITIZE PATH (CRUCIAL)
+        // =========================
+        int pngIndex = path.indexOf(".png");
+        if (pngIndex != -1) {
+            path = path.substring(0, pngIndex + 4);
+        }
+
+        Integer cached = CACHE.get(path);
+        if (cached != null) return cached;
+
+        try {
+            BufferedImage img = loadImageArgb(path); // ✅ force ARGB
+            int texId = upload(img);
+            CACHE.put(path, texId);
+            return texId;
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur chargement texture : " + path);
+            e.printStackTrace();
+            return 0;
+        }
+    }
+
+    public static void bind(String path) {
+        if (path == null || path.isBlank()) return;
+        int tex = get(path);
+        if (tex != 0) {
+            glBindTexture(GL_TEXTURE_2D, tex);
+        }
+    }
+
+    // =========================
+    // IMAGE LOAD (ARGB garanti)
+    // =========================
+    private static BufferedImage loadImageArgb(String path) throws Exception {
+
+        File file = new File(ROOT, path);
+        if (!file.exists()) {
+            throw new IllegalStateException(
+                    "Texture introuvable : " + file.getAbsolutePath()
+            );
+        }
+
+        BufferedImage src = ImageIO.read(file);
+        if (src == null) {
+            throw new IllegalStateException(
+                    "ImageIO.read a retourné null : " + file
+            );
+        }
+
+        // ✅ conversion ARGB (garantit alpha correct + getRGB stable)
+        if (src.getType() != BufferedImage.TYPE_INT_ARGB) {
+            BufferedImage argb = new BufferedImage(
+                    src.getWidth(),
+                    src.getHeight(),
+                    BufferedImage.TYPE_INT_ARGB
+            );
+            Graphics2D g = argb.createGraphics();
+            g.drawImage(src, 0, 0, null);
+            g.dispose();
+            return argb;
+        }
+
+        return src;
+    }
+
+    // =========================
+    // UPLOAD OPENGL (RGBA8)
+    // =========================
+    private static int upload(BufferedImage img) {
+
+        int tex = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, tex);
+
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        int[] pixels = new int[w * h];
+        img.getRGB(0, 0, w, h, pixels, 0, w);
+
+        // ✅ évite problèmes d’alignement (textures non multiples de 4)
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+        ByteBuffer buffer = ByteBuffer.allocateDirect(w * h * 4);
+
+        // (ton mapping UV actuel est OK; pas besoin de flip ici)
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int argb = pixels[y * w + x];
+                buffer.put((byte) ((argb >> 16) & 0xFF)); // R
+                buffer.put((byte) ((argb >> 8) & 0xFF));  // G
+                buffer.put((byte) (argb & 0xFF));         // B
+                buffer.put((byte) ((argb >> 24) & 0xFF)); // A
+            }
+        }
+        buffer.flip();
+
+        // ✅ internalFormat RGBA8 (plus propre que GL_RGBA)
+        glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                GL_RGBA8,
+                w,
+                h,
+                0,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                buffer
+        );
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+        return tex;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\retrocede\RetrocedeGuiActionDispatcher.java
+=================================================
+
+package fr.example.gui.retrocede;
+
+import fr.example.effects.state.RetrocedeEffect;
+import fr.example.gui.GuiManager;
+import fr.example.gui.GuiOverlayManager;
+import fr.example.map.State;
+import fr.example.map.ui.StateInfoController;
+
+public final class RetrocedeGuiActionDispatcher {
+
+    private static final String PREFIX_OPEN = "retrocede.open";
+    private static final String PREFIX_TO   = "retrocede.to.";
+
+    private RetrocedeGuiActionDispatcher() {}
+
+    public static void handle(String raw) {
+
+        if (raw == null || raw.isBlank()) return;
+
+        // OPEN
+        if (PREFIX_OPEN.equals(raw)) {
+            State state = StateInfoController.getLastState();
+            GuiManager.openTab("retrocede");
+            RetrocedeGuiController.onOpen(state);
+            return;
+        }
+
+        // GIVE TO
+        if (raw.startsWith(PREFIX_TO)) {
+            String target = raw.substring(PREFIX_TO.length()).trim();
+            State state = StateInfoController.getLastState();
+            if (state == null) return;
+
+            new RetrocedeEffect(target).applyToStateDirect(state);
+
+            // refresh overlay data (owner line etc.)
+            StateInfoController.update(state);
+
+            // ✅ ferme le tab retrocede après action
+            GuiOverlayManager.closeTab();
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\retrocede\RetrocedeGuiController.java
+=================================================
+
+package fr.example.gui.retrocede;
+
+import fr.example.gui.GuiContext;
+import fr.example.map.State;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+
+import java.util.*;
+
+public final class RetrocedeGuiController {
+
+    private static final String FLAG_FALLBACK_PREFIX = "textures/flags/DRP_";
+    private static final String FLAG_FALLBACK_SUFFIX = ".png";
+
+    private RetrocedeGuiController() {}
+
+    public static void onOpen(State state) {
+
+        if (state == null || state.isOcean()) {
+            clear();
+            return;
+        }
+
+        String ownerId = state.getOwner();
+        CountryData owner = (ownerId == null || ownerId.isBlank()) ? null : CountryService.getById(ownerId);
+
+        String ownerName = (owner != null && owner.getName() != null && !owner.getName().isBlank())
+                ? owner.getName()
+                : safe(ownerId);
+
+        GuiContext.set("retrocede.state_id", safe(state.getId()));
+        GuiContext.set("retrocede.owner_id", safe(ownerId));
+        GuiContext.set("retrocede.owner_name", ownerName);
+
+        // eligible = legitimate claims != owner
+        LinkedHashSet<String> uniq = new LinkedHashSet<>();
+        List<String> claims = state.getLegitimateClaim();
+        if (claims != null) {
+            for (String c : claims) {
+                if (c == null || c.isBlank()) continue;
+                String id = c.trim();
+                if (ownerId != null && id.equalsIgnoreCase(ownerId)) continue;
+                uniq.add(id);
+            }
+        }
+
+        List<String> list = new ArrayList<>(uniq);
+
+        GuiContext.set("retrocede.eligible.count", String.valueOf(list.size()));
+
+        for (int i = 0; i < list.size(); i++) {
+            String cid = list.get(i);
+
+            CountryData cd = CountryService.getById(cid);
+
+            String name = (cd != null && cd.getName() != null && !cd.getName().isBlank())
+                    ? cd.getName()
+                    : cid;
+
+            String flag = (cd != null && cd.getFlagPath() != null && !cd.getFlagPath().isBlank())
+                    ? cd.getFlagPath()
+                    : (FLAG_FALLBACK_PREFIX + cid + FLAG_FALLBACK_SUFFIX);
+
+            GuiContext.set("retrocede.eligible." + i + ".id", cid);
+            GuiContext.set("retrocede.eligible." + i + ".name", name);
+            GuiContext.set("retrocede.eligible." + i + ".flag", flag);
+        }
+    }
+
+    public static void clear() {
+        GuiContext.set("retrocede.state_id", "");
+        GuiContext.set("retrocede.owner_id", "");
+        GuiContext.set("retrocede.owner_name", "");
+        GuiContext.set("retrocede.eligible.count", "0");
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\territories\TerritoriesGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/gui/territories/TerritoriesGuiActionDispatcher.java
+package fr.example.gui.territories;
+
+import fr.example.territories.TerritoriesService;
+
+/**
+ * Actions GUI territories.*
+ */
+public final class TerritoriesGuiActionDispatcher {
+
+    private TerritoriesGuiActionDispatcher() {}
+
+    public static void handle(String action) {
+        if (action == null) return;
+
+        switch (action) {
+            case "territories.scroll_up" -> TerritoriesGuiController.scrollUp();
+            case "territories.scroll_down" -> TerritoriesGuiController.scrollDown();
+
+            case "territories.clear_selection" -> TerritoriesGuiController.clearSelection();
+
+            case "territories.create_state" -> {
+                TerritoriesService.createNewStateFromSelection();
+                TerritoriesGuiController.update();
+            }
+
+            // ✅ Arm merge mode (ensuite clic droit sur la carte)
+            case "territories.merge_selected" -> TerritoriesGuiController.armMergeMode();
+
+            default -> {
+                // ignore
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\territories\TerritoriesGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/territories/TerritoriesGuiController.java
+package fr.example.gui.territories;
+
+import fr.example.gui.GuiContext;
+import fr.example.territories.TerritorySelection;
+
+/**
+ * TerritoriesGuiController — COS WM
+ *
+ * - injecte les bindings GUI (sel.count, etc.)
+ * - gère un mode "merge armé" déclenché via bouton GUI
+ *   => ensuite clic droit sur un état cible (carte)
+ */
+public final class TerritoriesGuiController {
+
+    private TerritoriesGuiController() {}
+
+    private static volatile int scrollIndex = 0;
+
+    /** true = on attend un clic droit sur un état cible */
+    private static volatile boolean mergeArmed = false;
+
+    public static void onOpen() {
+        mergeArmed = false;
+        update();
+    }
+
+    public static void update() {
+
+        // compteur sélection
+        GuiContext.set("territories.sel.count", String.valueOf(TerritorySelection.count()));
+
+        // état du mode merge
+        GuiContext.set("territories.merge.armed", mergeArmed ? "yes" : "no");
+
+        // petit help (tu peux l’utiliser dans la GUI si tu veux)
+        String help = mergeArmed
+                ? "MODE FUSION : clic droit sur un état cible"
+                : "Sélection : LSHIFT + clic gauche (bleu clair)";
+        GuiContext.set("territories.merge.help", help);
+
+        // TODO (si tu as une liste scrollée d'états) :
+        // inject @territories.state_0.*, state_1.*, state_2.* selon scrollIndex
+        // Ici je ne touche pas ton flow existant.
+    }
+
+    public static void scrollUp() {
+        scrollIndex = Math.max(0, scrollIndex - 1);
+        update();
+    }
+
+    public static void scrollDown() {
+        scrollIndex = scrollIndex + 1;
+        update();
+    }
+
+    public static void clearSelection() {
+        TerritorySelection.clear();
+        mergeArmed = false;
+        update();
+    }
+
+    public static void armMergeMode() {
+        // on arme uniquement si on a une sélection
+        if (TerritorySelection.count() <= 0) {
+            mergeArmed = false;
+        } else {
+            mergeArmed = true;
+        }
+        update();
+    }
+
+    public static void disarmMergeMode() {
+        mergeArmed = false;
+        update();
+    }
+
+    public static boolean isMergeArmed() {
+        return mergeArmed;
+    }
+
+    /** Appelé après merge réussi */
+    public static void onMergeDone() {
+        mergeArmed = false;
+        update();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\territories\TerritoriesRuntimeAccess.java
+=================================================
+
+package fr.example.gui.territories;
+
+import fr.example.map.State;
+
+import java.util.*;
+
+/**
+ * Bridge minimal : MapPanel bind ici la map des states runtime
+ * pour que le GUI territories puisse les afficher.
+ *
+ * (Additif, ne touche pas aux règles GUI/carte.)
+ */
+public final class TerritoriesRuntimeAccess {
+
+    private TerritoriesRuntimeAccess() {}
+
+    private static Map<String, State> states = null;
+
+    public static void bindStates(Map<String, State> runtimeStates) {
+        states = runtimeStates;
+    }
+
+    public static List<State> getStatesSortedNonOcean() {
+
+        if (states == null || states.isEmpty()) return Collections.emptyList();
+
+        List<State> out = new ArrayList<>();
+        for (State s : states.values()) {
+            if (s == null) continue;
+            if (s.isOcean()) continue;
+            out.add(s);
+        }
+
+        out.sort(Comparator.comparing(State::getId, Comparator.nullsLast(String::compareTo)));
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\tooltip\DecisionTooltipBuilder.java
+=================================================
+
+// file: src/main/java/fr/example/gui/tooltip/DecisionTooltipBuilder.java
+package fr.example.gui.tooltip;
+
+import fr.example.decisions.DecisionDef;
+import fr.example.effects.Effect;
+import fr.example.effects.cost.Cost;
+import fr.example.gui.GuiContext;
+import fr.example.translations.TranslationManager;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * DecisionTooltipBuilder — COS WM
+ *
+ * ✅ FIX "traduisible":
+ * - Cette classe renvoie maintenant un texte DÉJÀ TRADUIT (pas de '&' dans le résultat final).
+ * - Les clés utilisées sont résolues via TranslationManager (trAuto) :
+ *   - labels: cost / visible / allow / effects / cooldown_days / once / yes / no / unknown...
+ *   - titre: decision id (ex: voting_rights)
+ *
+ * ✅ FIX "tooltip propre":
+ * - Plus aucun dump Java (CompositeCost@..., lambda@..., fr.example...)
+ * - Conditions/effets non reconnues => "unknown" traduisible
+ *
+ * ⚠️ GuiContext bindings reset conservés (compat), mais le texte final n’utilise plus @bindings.
+ */
+public final class DecisionTooltipBuilder {
+
+    private static final Pattern STABILITY_GT =
+            Pattern.compile("\\bstability\\s*>\\s*(\\d+)\\b", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern STABILITY_LE =
+            Pattern.compile("\\bstability\\s*<=\\s*(\\d+)\\b", Pattern.CASE_INSENSITIVE);
+
+    private DecisionTooltipBuilder() {}
+
+    public static String build(DecisionDef d) {
+        if (d == null) return "";
+
+        // reset bindings utilisés ailleurs (compat)
+        GuiContext.set("present_cost", "");
+        GuiContext.set("flag_id", "");
+        GuiContext.set("event_id", "");
+        GuiContext.set("character_id", "");
+        GuiContext.set("days_value", "");
+        GuiContext.set("once_value", "");
+
+        StringBuilder sb = new StringBuilder();
+
+        // -------------------------
+        // TITLE (clé = id décision)
+        // -------------------------
+        sb.append(trAutoSafe(d.id)).append("\n\n");
+
+        // -------------------------
+        // COST
+        // -------------------------
+        sb.append(trAutoSafe("cost")).append("\n");
+        sb.append(buildCostLineTranslated(d.cost)).append("\n\n");
+
+        // -------------------------
+        // VISIBLE
+        // -------------------------
+        sb.append(trAutoSafe("visible")).append("\n");
+        String visible = buildVisibleLinesTranslated(d);
+        if (!visible.isBlank()) sb.append(visible);
+        else sb.append(trAutoSafe("condition_none"));
+        sb.append("\n\n");
+
+        // -------------------------
+        // ALLOW
+        // -------------------------
+        sb.append(trAutoSafe("allow")).append("\n");
+        String allow = buildAllowLinesTranslated(d);
+        if (!allow.isBlank()) sb.append(allow);
+        else sb.append(trAutoSafe("condition_none"));
+        sb.append("\n\n");
+
+        // -------------------------
+        // EFFECTS
+        // -------------------------
+        sb.append(trAutoSafe("effects")).append("\n");
+        String effects = buildEffectsLinesTranslated(d.effects);
+        if (!effects.isBlank()) sb.append(effects);
+        else sb.append(trAutoSafe("effect_none"));
+        sb.append("\n\n");
+
+        // -------------------------
+        // COOLDOWN
+        // -------------------------
+        if (d.cooldownDays > 0) {
+            GuiContext.set("days_value", String.valueOf(d.cooldownDays)); // compat
+            // On injecte la valeur directement (pas de @binding)
+            sb.append(trCooldownDays(d.cooldownDays)).append("\n\n");
+        }
+
+        // -------------------------
+        // ONCE
+        // -------------------------
+        GuiContext.set("once_value", d.once ? "yes" : "no"); // compat
+        sb.append(trAutoSafe("once")).append(": ")
+                .append(d.once ? trAutoSafe("yes") : trAutoSafe("no"))
+                .append("\n");
+
+        return sb.toString().trim();
+    }
+
+    // =================================================
+    // COST (translated, no Java dumps)
+    // =================================================
+    private static String buildCostLineTranslated(Cost cost) {
+        String present = safeHumanCost(cost);
+        GuiContext.set("present_cost", present); // compat
+        return present;
+    }
+
+    private static String safeHumanCost(Cost cost) {
+        if (cost == null) return "0";
+
+        // 1) try common getters via reflection (string/int/long)
+        String v =
+                tryExtractString(cost, "getPresentable", "getDisplay", "getLabel", "getValue", "getAmount");
+        if (isCleanHumanString(v)) return v.trim();
+
+        // 2) last resort: toString but only if it doesn't look like a Java dump
+        String s = String.valueOf(cost);
+        if (isCleanHumanString(s)) return s.trim();
+
+        // 3) fallback
+        return "0";
+    }
+
+    private static boolean isCleanHumanString(String s) {
+        if (s == null) return false;
+        String t = s.trim();
+        if (t.isEmpty()) return false;
+
+        // reject typical Java dumps
+        if (t.contains("fr.example.")) return false;
+        if (t.contains("lambda")) return false;
+        if (t.matches(".*@\\p{XDigit}{4,}.*")) return false; // CompositeCost@3d03f3b2
+        if (t.contains("$$Lambda$")) return false;
+        return true;
+    }
+
+    // =================================================
+    // VISIBLE / ALLOW (translated)
+    // =================================================
+    private static String buildVisibleLinesTranslated(DecisionDef d) {
+        if (d == null || d.visible == null) return "";
+
+        String raw = String.valueOf(d.visible);
+
+        // Exemple: has_country_flag = universal_suffrage
+        if (raw.contains("has_country_flag") && raw.contains("universal_suffrage")) {
+            GuiContext.set("flag_id", "universal_suffrage"); // compat
+            return trAutoSafe("has_country_flag") + " : " + trAutoSafe("universal_suffrage");
+        }
+
+        // Si pas reconnu => unknown (traduisible)
+        return trAutoSafe("condition_unknown");
+    }
+
+    private static String buildAllowLinesTranslated(DecisionDef d) {
+        if (d == null || d.allow == null) return "";
+
+        String raw = String.valueOf(d.allow);
+
+        // stability > 45
+        Matcher gt = STABILITY_GT.matcher(raw);
+        if (gt.find()) {
+            String v = gt.group(1);
+            return trAutoSafe("stability") + " " + trAutoSafe("op_gt") + " " + v;
+        }
+
+        // stability <= 45
+        Matcher le = STABILITY_LE.matcher(raw);
+        if (le.find()) {
+            String v = le.group(1);
+            return trAutoSafe("stability") + " " + trAutoSafe("op_le") + " " + v;
+        }
+
+        return trAutoSafe("condition_unknown");
+    }
+
+    // =================================================
+    // EFFECTS (translated, no Java dumps)
+    // =================================================
+    private static String buildEffectsLinesTranslated(List<Effect> effects) {
+        if (effects == null || effects.isEmpty()) return "";
+
+        StringBuilder sb = new StringBuilder();
+
+        for (Effect e : effects) {
+            if (e == null) continue;
+
+            // trigger_event
+            String eventId = tryExtractString(e,
+                    "getEventId", "getEvent", "eventId", "event", "id");
+
+            if (looksLikeTriggerEvent(e) && eventId != null && !eventId.isBlank()) {
+                eventId = eventId.trim();
+                GuiContext.set("event_id", eventId); // compat
+
+                sb.append(trAutoSafe("trigger_event"))
+                        .append(" : ")
+                        .append(trAutoSafe(eventId))
+                        .append("\n");
+                continue;
+            }
+
+            // set_prime_minister
+            String charId = tryExtractString(e,
+                    "getCharacterId", "getPrimeMinisterId", "getTargetId",
+                    "characterId", "primeMinisterId", "targetId", "id");
+
+            if (looksLikeSetPrimeMinister(e) && charId != null && !charId.isBlank()) {
+                charId = charId.trim();
+                GuiContext.set("character_id", charId); // compat
+
+                sb.append(trAutoSafe("set_prime_minister"))
+                        .append(" : ")
+                        .append(trAutoSafe(charId))
+                        .append("\n");
+                continue;
+            }
+
+            // fallback traduisible
+            sb.append(trAutoSafe("effect_unknown")).append("\n");
+        }
+
+        return sb.toString().trim();
+    }
+
+    // =================================================
+    // cooldown days line (translated with value)
+    // =================================================
+    private static String trCooldownDays(int days) {
+        // clé recommandée: cooldown_days (ex: "Cooldown: {days} days" / "Recharge : {days} jours")
+        String base = trAutoSafe("cooldown_days");
+        // support simple: remplace "{days}" s'il existe, sinon append
+        if (base.contains("{days}")) return base.replace("{days}", String.valueOf(days));
+        return base + " " + days;
+    }
+
+    // =================================================
+    // heuristiques "type effect" (sans imports concrets)
+    // =================================================
+    private static boolean looksLikeTriggerEvent(Effect e) {
+        String n = e.getClass().getSimpleName().toLowerCase();
+        return n.contains("triggerevent") || n.contains("trigger_event") || n.contains("eventeffect");
+    }
+
+    private static boolean looksLikeSetPrimeMinister(Effect e) {
+        String n = e.getClass().getSimpleName().toLowerCase();
+        return n.contains("primeminister") || n.contains("setprimeminister") || n.contains("set_prime_minister");
+    }
+
+    // =================================================
+    // Translation helper (safe)
+    // =================================================
+    private static String trAutoSafe(String keyOrText) {
+        if (keyOrText == null) return "";
+        String s = keyOrText.trim();
+        if (s.isEmpty()) return "";
+        try {
+            String tr = TranslationManager.trAuto(s);
+            if (tr == null || tr.isBlank()) return s;
+            return tr;
+        } catch (Exception ignored) {
+            return s;
+        }
+    }
+
+    // =================================================
+    // reflection helpers (safe)
+    // =================================================
+    private static String tryExtractString(Object o, String... names) {
+        if (o == null || names == null) return null;
+
+        for (String name : names) {
+
+            // try method with no args
+            try {
+                Method m = o.getClass().getMethod(name);
+                Object v = m.invoke(o);
+                if (v != null) return String.valueOf(v);
+            } catch (Exception ignored) {}
+
+            // try field
+            try {
+                Field f = o.getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                Object v = f.get(o);
+                if (v != null) return String.valueOf(v);
+            } catch (Exception ignored) {}
+        }
+
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\tooltip\EventOptionTooltipBuilder.java
+=================================================
+
+// file: src/main/java/fr/example/gui/tooltip/EventOptionTooltipBuilder.java
+package fr.example.gui.tooltip;
+
+import fr.example.effects.Effect;
+import fr.example.events.EventOption;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * EventOptionTooltipBuilder — COS WM
+ *
+ * Retourne un texte BRUT contenant des:
+ * - labels "&key" (traduction dans GuiTooltip)
+ * - valeurs "finales" (ex: +50, ESK, state_1451)
+ *
+ * ⚠️ Pas besoin d'inventer de nouvelles méthodes TranslationManager.
+ * La traduction est gérée par GuiTooltip.
+ */
+public final class EventOptionTooltipBuilder {
+
+    private EventOptionTooltipBuilder() {}
+
+    public static String build(EventOption opt) {
+        if (opt == null) return "";
+
+        StringBuilder sb = new StringBuilder();
+
+        // -------------------------
+        // TITLE (name de l'option)
+        // -------------------------
+        // Si opt.getName() est une clé (ex: "event.test_event.ok") -> GuiTooltip fera trAuto
+        // Si c'est un texte brut ("OK") -> affiché tel quel.
+        String name = safe(opt.getName()).trim();
+        if (!name.isEmpty()) {
+            sb.append(name).append("\n\n");
+        }
+
+        // -------------------------
+        // EFFECTS
+        // -------------------------
+        List<Effect> effects = opt.getEffects();
+        if (effects == null || effects.isEmpty()) {
+            sb.append("&effects").append("\n");
+            sb.append("&none");
+            return sb.toString().trim();
+        }
+
+        sb.append("&effects").append("\n");
+
+        for (Effect e : effects) {
+            if (e == null) continue;
+            String line = describeEffect(e);
+            if (line == null || line.isBlank()) continue;
+            sb.append("- ").append(line).append("\n");
+        }
+
+        return sb.toString().trim();
+    }
+
+    // =================================================
+    // Describe known effects (heuristics + reflection safe)
+    // =================================================
+    private static String describeEffect(Effect e) {
+
+        String simple = e.getClass().getSimpleName().toLowerCase(Locale.ROOT);
+
+        // 1) TriggerEventEffect
+        if (simple.contains("triggerevent") || simple.contains("trigger_event") || simple.contains("eventeffect")) {
+            String eventId = tryExtractString(e, "getEventId", "getEvent", "eventId", "event", "id");
+            if (!safe(eventId).isBlank()) {
+                return "&trigger_event" + " : " + eventId.trim();
+            }
+            return "&trigger_event";
+        }
+
+        // 2) PoliticalValueEffect (stability / influence etc.)
+        // -> on essaie d'extraire "type" et "value/delta"
+        if (simple.contains("politicalvalue") || simple.contains("political")) {
+
+            String type = tryExtractString(e, "getType", "type", "stat", "key");
+            Double dv = tryExtractDouble(e, "getValue", "getDelta", "value", "delta", "amount");
+
+            if (!safe(type).isBlank() && dv != null) {
+                // type peut être "STABILITY" ou "stability"
+                String t = type.trim().toLowerCase(Locale.ROOT);
+
+                // labels attendus côté YML : add_stability / add_influence / add_legitimacy / add_admin_points ...
+                String labelKey = "add_" + t;
+                return "&" + labelKey + " : " + formatSignedSmart(dv);
+            }
+
+            // fallback minimal
+            if (dv != null) {
+                return "&political_effect" + " : " + formatSignedSmart(dv);
+            }
+        }
+
+        // 3) SetPrimeMinisterEffect / SetPresidentEffect etc.
+        if (simple.contains("prime") && simple.contains("minister")) {
+            String id = tryExtractString(e, "getCharacterId", "characterId", "id", "targetId");
+            if (!safe(id).isBlank()) return "&set_prime_minister" + " : " + id.trim();
+            return "&set_prime_minister";
+        }
+
+        if (simple.contains("president")) {
+            String id = tryExtractString(e, "getCharacterId", "characterId", "id", "targetId");
+            if (!safe(id).isBlank()) return "&set_president" + " : " + id.trim();
+            return "&set_president";
+        }
+
+        // 4) SetOwner (state -> owner)
+        if (simple.contains("setowner") || simple.contains("set_owner")) {
+            String stateId = tryExtractString(e, "getStateId", "stateId", "state", "id");
+            String countryId = tryExtractString(e, "getCountryId", "getOwner", "countryId", "owner", "tag");
+            if (!safe(stateId).isBlank() && !safe(countryId).isBlank()) {
+                return "&set_owner" + " : " + stateId.trim() + " -> " + countryId.trim();
+            }
+            return "&set_owner";
+        }
+
+        // fallback
+        return String.valueOf(e);
+    }
+
+    private static String safe(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static String formatSignedSmart(double v) {
+        // tes effets loggent souvent des doubles (-5.0). On affiche propre.
+        if (Math.abs(v - Math.round(v)) < 0.0001) {
+            long n = Math.round(v);
+            return (n >= 0 ? "+" : "") + n;
+        }
+        return (v >= 0 ? "+" : "") + v;
+    }
+
+    // =================================================
+    // reflection helpers (safe)
+    // =================================================
+    private static String tryExtractString(Object o, String... names) {
+        if (o == null || names == null) return null;
+
+        for (String name : names) {
+            // method
+            try {
+                Method m = o.getClass().getMethod(name);
+                Object v = m.invoke(o);
+                if (v != null) return String.valueOf(v);
+            } catch (Exception ignored) {}
+
+            // field
+            try {
+                Field f = o.getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                Object v = f.get(o);
+                if (v != null) return String.valueOf(v);
+            } catch (Exception ignored) {}
+        }
+
+        return null;
+    }
+
+    private static Double tryExtractDouble(Object o, String... names) {
+        String s = tryExtractString(o, names);
+        if (s == null) return null;
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+}
+
+

@@ -1,0 +1,60 @@
+{
+  "parties": [
+    {
+      "id": "KUS_drastic_movement",
+      "color": "#51B04F",
+      "icon": "textures/gui/parties/party_liberal.png",
+      "ideology": "Socialism",
+      "position": 0
+    },
+    {
+      "id": "KUS_communist_party_of_the_kusslhan_federation",
+      "color": "#C43939",
+      "icon": "textures/gui/parties/party_conservative.png",
+      "ideology": "Communism",
+      "position": -50
+    },
+    {
+      "id": "KUS_socialist_liberal_party",
+      "color": "#EE0FA0",
+      "icon": "textures/gui/parties/party_workers.png",
+      "ideology": "Socialism",
+      "position": 10
+    },
+	{
+      "id": "KUS_Unionist_Radical_Movement",
+      "color": "#71428A",
+      "icon": "textures/gui/parties/party_workers.png",
+      "ideology": "Socialism",
+      "position": 5
+    },
+    {
+      "id": "KUS_liberal_union",
+      "color": "#EFD53D",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": 20
+    },
+	{
+      "id": "KUS_liberal_agrarian_movement",
+      "color": "#668651",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": 10
+    },
+	{
+      "id": "KUS_liberal_conservative_party",
+      "color": "#3A6BED",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Conservatism",
+      "position": 40
+    },
+	{
+      "id": "KUS_Bolshipa",
+      "color": "#BC805A",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 50
+    }
+  ]
+}

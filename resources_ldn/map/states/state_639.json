@@ -1,0 +1,16 @@
+{
+  "id" : "state_639",
+  "owner" : "RFE",
+  "type" : "land",
+  "cantons" : [ 723 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "RFE", "ESK", "EUS" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

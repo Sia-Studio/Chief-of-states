@@ -1,0 +1,35 @@
+gui "event_minimized_bar" {
+
+  blocks_input = false
+
+  # zone bas gauche : tu peux ajuster
+  ghost "layout_root" {
+    x = 10
+    y = 620
+    width = 340
+    height = 90
+  }
+
+  list "minimized_list" {
+    x = 10
+    y = 620
+    width = 340
+    height = 90
+
+    slot_height = 26
+    slot_spacing_y = 6
+    count = "@event.minimized.count"
+
+    block "row" {
+      button "event.minimized.btn_@i" {
+        x = 0
+        y = 0
+        width = 340
+        height = 26
+        text = "@event.minimized.@i.title"
+        action = "@event.minimized.@i.action"
+        # (optionnel) background = "textures/gui/event_minimized_item.png"
+      }
+    }
+  }
+}

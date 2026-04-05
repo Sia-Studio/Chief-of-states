@@ -1,0 +1,8 @@
+States anomalies report
+Directory          : D:\Pitache Stockage\Chief_of_State_WM\resources_ldn\map\states
+Files analyzed     : 2273
+Files with errors  : 0
+Total errors       : 0
+Total warnings     : 0
+
+No anomaly found.

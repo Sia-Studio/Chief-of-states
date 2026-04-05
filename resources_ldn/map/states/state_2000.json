@@ -1,0 +1,16 @@
+{
+  "id" : "state_2000",
+  "owner" : "UTA",
+  "type" : "land",
+  "cantons" : [ 2284 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "UTA" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

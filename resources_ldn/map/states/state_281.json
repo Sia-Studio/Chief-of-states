@@ -1,0 +1,16 @@
+{
+  "id" : "state_281",
+  "owner" : "ARC",
+  "type" : "land",
+  "cantons" : [ 2280 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "TUL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

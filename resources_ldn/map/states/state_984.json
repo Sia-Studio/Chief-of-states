@@ -1,0 +1,16 @@
+{
+  "id" : "state_984",
+  "owner" : "ORI",
+  "type" : "land",
+  "cantons" : [ 1088 ],
+  "population" : 1100000,
+  "legitimate_claim" : [ "ORI", "IDR", "WAN", "YUN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

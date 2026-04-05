@@ -1,0 +1,16 @@
+{
+  "id" : "state_508",
+  "owner" : "MLK",
+  "type" : "land",
+  "cantons" : [ 586 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MLK" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

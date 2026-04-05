@@ -1,0 +1,140 @@
+{
+  "slot": "representation",
+  "default": "rep_republic",
+  "laws": [
+    {
+      "id": "rep_monarchy",
+      "icon": "textures/laws/representation/law_monarchy.png",
+      "days_to_enact": 10,
+      "on_click_cost": {
+        "influence_cost": 25,
+        "ap_cost": 5
+      },
+      "on_enact_cost": {
+        "influence_cost": 150,
+        "ap_cost": 25
+      },
+      "effect": {
+        "set_representation": "monarchy",
+        "monarch": "yes",
+        "heir": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "rep_oligarchy",
+      "icon": "textures/laws/representation/law_oligarchy.png",
+      "days_to_enact": 8,
+      "on_click_cost": {
+        "influence_cost": 20,
+        "ap_cost": 4
+      },
+      "on_enact_cost": {
+        "influence_cost": 150,
+        "ap_cost": 20
+      },
+      "effect": {
+        "set_representation": "oligarchy",
+        "representant": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "rep_republic",
+      "icon": "textures/laws/representation/law_republic.png",
+      "days_to_enact": 6,
+      "on_click_cost": {
+        "influence_cost": 15,
+        "ap_cost": 3
+      },
+      "on_enact_cost": {
+        "influence_cost": 150,
+        "ap_cost": 15
+      },
+      "effect": {
+        "set_representation": "republic",
+        "president": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "rep_democracy",
+      "icon": "textures/laws/representation/law_democracy.png",
+      "days_to_enact": 10,
+      "on_click_cost": {
+        "influence_cost": 25,
+        "ap_cost": 5
+      },
+      "on_enact_cost": {
+        "influence_cost": 150,
+        "ap_cost": 25
+      },
+      "effect": {
+        "set_representation": "democracy",
+        "president": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "rep_dictatorship",
+      "icon": "textures/laws/representation/law_dictatorship.png",
+      "days_to_enact": 12,
+      "on_click_cost": {
+        "influence_cost": 30,
+        "ap_cost": 6
+      },
+      "on_enact_cost": {
+        "influence_cost": 200,
+        "ap_cost": 35
+      },
+      "effect": {
+        "set_representation": "dictatorship",
+        "dictator": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "rep_theocracy",
+      "icon": "textures/laws/representation/theocracy.png",
+      "days_to_enact": 12,
+      "on_click_cost": {
+        "influence_cost": 30,
+        "ap_cost": 6
+      },
+      "on_enact_cost": {
+        "influence_cost": 200,
+        "ap_cost": 35
+      },
+      "effect": {
+        "set_representation": "theocracy",
+        "cardinal": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "rep_communist_state",
+      "icon": "textures/laws/representation/law_communist.png",
+      "days_to_enact": 12,
+      "on_click_cost": {
+        "influence_cost": 30,
+        "ap_cost": 6
+      },
+      "on_enact_cost": {
+        "influence_cost": 180,
+        "ap_cost": 30
+      },
+      "effect": {
+        "set_representation": "communist",
+        "general_secretary": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+gui "territories" {
+
+    ghost "layout_root" {
+        x = 0
+        y = 100
+        width = 800
+        height = 1000
+    }
+
+    picture "background" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 100
+        width = 800
+        height = 1000
+    }
+
+    text "title" {
+        value = "TERRITOIRES"
+        x = 0.42
+        y = 0.05
+    }
+
+    # ==========================================================
+    # ACTIONS
+    # ==========================================================
+    button "territories.scroll_up" {
+        background = "textures/gui/arrow_up.png"
+        x = 0.92
+        y = 0.15
+        width = 0.03
+        height = 0.05
+    }
+
+    button "territories.scroll_down" {
+        background = "textures/gui/arrow_down.png"
+        x = 0.92
+        y = 0.75
+        width = 0.03
+        height = 0.05
+    }
+
+    # Split
+    button "territories.create_state" {
+        background = "textures/gui/button.png"
+        x = 20
+        y = 400
+        width = 0.30
+        height = 0.06
+    }
+    text "create_state_label" {
+        value = "Former nouvel état"
+        x = 0.07
+        y = 0.895
+        size = 18
+    }
+
+    # Clear
+    button "territories.clear_selection" {
+        background = "textures/gui/button.png"
+        x = 0.37
+        y = 0.88
+        width = 0.22
+        height = 0.06
+    }
+    text "clear_selection_label" {
+        value = "Vider"
+        x = 0.41
+        y = 0.895
+        size = 18
+    }
+
+    # Merge
+    button "territories.merge_selected" {
+        background = "textures/gui/button.png"
+		
+        x = 10
+        y = 600
+        width = 0.30
+        height = 0.06
+    }
+    text "merge_selected_label" {
+        value = "Fusionner vers..."
+        x = 10
+        y = 600
+        size = 18
+    }
+
+    # Selection info
+    text "sel" {
+        value = "Cantons sélectionnés : @territories.sel.count"
+        x = 60
+        y = 600
+        size = 18
+    }
+
+    text "merge_help" {
+        value = "@territories.merge.help"
+        x = 120
+        y = 600
+        size = 14
+    }
+
+    # ==========================================================
+    # SLOTS STATES (3 affichés)
+    # ==========================================================
+    block {
+        x = 0.05
+        y = 0.15
+
+        text "s0_id" { value = "@territories.state_0.id" x = 0 y = 0 }
+        text "s0_pop"{ value = "Population : @territories.state_0.population" x = 0 y = 30 }
+        text "s0_mp" { value = "Manpower : @territories.state_0.manpower"   x = 0 y = 50 }
+
+        text "s1_id" { value = "@territories.state_1.id" x = 0 y = 110 }
+        text "s1_pop"{ value = "Population : @territories.state_1.population" x = 0 y = 140 }
+        text "s1_mp" { value = "Manpower : @territories.state_1.manpower"   x = 0 y = 160 }
+
+        text "s2_id" { value = "@territories.state_2.id" x = 0 y = 220 }
+        text "s2_pop"{ value = "Population : @territories.state_2.population" x = 0 y = 250 }
+        text "s2_mp" { value = "Manpower : @territories.state_2.manpower"   x = 0 y = 270 }
+    }
+
+    button "close.gui" {
+        text = ""
+        background = "textures/gui/close_button.png"
+        x = 0
+        y = 50
+        width = 64
+        height = 64
+    }
+}

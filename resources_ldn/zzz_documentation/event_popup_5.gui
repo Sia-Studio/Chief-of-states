@@ -1,0 +1,91 @@
+gui "event_popup_4" {
+
+  blocks_input = true
+  movable = true
+
+  ghost "layout_root" {
+    x = 320
+    y = 140
+    width = 640
+    height = 428
+    drag_handle = true
+  }
+
+  picture "bg" {
+    source = "textures/gui/background_dark.png"
+    x = 320
+    y = 140
+    width = 640
+    height = 428
+  }
+
+  text "title" {
+    value = "@event_title"
+    x = 340
+    y = 160
+    size = 26
+  }
+
+  button "minimize.popup" {
+    background = "textures/gui/minimize_button.png"
+    x = 900
+    y = 150
+    width = 48
+    height = 48
+    action = "minimize.popup"
+  }
+
+  button "event.option_0" {
+    x = 340
+    y = 220
+    width = 600
+    height = 44
+    background = "textures/gui/event_option_button.png"
+    text = "@event.option_0.name"
+    tooltip = "@event.option_0.tooltip"
+    action = "event.option_0"
+  }
+
+  button "event.option_1" {
+    x = 340
+    y = 274
+    width = 600
+    height = 44
+    background = "textures/gui/event_option_button.png"
+    text = "@event.option_1.name"
+    tooltip = "@event.option_1.tooltip"
+    action = "event.option_1"
+  }
+
+  button "event.option_2" {
+    x = 340
+    y = 328
+    width = 600
+    height = 44
+    background = "textures/gui/event_option_button.png"
+    text = "@event.option_2.name"
+    tooltip = "@event.option_2.tooltip"
+    action = "event.option_2"
+  }
+
+  button "event.option_3" {
+    x = 340
+    y = 382
+    width = 600
+    height = 44
+    background = "textures/gui/event_option_button.png"
+    text = "@event.option_3.name"
+    tooltip = "@event.option_3.tooltip"
+    action = "event.option_3"
+  }
+  button "event.option_4" {
+    x = 340
+    y = 436
+    width = 600
+    height = 44
+    background = "textures/gui/event_option_button.png"
+    text = "@event.option_3.name"
+    tooltip = "@event.option_3.tooltip"
+    action = "event.option_3"
+  }
+}

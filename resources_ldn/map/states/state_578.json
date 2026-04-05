@@ -1,0 +1,16 @@
+{
+  "id" : "state_578",
+  "owner" : "TAT",
+  "type" : "land",
+  "cantons" : [ 662 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "TAT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

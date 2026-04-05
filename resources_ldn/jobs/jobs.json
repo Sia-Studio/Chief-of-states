@@ -1,0 +1,8 @@
+{
+  "jobs": [
+    { "id": "worker", "percentage_salary": 10, "social_class": "inferior_class" },
+	{ "id": "farmer", "percentage_salary": 10, "social_class": "inferior_class" },
+    { "id": "cadre",  "percentage_salary": 20, "social_class": "middle_class" },
+    { "id": "boss",   "percentage_salary": 70, "social_class": "superior_class" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id" : "state_840",
+  "owner" : "SUM",
+  "type" : "land",
+  "cantons" : [ 929 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "SUM" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

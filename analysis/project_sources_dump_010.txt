@@ -1,0 +1,4350 @@
+=================================================
+FILE : fr\example\tools\CantonCsvAppendTypeTool.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * CantonCsvAppendTypeTool
+ *
+ * But :
+ * - Ajouter une colonne finale "land/ocean" dans cantons.csv
+ * - La valeur est déduite des states JSON (type + cantons[])
+ *
+ * Exemple :
+ * 1;69;118;199;Yamania   -> 1;69;118;199;Yamania;ocean
+ * 90;108;126;159;Yamania -> 90;108;126;159;Yamania;land
+ *
+ * Usage :
+ * - run sans args : écrit cantons_with_type.csv (à côté)
+ * - run avec --inplace : remplace cantons.csv
+ */
+public final class CantonCsvAppendTypeTool {
+
+    private static final String STATES_DIR = "resources_ldn/map/states";
+    private static final String CANTONS_CSV_A = "resources_ldn/map/cantons/cantons.csv";
+    private static final String CANTONS_CSV_B = "resources_ldn/map/cantons.csv";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private CantonCsvAppendTypeTool() {}
+
+    public static void main(String[] args) throws Exception {
+
+        boolean inplace = false;
+        for (String a : args) {
+            if ("--inplace".equalsIgnoreCase(a)) inplace = true;
+        }
+
+        Path cantonsCsv = resolveCantonsCsv();
+        if (cantonsCsv == null) {
+            System.err.println("[CANTON][TYPE] cantons.csv introuvable (essayé: " + CANTONS_CSV_A + " et " + CANTONS_CSV_B + ")");
+            return;
+        }
+
+        Map<Integer, String> typeByCanton = buildTypeByCantonFromStates(Paths.get(STATES_DIR));
+
+        System.out.println("[CANTON][TYPE] cantons.csv = " + cantonsCsv.toAbsolutePath());
+        System.out.println("[CANTON][TYPE] states dir = " + Paths.get(STATES_DIR).toAbsolutePath());
+        System.out.println("[CANTON][TYPE] mapping size = " + typeByCanton.size());
+
+        List<String> inLines = Files.readAllLines(cantonsCsv, StandardCharsets.UTF_8);
+        List<String> outLines = new ArrayList<>(inLines.size());
+
+        int added = 0;
+        int already = 0;
+        int unknown = 0;
+        int skippedEmpty = 0;
+
+        for (String line : inLines) {
+
+            if (line == null || line.trim().isEmpty()) {
+                outLines.add(line);
+                skippedEmpty++;
+                continue;
+            }
+
+            // commentaires tolérés
+            String trimmed = line.trim();
+            if (trimmed.startsWith("#") || trimmed.startsWith("//")) {
+                outLines.add(line);
+                continue;
+            }
+
+            String[] parts = trimmed.split(";");
+            if (parts.length < 5) {
+                // ligne bizarre -> on laisse tel quel
+                outLines.add(line);
+                continue;
+            }
+
+            // Déjà présent ?
+            if (parts.length >= 6) {
+                already++;
+                outLines.add(trimmed);
+                continue;
+            }
+
+            Integer cantonId = parseIntSafe(parts[0]);
+            String type = "land";
+
+            if (cantonId != null) {
+                String t = typeByCanton.get(cantonId);
+                if (t != null) {
+                    type = t;
+                } else {
+                    unknown++;
+                }
+            } else {
+                unknown++;
+            }
+
+            outLines.add(trimmed + ";" + type);
+            added++;
+        }
+
+        Path out;
+        if (inplace) {
+            out = cantonsCsv;
+            // backup
+            Path bak = cantonsCsv.resolveSibling(cantonsCsv.getFileName().toString() + ".bak");
+            Files.copy(cantonsCsv, bak, StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("[CANTON][TYPE] backup -> " + bak.toAbsolutePath());
+        } else {
+            out = cantonsCsv.resolveSibling("cantons_with_type.csv");
+        }
+
+        Files.write(out, outLines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+
+        System.out.println("[CANTON][TYPE] done -> " + out.toAbsolutePath());
+        System.out.println("[CANTON][TYPE] added=" + added + " alreadyHadType=" + already + " unknownType=" + unknown + " emptyLines=" + skippedEmpty);
+
+        if (unknown > 0) {
+            System.out.println("[CANTON][TYPE] NOTE: unknownType => canton pas trouvé dans les states JSON (default land)");
+        }
+    }
+
+    private static Path resolveCantonsCsv() {
+        Path a = Paths.get(CANTONS_CSV_A);
+        if (Files.exists(a)) return a;
+        Path b = Paths.get(CANTONS_CSV_B);
+        if (Files.exists(b)) return b;
+        return null;
+    }
+
+    /**
+     * Scan states/*.json :
+     * - type = root.type (default land)
+     * - cantons = root.cantons[]
+     * => map cantonId -> "ocean"/"land"
+     */
+    private static Map<Integer, String> buildTypeByCantonFromStates(Path statesDir) {
+
+        Map<Integer, String> out = new HashMap<>();
+
+        if (!Files.isDirectory(statesDir)) {
+            System.err.println("[CANTON][TYPE] states dir missing: " + statesDir.toAbsolutePath());
+            return out;
+        }
+
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(statesDir, "*.json")) {
+            for (Path p : ds) {
+                try {
+                    JsonNode root = JSON.readTree(p.toFile());
+                    if (root == null || root.isNull()) continue;
+
+                    String type = root.path("type").asText("land").trim().toLowerCase(Locale.ROOT);
+                    if (!"ocean".equals(type)) type = "land";
+
+                    JsonNode cantons = root.get("cantons");
+                    if (cantons == null || !cantons.isArray()) continue;
+
+                    for (JsonNode c : cantons) {
+                        if (c == null || !c.isInt()) continue;
+                        int id = c.asInt();
+
+                        String prev = out.putIfAbsent(id, type);
+                        if (prev != null && !prev.equals(type)) {
+                            // conflit (devrait pas arriver)
+                            System.err.println("[CANTON][TYPE] CONFLICT canton=" + id + " prev=" + prev + " new=" + type + " file=" + p.getFileName());
+                            // règle safe : si un fichier dit ocean => ocean
+                            if ("ocean".equals(prev) || "ocean".equals(type)) {
+                                out.put(id, "ocean");
+                            } else {
+                                out.put(id, "land");
+                            }
+                        }
+                    }
+
+                } catch (Exception ex) {
+                    System.err.println("[CANTON][TYPE] failed read state: " + p.getFileName());
+                    ex.printStackTrace();
+                }
+            }
+        } catch (IOException ioe) {
+            System.err.println("[CANTON][TYPE] failed list dir: " + statesDir.toAbsolutePath());
+            ioe.printStackTrace();
+        }
+
+        return out;
+    }
+
+    private static Integer parseIntSafe(String s) {
+        if (s == null) return null;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\CantonsDistributionGenerator.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.nio.file.Path;
+import java.util.*;
+
+/**
+ * Tool — Generate cantons_distribution.json from cantons.csv
+ *
+ * Input :
+ *  - resources_ldn/map/cantons/cantons.csv
+ *    format attendu (header) : cantonId;r;g;b   (ou plus de colonnes -> ignorées)
+ *
+ * Output :
+ *  - resources_ldn/map/cantons/cantons_distribution.json
+ *
+ * JSON généré (template vide) :
+ * {
+ *   "cantons": {
+ *     "1": { "resources": {}, "buildings": {} },
+ *     "2": { "resources": {}, "buildings": {} }
+ *   }
+ * }
+ */
+public final class CantonsDistributionGenerator {
+
+    private static final String CSV_PATH =
+            "resources_ldn/map/cantons/cantons.csv";
+
+    private static final String OUT_PATH =
+            "resources_ldn/map/cantons/cantons_distribution.json";
+
+    private CantonsDistributionGenerator() {}
+
+    public static void main(String[] args) throws Exception {
+
+        String csv = (args != null && args.length >= 1 && args[0] != null && !args[0].isBlank())
+                ? args[0].trim()
+                : CSV_PATH;
+
+        String out = (args != null && args.length >= 2 && args[1] != null && !args[1].isBlank())
+                ? args[1].trim()
+                : OUT_PATH;
+
+        System.out.println("[CANTONS][DIST] csv=" + csv);
+        System.out.println("[CANTONS][DIST] out=" + out);
+
+        List<Integer> cantonIds = readCantonIds(csv);
+
+        // tri + uniq
+        TreeSet<Integer> uniq = new TreeSet<>(cantonIds);
+
+        // structure finale (ordre stable)
+        LinkedHashMap<String, Object> root = new LinkedHashMap<>();
+        LinkedHashMap<String, Object> cantons = new LinkedHashMap<>();
+
+        for (Integer id : uniq) {
+            if (id == null || id <= 0) continue;
+
+            LinkedHashMap<String, Object> entry = new LinkedHashMap<>();
+            entry.put("resources", new LinkedHashMap<String, Object>());
+            entry.put("buildings", new LinkedHashMap<String, Object>());
+
+            // clé en string pour JSON (plus stable côté bindings/gui)
+            cantons.put(String.valueOf(id), entry);
+        }
+
+        root.put("cantons", cantons);
+
+        // write
+        ObjectMapper mapper = new ObjectMapper()
+                .enable(SerializationFeature.INDENT_OUTPUT);
+
+        Path outPath = Path.of(out);
+        File outFile = outPath.toFile();
+
+        File parent = outFile.getParentFile();
+        if (parent != null && !parent.exists()) {
+            boolean ok = parent.mkdirs();
+            System.out.println("[CANTONS][DIST] mkdirs=" + ok + " -> " + parent.getAbsolutePath());
+        }
+
+        mapper.writeValue(outFile, root);
+
+        System.out.println("[CANTONS][DIST] cantonIds(raw)=" + cantonIds.size()
+                + " uniq=" + uniq.size()
+                + " written=" + outFile.getAbsolutePath());
+    }
+
+    private static List<Integer> readCantonIds(String csvPath) throws Exception {
+
+        File f = new File(csvPath);
+        if (!f.exists()) {
+            throw new IllegalStateException("cantons.csv introuvable: " + f.getAbsolutePath());
+        }
+
+        List<Integer> ids = new ArrayList<>();
+        int lineNo = 0;
+
+        try (BufferedReader br = new BufferedReader(new FileReader(f))) {
+
+            String header = br.readLine(); // header
+            lineNo++;
+
+            if (header == null) {
+                throw new IllegalStateException("cantons.csv vide: " + f.getAbsolutePath());
+            }
+
+            String line;
+            while ((line = br.readLine()) != null) {
+                lineNo++;
+
+                String s = line.trim();
+                if (s.isEmpty()) continue;
+
+                // tolère ; ou , si jamais
+                String[] p = s.split(";");
+                if (p.length < 1) p = s.split(",");
+
+                if (p.length < 1) {
+                    System.err.println("[CANTONS][DIST][WARN] line " + lineNo + " invalid: " + s);
+                    continue;
+                }
+
+                Integer id = parseIntSafe(p[0]);
+                if (id == null) {
+                    System.err.println("[CANTONS][DIST][WARN] line " + lineNo + " invalid cantonId: " + s);
+                    continue;
+                }
+
+                ids.add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    private static Integer parseIntSafe(String raw) {
+        if (raw == null) return null;
+        try {
+            String t = raw.trim();
+            if (t.isEmpty()) return null;
+            return Integer.parseInt(t);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\CountryGenerator.java
+=================================================
+
+package fr.example.tools;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+
+public class CountryGenerator {
+
+    private static final String RESOURCES_ROOT = "resources_ldn/countries/";
+
+    public static void main(String[] args) {
+        try {
+            new CountryGenerator().generateWanesting();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void generateWanesting() throws IOException {
+
+        // Création du dossier si absent
+        File dir = new File(RESOURCES_ROOT);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+
+        // Fichier pays
+        File jsonFile = new File(dir, "WAN.json");
+
+        try (PrintWriter pw = new PrintWriter(new FileWriter(jsonFile))) {
+
+            pw.println("{");
+            pw.println("  \"id\": \"WAN\",");
+            pw.println("  \"name\": \"Wanesting\",");
+            pw.println("  \"hexa\": \"#27FF27\",");
+            pw.println("  \"capital\": 1,");
+            pw.println("  \"ruling_party\": \"NONE\"");
+            pw.println("}");
+
+        }
+
+        System.out.println("Pays généré : " + jsonFile.getAbsolutePath());
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\FixOceanStatesOwner.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * OUTIL DE MIGRATION — COS WM
+ *
+ * - Supprime "owner" UNIQUEMENT pour type = ocean
+ * - Backup automatique (.bak)
+ * - Mode dry-run (--dry-run)
+ * - Détection auto de resources_ldn/states
+ *
+ * Usage :
+ *   java FixOceanStatesOwner
+ *   java FixOceanStatesOwner <states_folder>
+ *   java FixOceanStatesOwner <states_folder> --dry-run
+ */
+public final class FixOceanStatesOwner {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private FixOceanStatesOwner() {}
+
+    // =================================================
+    // MAIN
+    // =================================================
+    public static void main(String[] args) {
+
+        boolean dryRun = false;
+        Path statesDir = null;
+
+        List<String> params = new ArrayList<>();
+        for (String arg : args) {
+            if ("--dry-run".equalsIgnoreCase(arg)) {
+                dryRun = true;
+            } else {
+                params.add(arg);
+            }
+        }
+
+        if (params.isEmpty()) {
+            statesDir = Paths.get("resources_ldn", "map", "states");
+            System.out.println(
+                    "[FIX][OCEAN] No folder provided → auto-detect: " + statesDir
+            );
+        } else {
+            statesDir = Paths.get(params.get(0));
+        }
+
+        if (!Files.isDirectory(statesDir)) {
+            System.err.println(
+                    "[FIX][OCEAN] Invalid states folder: " + statesDir
+            );
+            return;
+        }
+
+        int scanned = 0;
+        int fixed = 0;
+
+        try (Stream<Path> files = Files.walk(statesDir)) {
+
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                scanned++;
+                if (processFile(file, dryRun)) {
+                    fixed++;
+                }
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println(
+                "[FIX][OCEAN] Done. scanned=" + scanned
+                        + " fixed=" + fixed
+                        + " dryRun=" + dryRun
+        );
+    }
+
+    // =================================================
+    // FILE PROCESS
+    // =================================================
+    private static boolean processFile(Path file, boolean dryRun) {
+
+        try {
+            JsonNode root = MAPPER.readTree(file.toFile());
+
+            if (!(root instanceof ObjectNode obj)) {
+                return false;
+            }
+
+            JsonNode typeNode = obj.get("type");
+            if (typeNode == null || !"ocean".equals(typeNode.asText())) {
+                return false;
+            }
+
+            if (!obj.has("owner")) {
+                return false;
+            }
+
+            if (dryRun) {
+                System.out.println(
+                        "[FIX][OCEAN][DRY] owner would be removed → " + file
+                );
+                return true;
+            }
+
+            // Backup
+            Path backup = file.resolveSibling(
+                    file.getFileName() + ".bak"
+            );
+            Files.copy(
+                    file,
+                    backup,
+                    StandardCopyOption.REPLACE_EXISTING
+            );
+
+            obj.remove("owner");
+
+            MAPPER
+                    .writerWithDefaultPrettyPrinter()
+                    .writeValue(file.toFile(), obj);
+
+            System.out.println(
+                    "[FIX][OCEAN] owner removed → " + file
+            );
+
+            return true;
+
+        } catch (Exception e) {
+            System.err.println(
+                    "[FIX][OCEAN][ERROR] " + file
+            );
+            e.printStackTrace();
+            return false;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\FlagRenamer.java
+=================================================
+
+package fr.example.tools;
+
+import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
+
+public class FlagRenamer {
+
+    private static final String FLAGS_DIR = "resources_ldn/textures/flags/";
+
+    public static void main(String[] args) {
+
+        File folder = new File(FLAGS_DIR);
+        if (!folder.exists() || !folder.isDirectory()) {
+            System.err.println("❌ Dossier introuvable : " + FLAGS_DIR);
+            return;
+        }
+
+        File[] files = folder.listFiles((dir, name) -> name.startsWith("DRP_CO_") && name.endsWith(".png"));
+        if (files == null || files.length == 0) {
+            System.err.println("❌ Aucun drapeau DRP_CO_ trouvé.");
+            return;
+        }
+
+        Set<String> usedTags = new HashSet<>();
+
+        System.out.println("=== RENOMMAGE DES DRAPEAUX ===");
+
+        for (File f : files) {
+            String oldName = f.getName();
+
+            // Exemple : DRP_CO_France.png → extraire "France"
+            String nameNoExt = oldName.substring(7, oldName.length() - 4);
+
+            // Nettoyage : garder seulement les lettres
+            String clean = nameNoExt.replaceAll("[^A-Za-z]", "");
+            clean = clean.toUpperCase();
+
+            if (clean.isEmpty()) {
+                System.err.println("⚠ Ignoré : " + oldName + " (nom invalide)");
+                continue;
+            }
+
+            String tag = generateTag(clean, usedTags);
+            String newName = "DRP_" + tag + ".png";
+
+            File newFile = new File(FLAGS_DIR + newName);
+
+            if (!f.renameTo(newFile)) {
+                System.err.println("⚠ Impossible de renommer : " + oldName);
+            } else {
+                usedTags.add(tag);
+                System.out.println("✔ " + oldName + " → " + newName);
+            }
+        }
+
+        System.out.println("\n🎉 Renommage terminé !");
+    }
+
+    /**
+     * Génère un TAG robuste et unique selon ta règle :
+     * 1) Prendre les 3 premières lettres → XXX
+     * 2) Si déjà pris → prendre 1ère, 2ème, puis la 4e → X X <4e lettre>
+     * 3) Si collision encore → ajouter 1, 2, 3...
+     */
+    private static String generateTag(String base, Set<String> used) {
+
+        // Étape 1 : si base >= 3 lettres → prendre les 3 premières
+        if (base.length() >= 3) {
+            String tag = base.substring(0, 3);
+
+            if (!used.contains(tag))
+                return tag;
+        }
+
+        // Étape 2 : appliquer "2 premières + 4e"
+        StringBuilder candidate = new StringBuilder();
+
+        if (base.length() >= 1) candidate.append(base.charAt(0));
+        if (base.length() >= 2) candidate.append(base.charAt(1));
+        if (base.length() >= 4) candidate.append(base.charAt(3));
+        else if (base.length() >= 3) candidate.append(base.charAt(2));
+        else candidate.append('X');
+
+        String tag2 = candidate.toString();
+        if (!used.contains(tag2)) return tag2;
+
+        // Étape 3 : unicité (ajout chiffres)
+        int i = 1;
+        String unique = tag2;
+        while (used.contains(unique)) {
+            unique = tag2.substring(0, 2) + i;
+            i++;
+        }
+
+        return unique;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\GenerateStatesBMP.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.map.State;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.awt.Color;
+import java.io.*;
+import java.util.*;
+
+public class GenerateStatesBMP {
+
+    private static final String CANTONS_BMP  = "resources_ldn/map/cantons/cantons.bmp";
+    private static final String CANTONS_CSV  = "resources_ldn/map/cantons/cantons.csv";
+    private static final String STATES_DIR   = "resources_ldn/map/states/";
+    private static final String OUTPUT_BMP   = "resources_ldn/map/states/states_generated.bmp";
+
+    public static void main(String[] args) {
+        try {
+            new GenerateStatesBMP().generate();
+            System.out.println("✔ states_generated.bmp créé !");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void generate() throws Exception {
+
+        // 1) CHARGER cantons.bmp
+        BufferedImage cantonImg = ImageIO.read(new File(CANTONS_BMP));
+        int width = cantonImg.getWidth();
+        int height = cantonImg.getHeight();
+
+        // 2) CHARGER le mapping : RGB → canton_id
+        Map<Integer, Integer> rgbToCantonId = loadCantonCSV();
+
+        // 3) CHARGER tous les états
+        Map<String, State> states = loadAllStatesJSON();
+
+        // On va construire un mapping : canton_id → state_id
+        Map<Integer, String> cantonIdToStateId = new HashMap<>();
+
+        for (State st : states.values()) {
+            for (Integer cid : st.getCantons()) {
+                cantonIdToStateId.put(cid, st.getId());
+            }
+        }
+
+        // 4) Générer une couleur unique par état
+        Map<String, Integer> stateColor = generateStateColors(states);
+
+        // 5) CRÉATION IMAGE FINALE
+        BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+
+                int rgb = cantonImg.getRGB(x, y) & 0xFFFFFF;
+
+                Integer cantonId = rgbToCantonId.get(rgb);
+                if (cantonId == null) {
+                    // Pixel non-canton : mer → vert WAN pour l’instant ?
+                    out.setRGB(x, y, 0x000000); // noir = mer
+                    continue;
+                }
+
+                String stateId = cantonIdToStateId.get(cantonId);
+                if (stateId == null) {
+                    // canton sans état (erreur)
+                    out.setRGB(x, y, 0xFF00FF); // rose = erreur
+                } else {
+                    out.setRGB(x, y, stateColor.get(stateId));
+                }
+            }
+        }
+
+        ImageIO.write(out, "bmp", new File(OUTPUT_BMP));
+    }
+
+
+    // -------------------------------------------------------------------------
+    // CHARGEMENT CANTONS.CSV
+    // -------------------------------------------------------------------------
+    private Map<Integer, Integer> loadCantonCSV() throws Exception {
+
+        Map<Integer, Integer> map = new HashMap<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(CANTONS_CSV))) {
+
+            String line = br.readLine(); // skip header
+            while ((line = br.readLine()) != null) {
+
+                String[] p = line.split(";");
+                int cantId = Integer.parseInt(p[0]);
+                int r = Integer.parseInt(p[1]);
+                int g = Integer.parseInt(p[2]);
+                int b = Integer.parseInt(p[3]);
+
+                int rgb = (r << 16) | (g << 8) | b;
+                map.put(rgb, cantId);
+            }
+        }
+
+        return map;
+    }
+
+    // -------------------------------------------------------------------------
+    // CHARGEMENT STATES JSON
+    // -------------------------------------------------------------------------
+    private Map<String, State> loadAllStatesJSON() throws Exception {
+        Map<String, State> states = new LinkedHashMap<>();
+        ObjectMapper mapper = new ObjectMapper();
+
+        File folder = new File(STATES_DIR);
+        File[] files = folder.listFiles((d, n) -> n.startsWith("state_") && n.endsWith(".json"));
+
+        for (File f : files) {
+            State s = mapper.readValue(f, State.class);
+            states.put(s.getId(), s);
+        }
+        return states;
+    }
+
+    // -------------------------------------------------------------------------
+    // COULEURS UNIQUES POUR CHAQUE ÉTAT
+    // -------------------------------------------------------------------------
+    private Map<String, Integer> generateStateColors(Map<String, State> states) {
+
+        Map<String, Integer> map = new HashMap<>();
+
+        Random rnd = new Random(42); // reproductible
+
+        for (String sid : states.keySet()) {
+            int r = 80 + rnd.nextInt(150);
+            int g = 80 + rnd.nextInt(150);
+            int b = 80 + rnd.nextInt(150);
+
+            int rgb = (r << 16) | (g << 8) | b;
+            map.put(sid, rgb);
+        }
+
+        return map;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\GuiContextProbe.java
+=================================================
+
+package fr.example.tools;
+
+import fr.example.gui.GuiContext;
+
+/**
+ * 🔎 Outil de diagnostic JVM
+ *
+ * Objectif :
+ * - Vérifier combien de fois GuiContext est chargé
+ * - Identifier le ClassLoader exact
+ * - Vérifier l'identité réelle des maps internes
+ *
+ * À lancer via exec:java ou directement depuis l’IDE.
+ */
+public final class GuiContextProbe {
+
+    public static void main(String[] args) {
+
+        System.out.println("=====================================");
+        System.out.println(" GUI CONTEXT PROBE");
+        System.out.println("=====================================");
+
+        // -------------------------------------------------
+        // Class & ClassLoader
+        // -------------------------------------------------
+        Class<?> ctxClass = GuiContext.class;
+
+        System.out.println("[CLASS]");
+        System.out.println("  Name        = " + ctxClass.getName());
+        System.out.println("  HashCode    = " + System.identityHashCode(ctxClass));
+        System.out.println("  ClassLoader = " + ctxClass.getClassLoader());
+
+        // -------------------------------------------------
+        // Static field identity checks
+        // -------------------------------------------------
+        try {
+            var valuesField =
+                    ctxClass.getDeclaredField("values");
+            valuesField.setAccessible(true);
+
+            Object values = valuesField.get(null);
+
+            System.out.println("[VALUES MAP]");
+            System.out.println("  IdentityHashCode = "
+                    + System.identityHashCode(values));
+            System.out.println("  Class            = "
+                    + values.getClass().getName());
+
+        } catch (Exception e) {
+            System.err.println("[ERROR] values map");
+            e.printStackTrace();
+        }
+
+        try {
+            var datasetsField =
+                    ctxClass.getDeclaredField("datasets");
+            datasetsField.setAccessible(true);
+
+            Object datasets = datasetsField.get(null);
+
+            System.out.println("[DATASETS MAP]");
+            System.out.println("  IdentityHashCode = "
+                    + System.identityHashCode(datasets));
+            System.out.println("  Class            = "
+                    + datasets.getClass().getName());
+
+        } catch (Exception e) {
+            System.err.println("[ERROR] datasets map");
+            e.printStackTrace();
+        }
+
+        // -------------------------------------------------
+        // Sanity test: write + read
+        // -------------------------------------------------
+        System.out.println("[SANITY TEST]");
+        GuiContext.set("probe_test", "OK");
+        String value = GuiContext.get("probe_test");
+
+        System.out.println("  Write 'probe_test' -> OK");
+        System.out.println("  Read  'probe_test' -> " + value);
+
+        System.out.println("=====================================");
+        System.out.println(" END PROBE");
+        System.out.println("=====================================");
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\map\CantonReader.java
+=================================================
+
+package fr.example.tools.map;
+
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.imageio.ImageIO;
+
+public class CantonReader {
+
+    public static Map<Color, Integer> readCantons(File bmp) throws Exception {
+        BufferedImage img = ImageIO.read(bmp);
+        Map<Color, Integer> cantons = new LinkedHashMap<>();
+
+        int id = 1;
+
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+
+                Color c = new Color(img.getRGB(x, y), true);
+                if (c.getAlpha() == 0) continue;
+
+                if (!cantons.containsKey(c)) {
+                    cantons.put(c, id++);
+                }
+            }
+        }
+        return cantons;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\map\CsvWriter.java
+=================================================
+
+package fr.example.tools.map;
+
+import java.awt.Color;
+import java.io.FileWriter;
+import java.util.Map;
+
+public class CsvWriter {
+
+    public static void writeCantons(
+            Map<Color, Integer> cantons,
+            String outputPath
+    ) throws Exception {
+
+        try (FileWriter fw = new FileWriter(outputPath)) {
+            fw.write("id_du_canton;r;g;b\n");
+
+            for (Map.Entry<Color, Integer> e : cantons.entrySet()) {
+                Color c = e.getKey();
+                fw.write(
+                        e.getValue() + ";" +
+                                c.getRed() + ";" +
+                                c.getGreen() + ";" +
+                                c.getBlue() + "\n"
+                );
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\map\MapState.java
+=================================================
+
+package fr.example.tools.map;
+
+import java.util.HashSet;
+import java.util.Set;
+
+public class MapState {
+
+    public String id;
+    public String owner = "WAN";
+    public String type = "land";
+    public Set<Integer> cantons = new HashSet<>();
+
+    public MapState(String id) {
+        this.id = id;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\map\MapTool.java
+=================================================
+
+package fr.example.tools.map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import java.awt.Color;
+import java.io.File;
+import java.util.Map;
+
+public class MapTool {
+
+    public static void main(String[] args) {
+        try {
+            // =====================================================
+            // 1. SOURCES
+            // =====================================================
+            File cantonsBmp = new File(
+                    "resources_ldn/map/cantons/cantons.bmp"
+            );
+            File statesBmp = new File(
+                    "resources_ldn/map/states/states.bmp"
+            );
+
+            if (!cantonsBmp.exists()) {
+                throw new IllegalStateException(
+                        "cantons.bmp introuvable : " + cantonsBmp.getAbsolutePath()
+                );
+            }
+
+            if (!statesBmp.exists()) {
+                throw new IllegalStateException(
+                        "states.bmp introuvable : " + statesBmp.getAbsolutePath()
+                );
+            }
+
+            // =====================================================
+            // 2. RECONSTRUCTION COMPLÈTE DES CANTONS (SOURCE = BMP)
+            // =====================================================
+            System.out.println("🔄 Reconstruction complète de cantons.csv depuis cantons.bmp");
+
+            // Lecture EXCLUSIVE de cantons.bmp
+            Map<Color, Integer> cantonIds =
+                    CantonReader.readCantons(cantonsBmp);
+
+            // ÉCRASE systématiquement le fichier existant
+            File cantonsCsv = new File("resources_ldn/map/cantons/cantons.csv");
+            CsvWriter.writeCantons(cantonIds, cantonsCsv.getPath());
+
+            System.out.println("✔ cantons.csv généré (" + cantonIds.size() + " cantons)");
+
+            // =====================================================
+            // 3. LECTURE DES STATES (states.bmp prioritaire)
+            // =====================================================
+            System.out.println("🔄 Génération des states depuis states.bmp");
+
+            Map<Color, MapState> states =
+                    StateReader.readStates(
+                            cantonsBmp,
+                            statesBmp,
+                            cantonIds
+                    );
+
+            // =====================================================
+            // 4. DOSSIER DE SORTIE DES STATES
+            // =====================================================
+            File statesDir = new File("resources_ldn/map/states");
+            if (!statesDir.exists() && !statesDir.mkdirs()) {
+                throw new IllegalStateException(
+                        "Impossible de créer le dossier : " + statesDir.getAbsolutePath()
+                );
+            }
+
+            // =====================================================
+            // 5. ÉCRITURE : 1 FICHIER JSON PAR ÉTAT
+            // =====================================================
+            ObjectMapper mapper = new ObjectMapper()
+                    .enable(SerializationFeature.INDENT_OUTPUT);
+
+            for (MapState state : states.values()) {
+                File outFile = new File(statesDir, state.id + ".json");
+                mapper.writeValue(outFile, state);
+                System.out.println("✔ État écrit : " + outFile.getPath());
+            }
+
+            System.out.println("✅ Outil MapTool terminé avec succès");
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur lors de l’exécution de MapTool");
+            e.printStackTrace();
+            System.exit(1);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\map\StateReader.java
+=================================================
+
+package fr.example.tools.map;
+
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.*;
+import javax.imageio.ImageIO;
+
+public class StateReader {
+
+    public static Map<Color, MapState> readStates(
+            File cantonsBmp,
+            File statesBmp,
+            Map<Color, Integer> cantonIds
+    ) throws Exception {
+
+        BufferedImage cantonsImg = ImageIO.read(cantonsBmp);
+        BufferedImage statesImg  = ImageIO.read(statesBmp);
+
+        Map<Integer, Color> cantonToState = new HashMap<>();
+        Map<Color, MapState> states = new HashMap<>();
+
+        // 1️⃣ Mapping canton → state (states.bmp prioritaire)
+        for (int y = 0; y < cantonsImg.getHeight(); y++) {
+            for (int x = 0; x < cantonsImg.getWidth(); x++) {
+
+                Color cantonColor = new Color(cantonsImg.getRGB(x, y), true);
+                Color stateColor  = new Color(statesImg.getRGB(x, y), true);
+
+                if (cantonColor.getAlpha() == 0 || stateColor.getAlpha() == 0) {
+                    continue;
+                }
+
+                Integer cantonId = cantonIds.get(cantonColor);
+                if (cantonId == null) continue;
+
+                cantonToState.put(cantonId, stateColor);
+            }
+        }
+
+        // 2️⃣ Construction des MapState
+        int index = 1;
+        for (Map.Entry<Integer, Color> entry : cantonToState.entrySet()) {
+
+            Color stateColor = entry.getValue();
+            MapState state = states.get(stateColor);
+
+            if (state == null) {
+                state = new MapState("state_" + index);
+                states.put(stateColor, state);
+                index++;
+            }
+
+            state.cantons.add(entry.getKey());
+        }
+
+        return states;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\PortraitGeneratorTool.java
+=================================================
+
+// file: src/main/java/fr/example/tools/PortraitGeneratorTool.java
+package fr.example.tools;
+
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Base64;
+import java.util.Random;
+
+public final class PortraitGeneratorTool {
+
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(5))
+            .build();
+
+    private static final DateTimeFormatter TS =
+            DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+
+    private PortraitGeneratorTool() {}
+
+    public static void main(String[] args) throws Exception {
+
+        String baseUrl = "http://127.0.0.1:7860";
+        Path outDir = Paths.get("generated_portraits");
+        long seed = -1;
+        int count = 1;
+
+        for (String a : args) {
+            if (a.startsWith("--url=")) baseUrl = a.substring("--url=".length()).trim();
+            else if (a.startsWith("--out=")) outDir = Paths.get(a.substring("--out=".length()).trim());
+            else if (a.startsWith("--seed=")) seed = Long.parseLong(a.substring("--seed=".length()).trim());
+            else if (a.startsWith("--count=")) count = Integer.parseInt(a.substring("--count=".length()).trim());
+        }
+
+        Files.createDirectories(outDir);
+
+        // ✅ Vérifie que l’API A1111 est accessible
+        ensureA1111ApiIsReachable(baseUrl);
+
+        String prompt =
+                "official government press portrait of a modern political leader, " +
+                        "serious neutral expression, looking at camera, " +
+                        "photorealistic RAW photo, professional studio photography, " +
+                        "soft diffused frontal lighting, neutral gray background, " +
+                        "85mm lens, shallow depth of field, " +
+                        "natural skin texture with visible pores, subtle imperfections, detailed eyes, " +
+                        "formal dark suit and tie, realistic color grading, high detail";
+
+        String negative =
+                "cartoon, painting, illustration, unrealistic, " +
+                        "beauty retouching, glamour, plastic skin, airbrushed, " +
+                        "dramatic lighting, cinematic, oversaturated, low quality, blurry, " +
+                        "distorted face, bad anatomy, extra fingers, deformed";
+
+        int width = 768;
+        int height = 1024;
+        int steps = 28;
+        double cfg = 6.0;
+
+        String samplerName = "DPM++ 2M";
+        String scheduler = "Karras";
+
+        String overrideCheckpoint = ""; // optionnel
+
+        Random rnd = new Random();
+        for (int i = 0; i < count; i++) {
+
+            long useSeed = (seed >= 0) ? seed + i : Math.abs(rnd.nextLong());
+
+            String payload = buildTxt2ImgJson(
+                    prompt, negative, useSeed, width, height, steps, cfg,
+                    samplerName, scheduler, overrideCheckpoint
+            );
+
+            byte[] png = callTxt2Img(baseUrl, payload);
+
+            String name = "portrait_" + TS.format(LocalDateTime.now()) + "_seed" + useSeed + ".png";
+            Path out = outDir.resolve(name);
+            Files.write(out, png);
+
+            System.out.println("[PORTRAIT] saved: " + out.toAbsolutePath());
+        }
+    }
+
+    private static void ensureA1111ApiIsReachable(String baseUrl) throws IOException, InterruptedException {
+        String url = normalizeBaseUrl(baseUrl);
+        URI uri = URI.create(url + "/sdapi/v1/options");
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(uri)
+                .timeout(java.time.Duration.ofSeconds(5))
+                .GET()
+                .build();
+
+        try {
+            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() != 200) {
+                throw new IOException(
+                        "A1111 reachable but API returned HTTP " + resp.statusCode() + "\n" +
+                                "URL: " + uri + "\n" +
+                                "Body: " + resp.body()
+                );
+            }
+            System.out.println("[A1111] API OK: " + uri);
+        } catch (ConnectException ce) {
+            throw new IOException(
+                    "Impossible de se connecter à A1111.\n" +
+                            "URL testée: " + uri + "\n\n" +
+                            "Checklist :\n" +
+                            "1) A1111 lancé ? (webui)\n" +
+                            "2) lancé avec --api ?\n" +
+                            "3) bon port ? (7860/7861/...)\n" +
+                            "4) si A1111 est sur une autre machine: utiliser --url=http://IP:PORT\n" +
+                            "5) si autre machine: lancer A1111 avec --listen et ouvrir le firewall\n",
+                    ce
+            );
+        }
+    }
+
+    private static byte[] callTxt2Img(String baseUrl, String jsonPayload) throws IOException, InterruptedException {
+
+        String url = normalizeBaseUrl(baseUrl);
+        URI uri = URI.create(url + "/sdapi/v1/txt2img");
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(uri)
+                .timeout(java.time.Duration.ofMinutes(5))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                .build();
+
+        HttpResponse<String> resp;
+        try {
+            resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        } catch (ConnectException ce) {
+            throw new IOException("Connexion impossible vers: " + uri, ce);
+        }
+
+        if (resp.statusCode() != 200) {
+            throw new IOException("txt2img failed: HTTP " + resp.statusCode() + "\n" + resp.body());
+        }
+
+        String body = resp.body();
+        String b64 = extractFirstImageBase64(body);
+        if (b64 == null || b64.isBlank()) {
+            throw new IOException("No image base64 found in response.\n" + body);
+        }
+
+        b64 = b64.replace("data:image/png;base64,", "").trim();
+        return Base64.getDecoder().decode(b64);
+    }
+
+    private static String normalizeBaseUrl(String baseUrl) {
+        String url = (baseUrl == null ? "" : baseUrl.trim());
+        if (url.endsWith("/")) url = url.substring(0, url.length() - 1);
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "http://" + url; // sécurité si tu passes "127.0.0.1:7860"
+        }
+        return url;
+    }
+
+    private static String extractFirstImageBase64(String json) {
+        int idx = json.indexOf("\"images\"");
+        if (idx < 0) return null;
+
+        int arrStart = json.indexOf('[', idx);
+        if (arrStart < 0) return null;
+
+        int firstQuote = json.indexOf('"', arrStart);
+        if (firstQuote < 0) return null;
+
+        int secondQuote = findStringEnd(json, firstQuote + 1);
+        if (secondQuote < 0) return null;
+
+        return json.substring(firstQuote + 1, secondQuote);
+    }
+
+    private static int findStringEnd(String s, int start) {
+        boolean escape = false;
+        for (int i = start; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (escape) { escape = false; continue; }
+            if (c == '\\') { escape = true; continue; }
+            if (c == '"') return i;
+        }
+        return -1;
+    }
+
+    private static String buildTxt2ImgJson(
+            String prompt,
+            String negative,
+            long seed,
+            int width,
+            int height,
+            int steps,
+            double cfgScale,
+            String samplerName,
+            String scheduler,
+            String overrideCheckpoint
+    ) {
+        String p = escapeJson(prompt);
+        String n = escapeJson(negative);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("{");
+        sb.append("\"prompt\":\"").append(p).append("\",");
+        sb.append("\"negative_prompt\":\"").append(n).append("\",");
+        sb.append("\"seed\":").append(seed).append(",");
+        sb.append("\"width\":").append(width).append(",");
+        sb.append("\"height\":").append(height).append(",");
+        sb.append("\"steps\":").append(steps).append(",");
+        sb.append("\"cfg_scale\":").append(cfgScale).append(",");
+        sb.append("\"batch_size\":1,");
+        sb.append("\"n_iter\":1,");
+
+        if (samplerName != null && !samplerName.isBlank()) {
+            sb.append("\"sampler_name\":\"").append(escapeJson(samplerName)).append("\",");
+        }
+        if (scheduler != null && !scheduler.isBlank()) {
+            sb.append("\"scheduler\":\"").append(escapeJson(scheduler)).append("\",");
+        }
+        if (overrideCheckpoint != null && !overrideCheckpoint.isBlank()) {
+            sb.append("\"override_settings\":{");
+            sb.append("\"sd_model_checkpoint\":\"").append(escapeJson(overrideCheckpoint)).append("\"");
+            sb.append("},");
+        }
+
+        sb.append("\"restore_faces\":false,");
+        sb.append("\"tiling\":false");
+        sb.append("}");
+        return sb.toString();
+    }
+
+    private static String escapeJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\ProjectClassAnalyzer.java
+=================================================
+
+package fr.example.tools;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Analyseur statique SIMPLE et FIABLE du projet.
+ *
+ * - Liste toutes les classes existantes
+ * - Détecte quelles classes sont référencées
+ * - Identifie les classes jamais utilisées
+ *
+ * ❗ Basé uniquement sur le code réel, pas d'extrapolation.
+ */
+public final class ProjectClassAnalyzer {
+
+    // À ajuster si ton src est ailleurs
+    private static final Path SRC_ROOT =
+            Paths.get("src", "main", "java");
+
+    private static final Pattern CLASS_DECL =
+            Pattern.compile("\\b(class|interface|enum)\\s+(\\w+)");
+
+    private static final Pattern CLASS_REF =
+            Pattern.compile("\\bnew\\s+(\\w+)|\\b(\\w+)\\.");
+
+    private static final Pattern MAIN_METHOD =
+            Pattern.compile("public\\s+static\\s+void\\s+main\\s*\\(");
+
+    private ProjectClassAnalyzer() {}
+
+    public static void main(String[] args) throws IOException {
+
+        Map<String, Path> classes = new TreeMap<>();
+        Set<String> referenced = new TreeSet<>();
+        Set<String> hasMain = new TreeSet<>();
+
+        // =====================================
+        // 1. Scan des fichiers Java
+        // =====================================
+        Files.walk(SRC_ROOT)
+                .filter(p -> p.toString().endsWith(".java"))
+                .forEach(path -> analyzeFile(path, classes, referenced, hasMain));
+
+        // =====================================
+        // 2. Affichage résultats
+        // =====================================
+        System.out.println("\n===============================");
+        System.out.println("📦 CLASSES EXISTANTES");
+        System.out.println("===============================");
+
+        classes.forEach((name, path) ->
+                System.out.println(" - " + name + "  [" + path + "]"));
+
+        System.out.println("\n===============================");
+        System.out.println("▶️ CLASSES AVEC main()");
+        System.out.println("===============================");
+
+        hasMain.forEach(c ->
+                System.out.println(" ▶ " + c));
+
+        System.out.println("\n===============================");
+        System.out.println("🔗 CLASSES RÉFÉRENCÉES");
+        System.out.println("===============================");
+
+        referenced.forEach(c ->
+                System.out.println(" ↳ " + c));
+
+        System.out.println("\n===============================");
+        System.out.println("❌ CLASSES JAMAIS UTILISÉES");
+        System.out.println("===============================");
+
+        classes.keySet().stream()
+                .filter(c -> !referenced.contains(c) && !hasMain.contains(c))
+                .forEach(c ->
+                        System.out.println(" ❌ " + c));
+
+        System.out.println("\n✔ Analyse terminée");
+    }
+
+    private static void analyzeFile(
+            Path path,
+            Map<String, Path> classes,
+            Set<String> referenced,
+            Set<String> hasMain
+    ) {
+
+        try {
+            String content = Files.readString(path);
+
+            // Déclaration de classe
+            Matcher decl = CLASS_DECL.matcher(content);
+            while (decl.find()) {
+                classes.putIfAbsent(decl.group(2), path);
+            }
+
+            // main()
+            if (MAIN_METHOD.matcher(content).find()) {
+                decl.reset();
+                if (decl.find()) {
+                    hasMain.add(decl.group(2));
+                }
+            }
+
+            // Références (new X / X.)
+            Matcher ref = CLASS_REF.matcher(content);
+            while (ref.find()) {
+                if (ref.group(1) != null) {
+                    referenced.add(ref.group(1));
+                }
+                if (ref.group(2) != null) {
+                    referenced.add(ref.group(2));
+                }
+            }
+
+        } catch (IOException e) {
+            System.err.println("❌ Erreur lecture : " + path);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\ProjectIntrospectionTool.java
+=================================================
+
+package fr.example.tools;
+
+import java.io.IOException;
+import java.lang.reflect.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Outil d'introspection du projet.
+ *
+ * - Analyse toutes les classes compilées du projet
+ * - Extrait champs, constructeurs et méthodes
+ * - Génère un fichier texte lisible
+ *
+ * SORTIE :
+ * resources_ldn/analysis/project_structure.txt
+ */
+public final class ProjectIntrospectionTool {
+
+    private static final Path OUTPUT =
+            Paths.get("resources_ldn", "analysis", "project_structure.txt");
+
+    private static final Path CLASSES_ROOT =
+            Paths.get("target", "classes");
+
+    private ProjectIntrospectionTool() {}
+
+    public static void main(String[] args) throws Exception {
+
+        Files.createDirectories(OUTPUT.getParent());
+
+        List<Class<?>> classes = loadAllClasses();
+
+        StringBuilder out = new StringBuilder();
+
+        out.append("PROJECT STRUCTURE ANALYSIS\n");
+        out.append("Generated at ").append(new Date()).append("\n\n");
+
+        for (Class<?> cls : classes) {
+            describeClass(cls, out);
+        }
+
+        Files.writeString(
+                OUTPUT,
+                out.toString(),
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING
+        );
+
+        System.out.println(
+                "[TOOLS] Project structure written to "
+                        + OUTPUT.toAbsolutePath()
+        );
+    }
+
+    // =================================================
+    // LOAD CLASSES
+    // =================================================
+
+    private static List<Class<?>> loadAllClasses() throws IOException {
+
+        List<Class<?>> result = new ArrayList<>();
+
+        Files.walk(CLASSES_ROOT)
+                .filter(p -> p.toString().endsWith(".class"))
+                .forEach(p -> {
+                    String className = toClassName(p);
+                    try {
+                        Class<?> cls = Class.forName(className);
+                        result.add(cls);
+                    } catch (Throwable ignored) {
+                        // classes natives / LWJGL / erreurs ignorées volontairement
+                    }
+                });
+
+        result.sort(Comparator.comparing(Class::getName));
+        return result;
+    }
+
+    private static String toClassName(Path classFile) {
+
+        Path relative =
+                CLASSES_ROOT.relativize(classFile);
+
+        String name = relative.toString()
+                .replace(".class", "")
+                .replace("\\", ".")
+                .replace("/", ".");
+
+        return name;
+    }
+
+    // =================================================
+    // CLASS DESCRIPTION
+    // =================================================
+
+    private static void describeClass(
+            Class<?> cls,
+            StringBuilder out
+    ) {
+
+        out.append("==================================================\n");
+        out.append("CLASS : ").append(cls.getName()).append("\n");
+        out.append("--------------------------------------------------\n");
+
+        // FIELDS
+        out.append("FIELDS:\n");
+        for (Field f : cls.getDeclaredFields()) {
+            out.append("  ")
+                    .append(Modifier.toString(f.getModifiers()))
+                    .append(" ")
+                    .append(f.getType().getSimpleName())
+                    .append(" ")
+                    .append(f.getName())
+                    .append("\n");
+        }
+
+        // CONSTRUCTORS
+        out.append("\nCONSTRUCTORS:\n");
+        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+            out.append("  ")
+                    .append(Modifier.toString(c.getModifiers()))
+                    .append(" ")
+                    .append(cls.getSimpleName())
+                    .append("(")
+                    .append(paramTypes(c.getParameterTypes()))
+                    .append(")\n");
+        }
+
+        // METHODS
+        out.append("\nMETHODS:\n");
+        for (Method m : cls.getDeclaredMethods()) {
+            out.append("  ")
+                    .append(Modifier.toString(m.getModifiers()))
+                    .append(" ")
+                    .append(m.getReturnType().getSimpleName())
+                    .append(" ")
+                    .append(m.getName())
+                    .append("(")
+                    .append(paramTypes(m.getParameterTypes()))
+                    .append(")\n");
+        }
+
+        out.append("\n");
+    }
+
+    private static String paramTypes(Class<?>[] types) {
+        return Arrays.stream(types)
+                .map(Class::getSimpleName)
+                .collect(Collectors.joining(", "));
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\ProjectSourceDumper.java
+=================================================
+
+package fr.example.tools;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * 🔧 ProjectSourceDumper
+ *
+ * OUTIL D'ANALYSE / DEBUG :
+ * - Parcourt récursivement le projet
+ * - Collecte toutes les classes .java
+ * - Réécrit leur contenu dans plusieurs fichiers TXT (chunks)
+ *
+ * Objectif : pouvoir copier/coller dans ChatGPT sans dépasser la limite,
+ *            et sans couper une classe en deux.
+ *
+ * ⚠️ Aucun impact runtime
+ * ⚠️ Ne modifie aucune classe
+ * ⚠️ À lancer MANUELLEMENT (main)
+ */
+public final class ProjectSourceDumper {
+
+    /** Racine du code source */
+    private static final Path SOURCE_ROOT =
+            Paths.get("src", "main", "java");
+
+    /** Dossier de sortie */
+    private static final Path OUTPUT_DIR =
+            Paths.get("analysis");
+
+    /** Préfixe des fichiers dump */
+    private static final String OUTPUT_PREFIX =
+            "project_sources_dump_";
+
+    /** Suffixe des fichiers dump */
+    private static final String OUTPUT_SUFFIX =
+            ".txt";
+
+    /**
+     * Limite de caractères par fichier (approx).
+     * Ajuste selon ta limite ChatGPT / ton confort de copier-coller.
+     *
+     * Exemple : 140_000 à 180_000 marche souvent bien.
+     */
+    private static final int MAX_CHARS_PER_FILE = 140_000;
+
+    /** Ligne de séparation standard */
+    private static final String SEP =
+            "=================================================\n";
+
+    private ProjectSourceDumper() {}
+
+    // =================================================
+    // ENTRY POINT
+    // =================================================
+    public static void main(String[] args) {
+
+        System.out.println("[DUMPER] Starting source dump (chunked)...");
+        System.out.println("[DUMPER] Source root : " + SOURCE_ROOT.toAbsolutePath());
+        System.out.println("[DUMPER] Output dir  : " + OUTPUT_DIR.toAbsolutePath());
+        System.out.println("[DUMPER] Max chars/file : " + MAX_CHARS_PER_FILE);
+
+        try {
+            DumpStats stats = dumpAllJavaSourcesChunked();
+            System.out.println("[DUMPER] ✔ Dump completed successfully");
+            System.out.println("[DUMPER] Files written : " + stats.filesWritten);
+            System.out.println("[DUMPER] Java files     : " + stats.javaFiles);
+            System.out.println("[DUMPER] Total chars    : " + stats.totalChars);
+        } catch (Exception e) {
+            System.err.println("[DUMPER] ❌ Dump failed");
+            e.printStackTrace();
+        }
+    }
+
+    // =================================================
+    // CORE LOGIC (CHUNKED)
+    // =================================================
+    private static DumpStats dumpAllJavaSourcesChunked() throws IOException {
+
+        if (!Files.exists(SOURCE_ROOT)) {
+            throw new IllegalStateException(
+                    "Source root not found: " + SOURCE_ROOT.toAbsolutePath()
+            );
+        }
+
+        // Crée le dossier analysis si absent
+        Files.createDirectories(OUTPUT_DIR);
+
+        List<Path> javaFiles;
+        try (Stream<Path> stream = Files.walk(SOURCE_ROOT)) {
+            javaFiles = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".java"))
+                    .sorted()
+                    .collect(Collectors.toList());
+        }
+
+        if (javaFiles.isEmpty()) {
+            System.out.println("[DUMPER] No .java files found.");
+            return new DumpStats();
+        }
+
+        int chunkIndex = 1;
+        int currentChars = 0;
+
+        BufferedWriter writer = null;
+
+        DumpStats stats = new DumpStats();
+        stats.javaFiles = javaFiles.size();
+
+        for (Path file : javaFiles) {
+
+            // Construire le bloc complet pour CE fichier (header + contenu)
+            String block = buildFileBlock(file);
+            int blockLen = block.length();
+
+            // Si aucun writer encore ouvert -> ouvrir chunk 1
+            if (writer == null) {
+                Path out = outputFileFor(chunkIndex);
+                writer = openWriter(out);
+                stats.filesWritten++;
+                currentChars = 0;
+                System.out.println("[DUMPER] Writing : " + out.toAbsolutePath());
+            }
+
+            // Si ce bloc ne rentre plus dans le chunk courant -> nouveau chunk
+            // MAIS : on ne coupe jamais un bloc/classe.
+            if (currentChars > 0 && (currentChars + blockLen) > MAX_CHARS_PER_FILE) {
+                closeQuietly(writer);
+                writer = null;
+
+                chunkIndex++;
+                Path out = outputFileFor(chunkIndex);
+                writer = openWriter(out);
+                stats.filesWritten++;
+                currentChars = 0;
+                System.out.println("[DUMPER] Writing : " + out.toAbsolutePath());
+            }
+
+            // Cas extrême : une seule classe dépasse MAX_CHARS_PER_FILE.
+            // On l'écrit quand même entière dans un chunk dédié.
+            if (blockLen > MAX_CHARS_PER_FILE) {
+                System.out.println("[DUMPER][WARN] One file block exceeds MAX_CHARS_PER_FILE (" +
+                        blockLen + " chars) : " + SOURCE_ROOT.relativize(file));
+                // Si le chunk courant a déjà du contenu, on met ce gros bloc dans un nouveau chunk dédié
+                if (currentChars > 0) {
+                    closeQuietly(writer);
+                    writer = null;
+
+                    chunkIndex++;
+                    Path out = outputFileFor(chunkIndex);
+                    writer = openWriter(out);
+                    stats.filesWritten++;
+                    currentChars = 0;
+                    System.out.println("[DUMPER] Writing (oversize) : " + out.toAbsolutePath());
+                }
+            }
+
+            // Écrire le bloc entier
+            writer.write(block);
+            currentChars += blockLen;
+            stats.totalChars += blockLen;
+        }
+
+        closeQuietly(writer);
+        return stats;
+    }
+
+    // =================================================
+    // BUILD ONE FILE BLOCK (HEADER + CONTENT)
+    // =================================================
+    private static String buildFileBlock(Path file) throws IOException {
+
+        String relativePath = SOURCE_ROOT.relativize(file).toString();
+
+        // Header + chemin
+        StringBuilder sb = new StringBuilder(8_192);
+        sb.append(SEP);
+        sb.append("FILE : ").append(relativePath).append('\n');
+        sb.append(SEP).append('\n');
+
+        // Contenu
+        List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+        for (String line : lines) {
+            sb.append(line).append('\n');
+        }
+
+        // Espacement
+        sb.append('\n').append('\n');
+
+        return sb.toString();
+    }
+
+    // =================================================
+    // OUTPUT FILE NAME
+    // =================================================
+    private static Path outputFileFor(int chunkIndex) {
+        // project_sources_dump_001.txt
+        String name = OUTPUT_PREFIX
+                + String.format(Locale.ROOT, "%03d", chunkIndex)
+                + OUTPUT_SUFFIX;
+        return OUTPUT_DIR.resolve(name);
+    }
+
+    private static BufferedWriter openWriter(Path out) throws IOException {
+        return Files.newBufferedWriter(
+                out,
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING
+        );
+    }
+
+    private static void closeQuietly(BufferedWriter w) {
+        if (w == null) return;
+        try {
+            w.close();
+        } catch (IOException ignored) {
+        }
+    }
+
+    // =================================================
+    // STATS (mutable, car on incrémente)
+    // =================================================
+    private static final class DumpStats {
+        int filesWritten = 0;
+        int javaFiles = 0;
+        long totalChars = 0;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\RemoveCantonOne.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.map.State;
+
+import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+public class RemoveCantonOne {
+
+    private static final String STATES_DIR = "resources_ldn/map/states/";
+
+    public static void main(String[] args) {
+        try {
+            new RemoveCantonOne().process();
+            System.out.println("✔ Nettoyage terminé !");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void process() throws Exception {
+
+        ObjectMapper mapper = new ObjectMapper();
+
+        File folder = new File(STATES_DIR);
+        File[] files = folder.listFiles((dir, name) -> name.startsWith("state_") && name.endsWith(".json"));
+
+        if (files == null || files.length == 0) {
+            System.out.println("Aucun fichier state_X.json trouvé.");
+            return;
+        }
+
+        for (File f : files) {
+
+            // Charger l'état
+            State state = mapper.readValue(f, State.class);
+
+            // Filtrer la liste
+            List<Integer> filtered = state.getCantons().stream()
+                    .filter(id -> id != 1)
+                    .sorted()
+                    .collect(Collectors.toList());
+
+            // Réécrire dans un JSON propre
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("id", state.getId());
+            json.put("owner", state.getOwner());
+            json.put("cantons", filtered);
+
+            mapper.writerWithDefaultPrettyPrinter().writeValue(f, json);
+
+            System.out.println("✔ Modifié : " + f.getName());
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateBmpClusterFixer.java
+=================================================
+
+package fr.example.tools;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.*;
+
+public class StateBmpClusterFixer {
+
+    private static final String INPUT_STATES_BMP = "resources_ldn/map/states/states.bmp";
+    private static final String OUTPUT_CLEANED_BMP = "resources_ldn/map/states/states_cleaned.bmp";
+
+    private int width, height;
+
+    public static void main(String[] args) {
+        try {
+            new StateBmpClusterFixer().process();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void process() throws Exception {
+
+        System.out.println("🔍 Chargement de states.bmp…");
+
+        BufferedImage img = ImageIO.read(new File(INPUT_STATES_BMP));
+
+        width = img.getWidth();
+        height = img.getHeight();
+
+        boolean[][] visited = new boolean[height][width];
+
+        // Image de sortie (couleurs nettoyées)
+        BufferedImage cleaned = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+
+        Random rand = new Random(12345); // reproductible
+        int clusterCount = 0;
+
+        System.out.println("🔄 Détection des clusters contigus…");
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+
+                if (visited[y][x]) continue;
+
+                int baseColor = img.getRGB(x, y) & 0xFFFFFF;
+
+                // Extraire un cluster contigu
+                List<int[]> cluster = floodCluster(img, visited, x, y, baseColor);
+
+                if (cluster.isEmpty()) continue;
+
+                clusterCount++;
+
+                // Nouvelle couleur unique pour ce cluster
+                int newColor = generateColor(clusterCount, rand);
+
+                // Appliquer la couleur au cluster
+                for (int[] px : cluster) {
+                    cleaned.setRGB(px[0], px[1], newColor);
+                }
+            }
+        }
+
+        // Sauvegarde du fichier nettoyé
+        ImageIO.write(cleaned, "bmp", new File(OUTPUT_CLEANED_BMP));
+
+        System.out.println("🎉 Terminé ! Nouvel état BMP généré : " + OUTPUT_CLEANED_BMP);
+        System.out.println("Nombre total de clusters détectés : " + clusterCount);
+    }
+
+    /**
+     * Détection d'un cluster contigu (flood-fill)
+     */
+    private List<int[]> floodCluster(BufferedImage img, boolean[][] visited, int startX, int startY, int targetColor) {
+        List<int[]> px = new ArrayList<>();
+        Stack<int[]> stack = new Stack<>();
+
+        stack.push(new int[]{startX, startY});
+
+        while (!stack.isEmpty()) {
+            int[] p = stack.pop();
+            int x = p[0], y = p[1];
+
+            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+            if (visited[y][x]) continue;
+
+            int col = img.getRGB(x, y) & 0xFFFFFF;
+            if (col != targetColor) continue;
+
+            visited[y][x] = true;
+            px.add(new int[]{x, y});
+
+            stack.push(new int[]{x + 1, y});
+            stack.push(new int[]{x - 1, y});
+            stack.push(new int[]{x, y + 1});
+            stack.push(new int[]{x, y - 1});
+        }
+
+        return px;
+    }
+
+    /**
+     * Génère une couleur distincte et stable.
+     */
+    private int generateColor(int index, Random rand) {
+        // Trois stratégies possibles :
+        // 1️⃣ basées sur l'index (ex : spirale HSV)
+        // 2️⃣ palette aléatoire stable (seed fixe)
+        // 3️⃣ couleurs espacées
+
+        // Ici : couleurs pseudo-aléatoires mais uniques
+        int r = 50 + rand.nextInt(200);
+        int g = 50 + rand.nextInt(200);
+        int b = 50 + rand.nextInt(200);
+
+        return (r << 16) | (g << 8) | b;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateClaimsPatcher.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.nio.file.*;
+import java.util.Iterator;
+
+public final class StateClaimsPatcher {
+
+    // ✅ adapte si ton dossier states est ailleurs
+    private static final Path STATES_DIR = Paths.get("resources_ldn", "states");
+
+    private StateClaimsPatcher() {}
+
+    public static void main(String[] args) throws Exception {
+
+        Path dir = STATES_DIR;
+        if (args != null && args.length >= 1 && args[0] != null && !args[0].isBlank()) {
+            dir = Paths.get(args[0]);
+        }
+
+        if (!Files.isDirectory(dir)) {
+            System.err.println("[CLAIMS][PATCH] states dir not found: " + dir.toAbsolutePath());
+            return;
+        }
+
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+
+        int total = 0;
+        int patched = 0;
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, "*.json")) {
+            for (Path p : stream) {
+                total++;
+
+                JsonNode rootNode = mapper.readTree(p.toFile());
+                if (!(rootNode instanceof ObjectNode root)) continue;
+
+                String id = text(root.get("id"));
+                String owner = text(root.get("owner"));
+
+                boolean changed = false;
+
+                // legitimate_claim
+                if (!root.has("legitimate_claim")) {
+                    ArrayNode arr = mapper.createArrayNode();
+                    if (owner != null && !owner.isBlank()) {
+                        arr.add(owner);
+                    }
+                    root.set("legitimate_claim", arr);
+                    changed = true;
+                } else {
+                    // si présent mais null -> fix
+                    JsonNode lc = root.get("legitimate_claim");
+                    if (lc == null || lc.isNull()) {
+                        ArrayNode arr = mapper.createArrayNode();
+                        if (owner != null && !owner.isBlank()) arr.add(owner);
+                        root.set("legitimate_claim", arr);
+                        changed = true;
+                    }
+                }
+
+                // fragile_claim
+                if (!root.has("fragile_claim")) {
+                    root.set("fragile_claim", mapper.createArrayNode());
+                    changed = true;
+                } else {
+                    JsonNode fc = root.get("fragile_claim");
+                    if (fc == null || fc.isNull()) {
+                        root.set("fragile_claim", mapper.createArrayNode());
+                        changed = true;
+                    }
+                }
+
+                if (changed) {
+                    Files.writeString(
+                            p,
+                            mapper.writeValueAsString(root),
+                            StandardOpenOption.TRUNCATE_EXISTING,
+                            StandardOpenOption.CREATE
+                    );
+                    patched++;
+                    System.out.println("[CLAIMS][PATCH] patched " + p.getFileName() + " id=" + id + " owner=" + owner);
+                }
+            }
+        }
+
+        System.out.println("[CLAIMS][PATCH] done. total=" + total + " patched=" + patched + " dir=" + dir.toAbsolutePath());
+    }
+
+    private static String text(JsonNode n) {
+        if (n == null || n.isNull()) return null;
+        return n.asText(null);
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateFixer2.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.*;
+
+public class StateFixer2 {
+
+    private static final String STATES_BMP = "resources_ldn/map/states/states.bmp";
+    private static final String CANTONS_BMP = "resources_ldn/map/cantons/cantons.bmp";
+    private static final String CANTONS_CSV = "resources_ldn/map/cantons/cantons.csv";
+    private static final String OUTPUT_DIR = "resources_ldn/map/states/";
+
+    private int width, height;
+
+    public static void main(String[] args) {
+        try {
+            new StateFixer2().process();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void process() throws Exception {
+
+        System.out.println("🔍 Lecture de states.bmp…");
+
+        BufferedImage statesImg = ImageIO.read(new File(STATES_BMP));
+        BufferedImage cantonImg = ImageIO.read(new File(CANTONS_BMP));
+
+        width = statesImg.getWidth();
+        height = statesImg.getHeight();
+
+        if (cantonImg.getWidth() != width || cantonImg.getHeight() != height) {
+            throw new RuntimeException("❌ cantons.bmp et states.bmp n'ont pas la même résolution !");
+        }
+
+        // Charger CSV RGB->cantonId
+        Map<Integer, Integer> rgbToCantonId = loadCantonCSV();
+
+        boolean[][] visited = new boolean[height][width];
+        List<StateCluster> clusters = new ArrayList<>();
+
+        System.out.println("🔄 Détection des clusters contigus…");
+
+        // --- Détection cluster par cluster ---
+        int clusterIndex = 1;
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+
+                if (visited[y][x]) continue;
+
+                int baseColor = statesImg.getRGB(x, y) & 0xFFFFFF;
+
+                List<int[]> pixels = flood(statesImg, visited, x, y, baseColor);
+                if (pixels.isEmpty()) continue;
+
+                clusters.add(new StateCluster(clusterIndex++, baseColor, pixels));
+            }
+        }
+
+        System.out.println("✔ Total clusters détectés : " + clusters.size());
+
+        // --- Association cluster → cantons ---
+        System.out.println("🔗 Association des cantons aux clusters…");
+
+        for (StateCluster sc : clusters) {
+            for (int[] p : sc.pixels) {
+
+                int rgb = cantonImg.getRGB(p[0], p[1]) & 0xFFFFFF;
+                Integer cid = rgbToCantonId.get(rgb);
+
+                if (cid != null) sc.cantons.add(cid);
+            }
+        }
+
+        System.out.println("🧹 Nettoyage des anciens JSON…");
+        cleanOldJson();
+
+        // --- Génération JSON final ---
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+
+        System.out.println("💾 Génération des nouveaux states…");
+
+        for (StateCluster sc : clusters) {
+
+            Map<String, Object> json = new LinkedHashMap<>();
+
+            json.put("id", "state_" + sc.id);
+
+            boolean isOcean = sc.cantons.isEmpty();
+            json.put("type", isOcean ? "ocean" : "land");
+
+            json.put("owner", "WAN");
+
+            List<Integer> sortedCantons = new ArrayList<>(sc.cantons);
+            Collections.sort(sortedCantons);
+
+            json.put("cantons", sortedCantons);
+
+            File out = new File(OUTPUT_DIR + "state_" + sc.id + ".json");
+            mapper.writeValue(out, json);
+
+            System.out.println("✔ État " + sc.id + " généré : cantons=" + sortedCantons.size() + ", type=" + (isOcean ? "ocean" : "land"));
+        }
+
+        System.out.println("\n🎉 StateFixer2 terminé !");
+    }
+
+    // Flood-fill pour extraire 1 cluster contigu
+    private List<int[]> flood(BufferedImage img, boolean[][] visited, int startX, int startY, int baseColor) {
+        List<int[]> pixels = new ArrayList<>();
+
+        Stack<int[]> stack = new Stack<>();
+        stack.push(new int[]{startX, startY});
+
+        while (!stack.isEmpty()) {
+
+            int[] p = stack.pop();
+            int x = p[0], y = p[1];
+
+            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+            if (visited[y][x]) continue;
+
+            int col = img.getRGB(x, y) & 0xFFFFFF;
+            if (col != baseColor) continue;
+
+            visited[y][x] = true;
+            pixels.add(new int[]{x, y});
+
+            stack.push(new int[]{x + 1, y});
+            stack.push(new int[]{x - 1, y});
+            stack.push(new int[]{x, y + 1});
+            stack.push(new int[]{x, y - 1});
+        }
+
+        return pixels;
+    }
+
+    // Charger cantons.csv
+    private Map<Integer, Integer> loadCantonCSV() throws Exception {
+
+        Map<Integer, Integer> map = new HashMap<>();
+
+        try (Scanner sc = new Scanner(new File(CANTONS_CSV))) {
+
+            if (sc.hasNextLine()) sc.nextLine(); // header skip
+
+            while (sc.hasNextLine()) {
+                String[] p = sc.nextLine().split(";");
+
+                int id = Integer.parseInt(p[0]);
+                int r = Integer.parseInt(p[1]);
+                int g = Integer.parseInt(p[2]);
+                int b = Integer.parseInt(p[3]);
+
+                int rgb = (r << 16) | (g << 8) | b;
+                map.put(rgb, id);
+            }
+        }
+
+        return map;
+    }
+
+    // -------------------------
+    // DELETE ANCIENS STATES
+    // -------------------------
+    private void cleanOldJson() {
+        File folder = new File(OUTPUT_DIR);
+        File[] files = folder.listFiles((d, n) -> n.startsWith("state_") && n.endsWith(".json"));
+
+        if (files != null) {
+            for (File f : files) f.delete();
+        }
+    }
+
+    // Classe interne cluster
+    private static class StateCluster {
+        int id;
+        int originalColor;
+        List<int[]> pixels;
+        Set<Integer> cantons = new HashSet<>();
+
+        StateCluster(int id, int color, List<int[]> pixels) {
+            this.id = id;
+            this.originalColor = color;
+            this.pixels = pixels;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateGenerator.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.util.*;
+
+public class StateGenerator {
+
+    private static final String CANTONS_BMP = "resources_ldn/map/cantons/cantons.bmp";
+    private static final String CANTONS_CSV = "resources_ldn/map/cantons/cantons.csv";
+    private static final String STATES_BMP  = "resources_ldn/map/states/states.bmp";
+    private static final String OUTPUT_DIR  = "resources_ldn/map/states/";
+
+    public static void main(String[] args) {
+        try {
+            new StateGenerator().generateStates();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void generateStates() throws Exception {
+
+        BufferedImage cantonImg = ImageIO.read(new File(CANTONS_BMP));
+        BufferedImage stateImg  = ImageIO.read(new File(STATES_BMP));
+
+        int width = cantonImg.getWidth();
+        int height = cantonImg.getHeight();
+
+        // 1) Charger les cantons depuis le CSV
+        Map<Integer, Integer> rgbToCantonId = loadCantonCSV();
+
+        // 2) Détecter les états (couleurs uniques)
+        LinkedHashMap<Integer, Integer> stateColorToId = new LinkedHashMap<>();
+        int nextStateId = 1;
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int rgb = stateImg.getRGB(x, y) & 0xFFFFFF;
+
+                if (!stateColorToId.containsKey(rgb)) {
+                    stateColorToId.put(rgb, nextStateId++);
+                }
+            }
+        }
+
+        // 3) Pour chaque état, détecter les cantons adjacents
+        for (Map.Entry<Integer, Integer> entry : stateColorToId.entrySet()) {
+
+            int stateColor = entry.getKey();
+            int stateId = entry.getValue();
+
+            HashSet<Integer> cantonSet = new HashSet<>();
+
+            for (int y = 1; y < height - 1; y++) {
+                for (int x = 1; x < width - 1; x++) {
+
+                    int rgbState = stateImg.getRGB(x, y) & 0xFFFFFF;
+                    if (rgbState != stateColor) continue;
+
+                    int[] neighbors = {
+                            cantonImg.getRGB(x+1, y) & 0xFFFFFF,
+                            cantonImg.getRGB(x-1, y) & 0xFFFFFF,
+                            cantonImg.getRGB(x, y+1) & 0xFFFFFF,
+                            cantonImg.getRGB(x, y-1) & 0xFFFFFF
+                    };
+
+                    for (int rgb : neighbors) {
+                        Integer cantonId = rgbToCantonId.get(rgb);
+                        if (cantonId != null) {
+                            cantonSet.add(cantonId); // ⚡ HashSet = plus aucun doublon
+                        }
+                    }
+                }
+            }
+
+            // Trier les cantons
+            List<Integer> cantonList = new ArrayList<>(cantonSet);
+            Collections.sort(cantonList);
+
+            writeStateJSON(stateId, cantonList);
+        }
+
+        System.out.println("OK : États générés");
+    }
+
+    private Map<Integer, Integer> loadCantonCSV() throws Exception {
+        Map<Integer, Integer> map = new HashMap<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(CANTONS_CSV))) {
+            String line;
+            br.readLine(); // skip header
+
+            while ((line = br.readLine()) != null) {
+                String[] p = line.split(";");
+                int id = Integer.parseInt(p[0]);
+                int r = Integer.parseInt(p[1]);
+                int g = Integer.parseInt(p[2]);
+                int b = Integer.parseInt(p[3]);
+
+                int rgb = (r << 16) | (g << 8) | b;
+
+                map.put(rgb, id);
+            }
+        }
+
+        return map;
+    }
+
+    private void writeStateJSON(int stateId, List<Integer> cantons) throws Exception {
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("id", "state_" + stateId);
+        json.put("owner", "WAN");
+        json.put("cantons", cantons);
+
+        ObjectMapper mapper = new ObjectMapper();
+
+        File out = new File(OUTPUT_DIR + "state_" + stateId + ".json");
+        mapper.writerWithDefaultPrettyPrinter().writeValue(out, json);
+
+        System.out.println("État généré : " + out.getAbsolutePath());
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateJsonEnricher.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.stream.Stream;
+
+/**
+ * Outil OFFLINE d’enrichissement des fichiers map/states/*.json
+ *
+ * Règles :
+ *  - STATES TERRESTRES :
+ *      max_slot = 100 (si absent)
+ *      population = 100000 (si absent)
+ *
+ *  - STATES OCEAN :
+ *      suppression de max_slot et population
+ *
+ *  - Ne touche jamais aux valeurs existantes (hors nettoyage ocean)
+ */
+public final class StateJsonEnricher {
+
+    private static final Path STATES_DIR =
+            Paths.get("resources_ldn", "map", "states");
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private static final int DEFAULT_MAX_SLOT = 100;
+    private static final int DEFAULT_POPULATION = 100_000;
+
+    public static void main(String[] args) throws Exception {
+
+        if (!Files.exists(STATES_DIR)) {
+            throw new IllegalStateException(
+                    "❌ Dossier introuvable : " + STATES_DIR
+            );
+        }
+
+        System.out.println("🔧 Enrichissement des states JSON…");
+
+        try (Stream<Path> files = Files.list(STATES_DIR)) {
+            files
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .forEach(StateJsonEnricher::processFile);
+        }
+
+        System.out.println("✅ Terminé.");
+    }
+
+    private static void processFile(Path path) {
+
+        try {
+            File file = path.toFile();
+            JsonNode root = MAPPER.readTree(file);
+
+            if (!(root instanceof ObjectNode)) {
+                return;
+            }
+
+            ObjectNode obj = (ObjectNode) root;
+            boolean modified = false;
+
+            String type = obj.path("type").asText("");
+
+            // =========================
+            // OCEAN → NETTOYAGE
+            // =========================
+            if ("ocean".equals(type)) {
+
+                if (obj.has("max_slot")) {
+                    obj.remove("max_slot");
+                    modified = true;
+                }
+
+                if (obj.has("population")) {
+                    obj.remove("population");
+                    modified = true;
+                }
+
+            } else {
+
+                // =========================
+                // TERRESTRE → AJOUT PAR DÉFAUT
+                // =========================
+                if (!obj.has("max_slot")) {
+                    obj.put("max_slot", DEFAULT_MAX_SLOT);
+                    modified = true;
+                }
+
+                if (!obj.has("population")) {
+                    obj.put("population", DEFAULT_POPULATION);
+                    modified = true;
+                }
+            }
+
+            if (modified) {
+                MAPPER
+                        .writerWithDefaultPrettyPrinter()
+                        .writeValue(file, obj);
+
+                System.out.println("✔ Mis à jour : " + path.getFileName());
+            }
+
+        } catch (Exception e) {
+            System.err.println(
+                    "❌ Erreur sur " + path.getFileName()
+            );
+            e.printStackTrace();
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateMaxSlotCleaner.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.File;
+import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * StateMaxSlotCleaner — COS WM
+ *
+ * Supprime "max_slot" des JSON dans resources_ldn/map/states/.
+ *
+ * Usage:
+ * - sans args : modifie les fichiers directement
+ * - avec "dry" : dry-run (n’écrit pas)
+ *
+ * Exemple:
+ *   java fr.example.tools.StateMaxSlotCleaner
+ *   java fr.example.tools.StateMaxSlotCleaner dry
+ */
+public final class StateMaxSlotCleaner {
+
+    private static final Path STATES_DIR =
+            Paths.get("resources_ldn", "map", "states");
+
+    private static final ObjectMapper JSON = new ObjectMapper()
+            .enable(SerializationFeature.INDENT_OUTPUT);
+
+    private StateMaxSlotCleaner() {}
+
+    public static void main(String[] args) throws Exception {
+
+        boolean dryRun = args != null && args.length > 0
+                && "dry".equalsIgnoreCase(args[0].trim());
+
+        if (!Files.exists(STATES_DIR)) {
+            System.err.println("[STATE][CLEAN] Missing folder: " + STATES_DIR.toAbsolutePath());
+            return;
+        }
+
+        List<Path> files = new ArrayList<>();
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(STATES_DIR, "*.json")) {
+            for (Path p : ds) files.add(p);
+        }
+
+        if (files.isEmpty()) {
+            System.out.println("[STATE][CLEAN] No .json found in " + STATES_DIR.toAbsolutePath());
+            return;
+        }
+
+        int scanned = 0;
+        int changed = 0;
+        int skipped = 0;
+        int errors = 0;
+
+        for (Path p : files) {
+            scanned++;
+
+            try {
+                JsonNode root = JSON.readTree(p.toFile());
+                if (root == null || !root.isObject()) {
+                    skipped++;
+                    System.out.println("[STATE][CLEAN] Skip non-object: " + p.getFileName());
+                    continue;
+                }
+
+                ObjectNode obj = (ObjectNode) root;
+
+                boolean had = false;
+
+                if (obj.has("max_slot")) {
+                    obj.remove("max_slot");
+                    had = true;
+                }
+                // au cas où un outil a écrit en camelCase
+                if (obj.has("maxSlot")) {
+                    obj.remove("maxSlot");
+                    had = true;
+                }
+
+                if (!had) {
+                    skipped++;
+                    continue;
+                }
+
+                changed++;
+
+                if (!dryRun) {
+                    // write back
+                    JSON.writeValue(p.toFile(), obj);
+                }
+
+                System.out.println("[STATE][CLEAN] " + (dryRun ? "DRY " : "")
+                        + "removed max_slot in " + p.getFileName());
+
+            } catch (Exception e) {
+                errors++;
+                System.err.println("[STATE][CLEAN] Error file=" + p.getFileName() + " => " + e.getMessage());
+            }
+        }
+
+        System.out.println("[STATE][CLEAN] done scanned=" + scanned
+                + " changed=" + changed
+                + " skipped=" + skipped
+                + " errors=" + errors
+                + " dryRun=" + dryRun);
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StatePopulationBoostTool.java
+=================================================
+
+// file: src/main/java/fr/example/tools/StatePopulationBoostTool.java
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Iterator;
+
+/**
+ * Outil exécutable — COS WM
+ *
+ * ✅ Pour tous les states "land" (ou type absent => considéré land),
+ * ajoute +1_000_000 population
+ * et force population_type à :
+ *  - retraités   = 10
+ *  - enfants     = 10
+ *  - sans-emploi = 80
+ *  - handicapés  = 0
+ *  - employés    = 0
+ *
+ * 📁 Cible : resources_ldn/map/states/*.json
+ * 🧷 Backup : crée un .bak_<timestamp> à côté du fichier original.
+ */
+public final class StatePopulationBoostTool {
+
+    private static final Path STATES_DIR =
+            Paths.get("resources_ldn", "map", "states");
+
+    private static final long POP_ADD = 1_000_000L;
+
+    private static final ObjectMapper JSON = new ObjectMapper()
+            .enable(SerializationFeature.INDENT_OUTPUT);
+
+    private static final DateTimeFormatter TS =
+            DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+
+    private StatePopulationBoostTool() {}
+
+    public static void main(String[] args) {
+
+        if (!Files.isDirectory(STATES_DIR)) {
+            System.err.println("[STATE_POP_TOOL] Missing dir: " + STATES_DIR.toAbsolutePath());
+            return;
+        }
+
+        int scanned = 0;
+        int modified = 0;
+        int skippedOcean = 0;
+        int skippedNonObject = 0;
+        int errors = 0;
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(STATES_DIR, "*.json")) {
+
+            for (Path file : stream) {
+
+                scanned++;
+
+                try {
+                    JsonNode root = JSON.readTree(file.toFile());
+                    if (!(root instanceof ObjectNode obj)) {
+                        skippedNonObject++;
+                        System.out.println("[STATE_POP_TOOL] Skip (not object): " + file.getFileName());
+                        continue;
+                    }
+
+                    String type = obj.path("type").asText("land").trim();
+                    // ✅ type absent => land ; ocean => skip
+                    if ("ocean".equalsIgnoreCase(type)) {
+                        skippedOcean++;
+                        continue;
+                    }
+
+                    // ✅ Si tu veux strictement "land" seulement, décommente :
+                    // if (!"land".equalsIgnoreCase(type)) continue;
+
+                    long currentPop = safeLong(obj.get("population"));
+                    long nextPop = Math.max(0L, currentPop) + POP_ADD;
+
+                    obj.put("population", nextPop);
+
+                    // ✅ population_type (FR keys)
+                    ObjectNode popType = JSON.createObjectNode();
+                    popType.put("retraités", 10);
+                    popType.put("handicapés", 0);
+                    popType.put("employés", 0);
+                    popType.put("sans-emploi", 80);
+                    popType.put("enfants", 10);
+
+                    obj.set("population_type", popType);
+
+                    // Backup
+                    backupOncePerRun(file);
+
+                    // Write back
+                    JSON.writeValue(file.toFile(), obj);
+
+                    modified++;
+
+                    System.out.println(
+                            "[STATE_POP_TOOL] OK " + file.getFileName()
+                                    + " pop: " + currentPop + " -> " + nextPop
+                                    + " type=" + type
+                    );
+
+                } catch (Exception e) {
+                    errors++;
+                    System.err.println("[STATE_POP_TOOL] ERROR file=" + file.getFileName() + " err=" + e.getMessage());
+                }
+            }
+
+        } catch (IOException e) {
+            System.err.println("[STATE_POP_TOOL] Failed to list states: " + e.getMessage());
+            return;
+        }
+
+        System.out.println("--------------------------------------------------");
+        System.out.println("[STATE_POP_TOOL] Done.");
+        System.out.println("[STATE_POP_TOOL] scanned=" + scanned);
+        System.out.println("[STATE_POP_TOOL] modified=" + modified);
+        System.out.println("[STATE_POP_TOOL] skippedOcean=" + skippedOcean);
+        System.out.println("[STATE_POP_TOOL] skippedNonObject=" + skippedNonObject);
+        System.out.println("[STATE_POP_TOOL] errors=" + errors);
+        System.out.println("--------------------------------------------------");
+    }
+
+    private static long safeLong(JsonNode n) {
+        if (n == null || n.isNull()) return 0L;
+        if (n.isLong() || n.isInt() || n.isNumber()) return n.asLong(0L);
+        try {
+            return Long.parseLong(n.asText("0").trim());
+        } catch (Exception ignored) {
+            return 0L;
+        }
+    }
+
+    private static void backupOncePerRun(Path file) throws IOException {
+        String ts = LocalDateTime.now().format(TS);
+        Path bak = file.resolveSibling(file.getFileName().toString() + ".bak_" + ts);
+        Files.copy(file, bak, StandardCopyOption.COPY_ATTRIBUTES);
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\StateRebuilder.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.*;
+
+public class StateRebuilder {
+
+    private static final String STATES_BMP = "resources_ldn/map/states/states.bmp";
+    private static final String CANTONS_BMP = "resources_ldn/map/cantons/cantons.bmp";
+    private static final String CANTONS_CSV = "resources_ldn/map/cantons/cantons.csv";
+    private static final String OUTPUT_DIR = "resources_ldn/map/states/";
+
+    public static void main(String[] args) {
+        try {
+            new StateRebuilder().process();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void process() throws Exception {
+
+        System.out.println("🔄 Reconstruction des états…");
+
+        BufferedImage stateImg = ImageIO.read(new File(STATES_BMP));
+        BufferedImage cantonImg = ImageIO.read(new File(CANTONS_BMP));
+
+        int width = stateImg.getWidth();
+        int height = stateImg.getHeight();
+
+        if (width != cantonImg.getWidth() || height != cantonImg.getHeight()) {
+            throw new RuntimeException("❌ states.bmp et cantons.bmp n'ont pas la même résolution !");
+        }
+
+        // 1️⃣ Chargement du CSV : RGB -> cantonId
+        Map<Integer, Integer> rgbToCantonId = loadCantonCSV();
+
+        // 2️⃣ Récupération de toutes les couleurs d'états
+        Set<Integer> stateColors = new HashSet<>();
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                stateColors.add(stateImg.getRGB(x, y) & 0xFFFFFF);
+            }
+        }
+
+        System.out.println("🎨 États détectés : " + stateColors.size());
+
+        // 3️⃣ Associer : couleur d'état -> ensemble de cantons
+        Map<Integer, Set<Integer>> stateToCantons = new HashMap<>();
+        for (int col : stateColors) stateToCantons.put(col, new HashSet<>());
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+
+                int sColor = stateImg.getRGB(x, y) & 0xFFFFFF;
+                int cColor = cantonImg.getRGB(x, y) & 0xFFFFFF;
+
+                Integer cantonId = rgbToCantonId.get(cColor);
+                if (cantonId != null) {
+                    stateToCantons.get(sColor).add(cantonId);
+                }
+            }
+        }
+
+        // 4️⃣ Supprimer tous les anciens JSON pour éviter doublons
+        cleanOldJson();
+
+        // 5️⃣ Génération
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+
+        int index = 1;
+
+        for (Map.Entry<Integer, Set<Integer>> entry : stateToCantons.entrySet()) {
+
+            int color = entry.getKey();
+            Set<Integer> cantons = entry.getValue();
+
+            boolean isOcean = cantons.isEmpty();
+
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("id", "state_" + index);
+            json.put("type", isOcean ? "ocean" : "land");
+
+            // 6️⃣ Forcer owner = WAN
+            json.put("owner", "WAN");
+
+            // Trier les cantons
+            List<Integer> sorted = new ArrayList<>(cantons);
+            Collections.sort(sorted);
+
+            json.put("cantons", sorted);
+
+            File out = new File(OUTPUT_DIR + "state_" + index + ".json");
+            mapper.writeValue(out, json);
+
+            System.out.println("✔ Généré : " + out.getName() +
+                    " | type=" + (isOcean ? "ocean" : "land") +
+                    " | cantons=" + sorted.size());
+
+            index++;
+        }
+
+        System.out.println("\n🎉 Reconstruction terminée !");
+    }
+
+
+    // -------------------------
+    // CHARGEMENT CANTONS.CSV
+    // -------------------------
+    private Map<Integer, Integer> loadCantonCSV() throws Exception {
+
+        Map<Integer, Integer> map = new HashMap<>();
+
+        try (Scanner sc = new Scanner(new File(CANTONS_CSV))) {
+
+            if (sc.hasNextLine()) sc.nextLine(); // skip header
+
+            while (sc.hasNextLine()) {
+                String[] p = sc.nextLine().split(";");
+                int id = Integer.parseInt(p[0]);
+                int r = Integer.parseInt(p[1]);
+                int g = Integer.parseInt(p[2]);
+                int b = Integer.parseInt(p[3]);
+
+                int rgb = (r << 16) | (g << 8) | b;
+                map.put(rgb, id);
+            }
+        }
+
+        return map;
+    }
+
+    // -------------------------
+    // SUPPRESSION DES ANCIENS STATES.JSON
+    // -------------------------
+    private void cleanOldJson() {
+        File folder = new File(OUTPUT_DIR);
+
+        File[] jsonFiles = folder.listFiles((d, n) -> n.startsWith("state_") && n.endsWith(".json"));
+
+        if (jsonFiles != null) {
+            for (File f : jsonFiles) {
+                f.delete();
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\UnassignedCantonFixer.java
+=================================================
+
+package fr.example.tools;
+
+import fr.example.map.State;
+import fr.example.map.StateLoader;
+import fr.example.map.StateWriter;
+
+import java.util.*;
+
+public class UnassignedCantonFixer {
+
+    public static void main(String[] args) throws Exception {
+
+        Map<String, State> states = StateLoader.loadAllStates();
+
+        // Construire une map canton → état
+        Map<Integer, String> cantonToState = new HashMap<>();
+        int maxCanton = 0;
+
+        for (State st : states.values()) {
+            for (int c : st.getCantons()) {
+                cantonToState.put(c, st.getId());
+                if (c > maxCanton) maxCanton = c;
+            }
+        }
+
+        // Créer l'état OCEAN si nécessaire
+        State ocean = states.get("OCEAN");
+        if (ocean == null) {
+            ocean = new State();
+            ocean.setId("OCEAN");
+            ocean.setType("ocean");
+            ocean.setOwner("NONE");
+            ocean.setCantons(new ArrayList<>());
+            states.put("OCEAN", ocean);
+        }
+
+        // Ajouter les cantons manquants
+        for (int c = 1; c <= maxCanton; c++) {
+            if (!cantonToState.containsKey(c)) {
+                System.out.println("Canton " + c + " → ajouté à OCEAN");
+                ocean.getCantons().add(c);
+            }
+        }
+
+        // Sauvegarder OCEAN
+        StateWriter.saveState(ocean);
+
+        System.out.println("Correction des cantons non assignés terminée !");
+    }
+}
+
+
+=================================================
+FILE : fr\example\traits\TraitDefinition.java
+=================================================
+
+package fr.example.traits;
+
+import fr.example.ministry.MinistryType;
+import fr.example.modifier.ModifierKeyMode;
+
+import java.util.*;
+
+public final class TraitDefinition {
+
+    private final String id;
+    private String description;
+    private String icon;
+
+    // add/mul
+    private final Map<TraitModifierKey, Double> modifiers = new HashMap<>();
+    private final EnumMap<MinistryType, Map<TraitModifierKey, Double>> ministryModifiers =
+            new EnumMap<>(MinistryType.class);
+
+    // ✅ Option A : opposites = liste d'ids
+    private final Set<String> opposites = new HashSet<>();
+
+    public TraitDefinition(String id) {
+        this.id = id;
+    }
+
+    public String getId() { return id; }
+
+    public String getDescription() { return description; }
+    public TraitDefinition setDescription(String description) { this.description = description; return this; }
+
+    public String getIcon() { return icon; }
+    public TraitDefinition setIcon(String icon) { this.icon = icon; return this; }
+
+    // =================================================
+    // MODIFIERS (general)
+    // =================================================
+    public void addModifier(String baseKey, ModifierKeyMode mode, double value) {
+        if (baseKey == null || baseKey.isBlank() || mode == null) return;
+        modifiers.put(new TraitModifierKey(baseKey, mode), value);
+    }
+
+    public Map<TraitModifierKey, Double> getModifiers() {
+        return Collections.unmodifiableMap(modifiers);
+    }
+
+    // =================================================
+    // MODIFIERS (ministry-typed)
+    // =================================================
+    public void addMinistryModifier(MinistryType type, String baseKey, ModifierKeyMode mode, double value) {
+        if (type == null) return;
+        if (baseKey == null || baseKey.isBlank() || mode == null) return;
+        ministryModifiers
+                .computeIfAbsent(type, t -> new HashMap<>())
+                .put(new TraitModifierKey(baseKey, mode), value);
+    }
+
+    public Map<TraitModifierKey, Double> getModifiersForMinistry(MinistryType type) {
+        if (type == null) return Map.of();
+        Map<TraitModifierKey, Double> m = ministryModifiers.get(type);
+        return m == null ? Map.of() : Collections.unmodifiableMap(m);
+    }
+
+    // =================================================
+    // OPPOSITES (Option A)
+    // =================================================
+    public void addOpposite(String traitId) {
+        if (traitId == null || traitId.isBlank()) return;
+        opposites.add(traitId);
+    }
+
+    public Set<String> getOpposites() {
+        return Collections.unmodifiableSet(opposites);
+    }
+
+    public boolean isOppositeOf(String otherTraitId) {
+        if (otherTraitId == null) return false;
+        return opposites.contains(otherTraitId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\traits\TraitLoader.java
+=================================================
+
+package fr.example.traits;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.ministry.MinistryType;
+import fr.example.modifier.ModifierKeyMode;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.Iterator;
+import java.util.Map;
+
+public final class TraitLoader {
+
+    private static final Path TRAITS_DIR =
+            Paths.get("resources_ldn", "traits");
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private TraitLoader() {}
+
+    public static void loadAll() {
+
+        TraitRegistry.clear();
+
+        if (!Files.exists(TRAITS_DIR)) {
+            System.out.println("[TRAITS][LOAD] Directory not found: " + TRAITS_DIR.toAbsolutePath());
+            return;
+        }
+
+        int files = 0;
+        int traits = 0;
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(TRAITS_DIR, "*.json")) {
+            for (Path p : stream) {
+                files++;
+                traits += loadFile(p);
+            }
+        } catch (IOException e) {
+            System.out.println("[TRAITS][LOAD][ERROR] " + e.getMessage());
+        }
+
+        // ✅ force symétrie + warnings si opposites inconnus
+        TraitRegistry.validateOpposites();
+
+        System.out.println("[TRAITS][LOAD] files=" + files + " traits=" + traits);
+    }
+
+    private static int loadFile(Path file) {
+
+        try {
+            JsonNode root = MAPPER.readTree(Files.readString(file));
+            JsonNode arr = root.get("traits");
+
+            if (arr == null || !arr.isArray()) {
+                System.out.println("[TRAITS][FILE][SKIP] no 'traits' array: " + file.getFileName());
+                return 0;
+            }
+
+            int count = 0;
+
+            for (JsonNode t : arr) {
+
+                String id = t.path("id").asText(null);
+                if (id == null || id.isBlank()) continue;
+
+                TraitDefinition def = new TraitDefinition(id);
+                def.setDescription(t.path("description").asText(id + "_desc"));
+                def.setIcon(t.path("icon").asText(""));
+
+                // -------------------------
+                // opposites (Option A)
+                // -------------------------
+                JsonNode opps = t.get("opposites");
+                if (opps != null && opps.isArray()) {
+                    for (JsonNode n : opps) {
+                        if (n != null && n.isTextual()) {
+                            def.addOpposite(n.asText());
+                        }
+                    }
+                }
+
+                // -------------------------
+                // modifiers (généraux)
+                // -------------------------
+                JsonNode mods = t.get("modifiers");
+                if (mods != null && mods.isObject()) {
+                    parseModifierObject(mods, (baseKey, mode, value) ->
+                            def.addModifier(baseKey, mode, value)
+                    );
+                }
+
+                // -------------------------
+                // ministry_modifiers
+                // -------------------------
+                JsonNode mm = t.get("ministry_modifiers");
+                if (mm != null && mm.isObject()) {
+                    Iterator<Map.Entry<String, JsonNode>> it = mm.fields();
+                    while (it.hasNext()) {
+                        Map.Entry<String, JsonNode> entry = it.next();
+                        String ministryName = entry.getKey();
+
+                        MinistryType type;
+                        try {
+                            type = MinistryType.valueOf(ministryName);
+                        } catch (Exception ex) {
+                            System.out.println("[TRAITS][WARN] Unknown MinistryType '" + ministryName + "' in " + file.getFileName());
+                            continue;
+                        }
+
+                        JsonNode obj = entry.getValue();
+                        if (obj != null && obj.isObject()) {
+                            parseModifierObject(obj, (baseKey, mode, value) ->
+                                    def.addMinistryModifier(type, baseKey, mode, value)
+                            );
+                        }
+                    }
+                }
+
+                TraitRegistry.register(def);
+                count++;
+            }
+
+            System.out.println("[TRAITS][FILE] " + file.getFileName() + " -> " + count);
+            return count;
+
+        } catch (Exception e) {
+            System.out.println("[TRAITS][FILE][ERROR] " + file.getFileName() + " : " + e.getMessage());
+            return 0;
+        }
+    }
+
+    // =================================================
+    // Parsing helpers
+    // =================================================
+
+    private interface ModifierConsumer {
+        void accept(String baseKey, ModifierKeyMode mode, double value);
+    }
+
+    private static void parseModifierObject(JsonNode obj, ModifierConsumer consumer) {
+
+        Iterator<Map.Entry<String, JsonNode>> it = obj.fields();
+
+        while (it.hasNext()) {
+            Map.Entry<String, JsonNode> e = it.next();
+            String rawKey = e.getKey();
+            double rawValue = e.getValue().asDouble(0.0);
+
+            ParsedKey pk = parseKey(rawKey);
+
+            double finalValue = rawValue;
+
+            // Convention HOI4 : mul = pourcentage -> ratio
+            if (pk.mode == ModifierKeyMode.MUL) {
+                finalValue = rawValue / 100.0;
+            }
+
+            consumer.accept(pk.baseKey, pk.mode, finalValue);
+        }
+    }
+
+    private static final class ParsedKey {
+        final String baseKey;
+        final ModifierKeyMode mode;
+
+        ParsedKey(String baseKey, ModifierKeyMode mode) {
+            this.baseKey = baseKey;
+            this.mode = mode;
+        }
+    }
+
+    private static ParsedKey parseKey(String rawKey) {
+
+        if (rawKey == null) return new ParsedKey("", ModifierKeyMode.ADD);
+
+        if (rawKey.startsWith("add_")) {
+            return new ParsedKey(rawKey.substring("add_".length()), ModifierKeyMode.ADD);
+        }
+
+        if (rawKey.startsWith("mul_")) {
+            return new ParsedKey(rawKey.substring("mul_".length()), ModifierKeyMode.MUL);
+        }
+
+        // fallback : key directe = add_key
+        return new ParsedKey(rawKey, ModifierKeyMode.ADD);
+    }
+}
+
+
+=================================================
+FILE : fr\example\traits\TraitModifierKey.java
+=================================================
+
+package fr.example.traits;
+
+import fr.example.modifier.ModifierKeyMode;
+
+public final class TraitModifierKey {
+
+    private final String baseKey;         // ex: "stability", "money_income"
+    private final ModifierKeyMode mode;   // ADD / MUL
+
+    public TraitModifierKey(String baseKey, ModifierKeyMode mode) {
+        this.baseKey = baseKey;
+        this.mode = mode;
+    }
+
+    public String getBaseKey() {
+        return baseKey;
+    }
+
+    public ModifierKeyMode getMode() {
+        return mode;
+    }
+
+    @Override
+    public String toString() {
+        return mode + "_" + baseKey;
+    }
+}
+
+
+=================================================
+FILE : fr\example\traits\TraitRegistry.java
+=================================================
+
+package fr.example.traits;
+
+import java.util.*;
+
+public final class TraitRegistry {
+
+    private static final Map<String, TraitDefinition> TRAITS = new HashMap<>();
+
+    private TraitRegistry() {}
+
+    public static void clear() {
+        TRAITS.clear();
+    }
+
+    public static void register(TraitDefinition def) {
+        if (def == null) return;
+        if (def.getId() == null || def.getId().isBlank()) return;
+        TRAITS.put(def.getId(), def);
+    }
+
+    public static TraitDefinition get(String id) {
+        if (id == null || id.isBlank()) return null;
+        return TRAITS.get(id);
+    }
+
+    public static boolean has(String id) {
+        return id != null && TRAITS.containsKey(id);
+    }
+
+    public static Map<String, TraitDefinition> snapshot() {
+        return Collections.unmodifiableMap(TRAITS);
+    }
+
+    /** true si a et b sont opposés (dans un sens ou l’autre) */
+    public static boolean areOpposites(String a, String b) {
+        if (a == null || b == null) return false;
+        TraitDefinition ta = get(a);
+        TraitDefinition tb = get(b);
+        if (ta == null || tb == null) return false;
+        return ta.isOppositeOf(b) || tb.isOppositeOf(a);
+    }
+
+    /**
+     * Rend les oppositions symétriques et log les références inconnues.
+     * À appeler après TraitLoader.loadAll().
+     */
+    public static void validateOpposites() {
+
+        for (TraitDefinition t : TRAITS.values()) {
+            for (String opp : t.getOpposites()) {
+
+                TraitDefinition other = TRAITS.get(opp);
+                if (other == null) {
+                    System.out.println("[TRAITS][WARN] Opposite not found: " + t.getId() + " -> " + opp);
+                    continue;
+                }
+
+                // force symétrie
+                if (!other.isOppositeOf(t.getId())) {
+                    other.addOpposite(t.getId());
+                }
+            }
+        }
+
+        System.out.println("[TRAITS][OPPOSITES] validation done");
+    }
+}
+
+
+=================================================
+FILE : fr\example\translations\TranslationManager.java
+=================================================
+
+// file: src/main/java/fr/example/translations/TranslationManager.java
+package fr.example.translations;
+
+import org.yaml.snakeyaml.Yaml;
+
+import java.io.InputStream;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * TranslationManager — COS WM
+ *
+ * Dossier:
+ *   resources_ldn/translations/<language>/*.yml
+ *
+ * ✅ Support HOI4-like:
+ * - Fichiers peuvent contenir un root "l_english:" / "l_french:" ...
+ *   -> on "skip" ce root et on flatten directement les clés.
+ *
+ * Convention :
+ * - "$key" => traduction forcée de key
+ * - "key"  => traduction AUTO si la clé existe (sinon inchangé)
+ *
+ * Fallback :
+ * - currentLanguage -> defaultLanguage -> key (ou string inchangée en AUTO)
+ */
+public final class TranslationManager {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "translations");
+
+    private static String currentLanguage = "english";
+    private static String defaultLanguage = "english";
+
+    private static final Map<String, String> current = new HashMap<>();
+    private static final Map<String, String> fallback = new HashMap<>();
+
+    private static boolean initialized = false;
+
+    private TranslationManager() {}
+
+    // =================================================
+    // INIT / CONFIG
+    // =================================================
+    public static void init() {
+        if (initialized) return;
+        initialized = true;
+        reloadAll();
+    }
+
+    public static void setDefaultLanguage(String lang) {
+        if (lang == null || lang.isBlank()) return;
+        defaultLanguage = normalize(lang);
+        reloadAll();
+    }
+
+    public static void setLanguage(String lang) {
+        if (lang == null || lang.isBlank()) return;
+        currentLanguage = normalize(lang);
+        reloadAll();
+    }
+
+    public static String getLanguage() {
+        return currentLanguage;
+    }
+
+    public static Set<String> listAvailableLanguages() {
+        if (!Files.isDirectory(ROOT)) return Set.of();
+        try (var s = Files.list(ROOT)) {
+            Set<String> out = new TreeSet<>();
+            s.filter(Files::isDirectory)
+                    .forEach(p -> out.add(p.getFileName().toString()));
+            return out;
+        } catch (Exception e) {
+            return Set.of();
+        }
+    }
+
+    // =================================================
+    // RELOAD
+    // =================================================
+    public static void reloadAll() {
+        fallback.clear();
+        current.clear();
+
+        loadLanguageInto(defaultLanguage, fallback);
+        loadLanguageInto(currentLanguage, current);
+
+        System.out.println("[TR] default=" + defaultLanguage
+                + " current=" + currentLanguage
+                + " keys(current)=" + current.size()
+                + " keys(default)=" + fallback.size());
+    }
+
+    private static void loadLanguageInto(String lang, Map<String, String> out) {
+
+        Path dir = ROOT.resolve(lang);
+        if (!Files.isDirectory(dir)) {
+            System.err.println("[TR] Missing language dir: " + dir);
+            return;
+        }
+
+        List<Path> files = new ArrayList<>();
+        try (var s = Files.walk(dir)) {
+            s.filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                        return n.endsWith(".yml") || n.endsWith(".yaml");
+                    })
+                    .forEach(files::add);
+        } catch (Exception e) {
+            System.err.println("[TR] Failed to walk " + dir + " : " + e.getMessage());
+            return;
+        }
+
+        files.sort(Comparator.comparing(Path::toString));
+
+        Yaml yaml = new Yaml();
+
+        for (Path f : files) {
+            try (InputStream in = Files.newInputStream(f)) {
+
+                Object root = yaml.load(in);
+                if (root == null) continue;
+
+                if (root instanceof Map<?, ?> map) {
+                    // ✅ HOI4-like root: l_english: { ... }
+                    Map<?, ?> effective = unwrapHoi4Root(map);
+                    flatten("", effective, out);
+                } else {
+                    System.out.println("[TR] Skip non-map yaml: " + f);
+                }
+
+            } catch (Exception e) {
+                System.err.println("[TR] Failed to parse " + f + " : " + e.getMessage());
+            }
+        }
+    }
+
+    private static String translateCountryName(String id) {
+        try {
+            String tr = TranslationManager.trAuto(id);
+            if (tr != null && !tr.isBlank()) return tr;
+        } catch (Throwable ignored) {}
+        return id;
+    }
+
+    /**
+     * HOI4-like:
+     * - si un root "l_xxx" existe (souvent unique), on le saute
+     */
+    private static Map<?, ?> unwrapHoi4Root(Map<?, ?> map) {
+        if (map == null || map.isEmpty()) return map;
+
+        // si exactement 1 clé et elle ressemble à l_<lang>
+        if (map.size() == 1) {
+            Object onlyKey = map.keySet().iterator().next();
+            if (onlyKey != null) {
+                String k = String.valueOf(onlyKey).trim();
+                if (k.startsWith("l_")) {
+                    Object v = map.get(onlyKey);
+                    if (v instanceof Map<?, ?> inner) {
+                        return inner;
+                    }
+                }
+            }
+        }
+
+        // sinon : cherche une clé l_<lang> si présente
+        for (var e : map.entrySet()) {
+            Object kObj = e.getKey();
+            if (kObj == null) continue;
+            String k = String.valueOf(kObj).trim();
+            if (!k.startsWith("l_")) continue;
+            Object v = e.getValue();
+            if (v instanceof Map<?, ?> inner) {
+                return inner;
+            }
+        }
+
+        return map;
+    }
+
+    // =================================================
+    // FLATTEN YAML
+    // - plat : ttt: "TTT" => "ttt"
+    // - imbriqué : gui: { laws: { title: "Lois" } } => "gui.laws.title"
+    // =================================================
+    private static void flatten(String prefix, Map<?, ?> map, Map<String, String> out) {
+
+        for (var entry : map.entrySet()) {
+
+            Object kObj = entry.getKey();
+            if (kObj == null) continue;
+
+            String part = String.valueOf(kObj).trim();
+            if (part.isEmpty()) continue;
+
+            String key = prefix.isEmpty() ? part : (prefix + "." + part);
+            Object v = entry.getValue();
+
+            if (v instanceof Map<?, ?> child) {
+                flatten(key, child, out);
+                continue;
+            }
+
+            if (v instanceof List<?> list) {
+                out.put(key, joinList(list));
+                continue;
+            }
+
+            if (v == null) continue;
+
+            out.put(key, String.valueOf(v));
+        }
+    }
+
+    private static String joinList(List<?> list) {
+        StringBuilder sb = new StringBuilder();
+        for (Object o : list) {
+            if (o == null) continue;
+            if (sb.length() > 0) sb.append("\n");
+            sb.append(String.valueOf(o));
+        }
+        return sb.toString();
+    }
+
+    private static String normalize(String lang) {
+        return lang.trim().toLowerCase(Locale.ROOT);
+    }
+
+    // =================================================
+    // API TRADUCTION
+    // =================================================
+    public static String tr(String key) {
+        if (key == null) return "";
+        String k = key.trim();
+        if (k.isEmpty()) return "";
+
+        String v = current.get(k);
+        if (v != null) return v;
+
+        v = fallback.get(k);
+        if (v != null) return v;
+
+        return k;
+    }
+
+    /** "$key" => traduction forcée, sinon inchangé */
+    public static String trIfKey(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        if (t.startsWith("$") && t.length() > 1) {
+            return tr(t.substring(1).trim());
+        }
+        return s;
+    }
+
+    /** true si la clé existe (langue courante ou fallback) */
+    public static boolean hasKey(String key) {
+        if (key == null) return false;
+        String k = key.trim();
+        if (k.isEmpty()) return false;
+        return current.containsKey(k) || fallback.containsKey(k);
+    }
+
+    /**
+     * AUTO:
+     * - "$key" => tr(key)
+     * - "key"  => tr(key) SI key existe
+     * - sinon  => retourne la string telle quelle
+     */
+    public static String trAuto(String s) {
+        if (s == null) return null;
+
+        String t = s.trim();
+        if (t.isEmpty()) return s;
+
+        if (t.startsWith("$") && t.length() > 1) {
+            return tr(t.substring(1).trim());
+        }
+
+        if (hasKey(t)) {
+            return tr(t);
+        }
+
+        return s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\ui\BitmapText.java
+=================================================
+
+package fr.example.ui;
+
+/**
+ * BitmapText — façade TEXTE COS-WM
+ *
+ * 🔒 RÈGLE :
+ * - Tous les textes UI passent par NanoVG
+ * - Support UTF-8 complet (é è à ù ç É & …)
+ * - ✅ Support couleurs §X...§! (via ColoredNanoVGText)
+ */
+public final class BitmapText {
+
+    private static boolean initialized = false;
+
+    private BitmapText() {}
+
+    // =========================
+    // INIT
+    // =========================
+    public static void init() {
+        if (initialized) return;
+
+        NanoVGRenderer.init();
+
+        initialized = true;
+        System.out.println("[TEXT] BitmapText initialized (NanoVG UTF-8)");
+    }
+
+    // =========================
+    // DRAW
+    // =========================
+    public static void drawText(
+            String text,
+            float x,
+            float y,
+            int size
+    ) {
+        if (!initialized) {
+            init();
+        }
+
+        if (text == null || text.isEmpty()) return;
+
+        // ✅ Support couleurs
+        if (text.indexOf(ColoredText.MARK) >= 0) {
+            long vg = NanoVGRenderer.getContext();
+
+            // rendu simple: left/top
+            // (ici pas de box, donc on utilise une box très grande)
+            ColoredNanoVGText.drawPositionButtonText(
+                    vg,
+                    text,
+                    (int) x,
+                    (int) y,
+                    10_000,
+                    10_000,
+                    size,
+                    null
+            );
+            return;
+        }
+
+        // UTF-8 normal
+        NanoVGRenderer.drawText(
+                x,
+                y,
+                text,
+                size
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\ui\ColoredBitmapText.java
+=================================================
+
+package fr.example.ui;
+
+/**
+ * ColoredBitmapText — compat §X ... §!
+ *
+ * ✅ Chez COS WM, BitmapText/NanoVG ne dépend PAS de glColor.
+ * Donc on délègue simplement à BitmapText avec la chaîne complète :
+ * NanoVGRenderer s'occupe de parser §.
+ */
+public final class ColoredBitmapText {
+
+    private ColoredBitmapText() {}
+
+    public static void draw(String text, int x, int y, int size) {
+        if (text == null || text.isBlank()) return;
+
+        // ✅ on ne split plus / on ne fait plus glColor
+        BitmapText.drawText(text, x, y, size);
+    }
+}
+
+
+=================================================
+FILE : fr\example\ui\ColoredNanoVGText.java
+=================================================
+
+package fr.example.ui;
+
+import fr.example.gui.elements.GuiElement;
+import org.lwjgl.nanovg.NVGColor;
+
+import java.util.List;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+/**
+ * ColoredNanoVGText — rendu NanoVG avec codes §X ... §!
+ *
+ * ✅ Accepte textPosition sous plusieurs formes :
+ * - GuiElement.Anchor (ton cas)
+ * - Enum PositionText (si présent ailleurs)
+ * - null => CENTER
+ *
+ * On s'aligne via le nom (CENTER / LEFT / RIGHT + TOP/BOTTOM).
+ */
+public final class ColoredNanoVGText {
+
+    private static final NVGColor COLOR = NVGColor.calloc();
+
+    private ColoredNanoVGText() {}
+
+    public static void drawPositionButtonText(
+            long vg,
+            String text,
+            int x,
+            int y,
+            int w,
+            int h,
+            int fontSize,
+            Object textPosition // ✅ Anchor ou PositionText ou null
+    ) {
+        if (text == null || text.isBlank()) return;
+
+        List<ColoredText.Segment> segs = ColoredText.parse(text);
+
+        nvgFontSize(vg, fontSize);
+
+        Align a = computeAlign(textPosition);
+
+        nvgTextAlign(vg, a.hAlign | a.vAlign);
+
+        float totalW = measureTotalWidth(vg, segs);
+
+        float startX;
+        if ((a.hAlign & NVG_ALIGN_CENTER) != 0) {
+            startX = x + w / 2f - totalW / 2f;
+        } else if ((a.hAlign & NVG_ALIGN_RIGHT) != 0) {
+            startX = x + w - totalW;
+        } else {
+            startX = x;
+        }
+
+        float startY;
+        if ((a.vAlign & NVG_ALIGN_TOP) != 0) {
+            startY = y;
+        } else if ((a.vAlign & NVG_ALIGN_BOTTOM) != 0) {
+            startY = y + h;
+        } else {
+            startY = y + h / 2f;
+        }
+
+        float cx = startX;
+
+        for (ColoredText.Segment s : segs) {
+            if (s.text == null || s.text.isEmpty()) continue;
+
+            setNVGColor(s.argb);
+            nvgFillColor(vg, COLOR);
+
+            nvgText(vg, cx, startY, s.text);
+
+            cx += measureWidth(vg, s.text);
+        }
+
+        // reset blanc
+        setNVGColor(0xFFFFFFFF);
+        nvgFillColor(vg, COLOR);
+    }
+
+    // =================================================
+    // ALIGN
+    // =================================================
+    private static final class Align {
+        final int hAlign;
+        final int vAlign;
+        Align(int hAlign, int vAlign) {
+            this.hAlign = hAlign;
+            this.vAlign = vAlign;
+        }
+    }
+
+    private static Align computeAlign(Object pos) {
+
+        // défaut = center/middle
+        int h = NVG_ALIGN_CENTER;
+        int v = NVG_ALIGN_MIDDLE;
+
+        if (pos == null) {
+            return new Align(h, v);
+        }
+
+        // 1) Ton cas : GuiElement.Anchor
+        if (pos instanceof GuiElement.Anchor a) {
+            return switch (a) {
+                case LEFT_TOP -> new Align(NVG_ALIGN_LEFT, NVG_ALIGN_TOP);
+                case RIGHT_TOP -> new Align(NVG_ALIGN_RIGHT, NVG_ALIGN_TOP);
+                case LEFT_BOTTOM -> new Align(NVG_ALIGN_LEFT, NVG_ALIGN_BOTTOM);
+                case RIGHT_BOTTOM -> new Align(NVG_ALIGN_RIGHT, NVG_ALIGN_BOTTOM);
+                default -> new Align(NVG_ALIGN_CENTER, NVG_ALIGN_MIDDLE);
+            };
+        }
+
+        // 2) Si c'est un enum (ex PositionText) : on lit son nom
+        if (pos instanceof Enum<?> e) {
+            String name = e.name().toUpperCase();
+
+            if (name.contains("LEFT")) h = NVG_ALIGN_LEFT;
+            if (name.contains("RIGHT")) h = NVG_ALIGN_RIGHT;
+            if (name.contains("CENTER")) h = NVG_ALIGN_CENTER;
+
+            if (name.contains("TOP")) v = NVG_ALIGN_TOP;
+            if (name.contains("BOTTOM")) v = NVG_ALIGN_BOTTOM;
+            if (name.contains("MIDDLE")) v = NVG_ALIGN_MIDDLE;
+
+            return new Align(h, v);
+        }
+
+        return new Align(h, v);
+    }
+
+    // =================================================
+    // MEASURE
+    // =================================================
+    private static float measureTotalWidth(long vg, List<ColoredText.Segment> segs) {
+        float sum = 0f;
+        for (ColoredText.Segment s : segs) {
+            if (s.text == null || s.text.isEmpty()) continue;
+            sum += measureWidth(vg, s.text);
+        }
+        return sum;
+    }
+
+    private static float measureWidth(long vg, String s) {
+        float[] bounds = new float[4];
+        nvgTextBounds(vg, 0, 0, s, bounds);
+        return Math.max(0f, bounds[2] - bounds[0]);
+    }
+
+    // =================================================
+    // COLOR
+    // =================================================
+    private static void setNVGColor(int argb) {
+        float a = ((argb >> 24) & 0xFF) / 255f;
+        float r = ((argb >> 16) & 0xFF) / 255f;
+        float g = ((argb >> 8) & 0xFF) / 255f;
+        float b = (argb & 0xFF) / 255f;
+
+        COLOR.r(r);
+        COLOR.g(g);
+        COLOR.b(b);
+        COLOR.a(a);
+    }
+}
+
+
+=================================================
+FILE : fr\example\ui\ColoredText.java
+=================================================
+
+package fr.example.ui;
+
+import java.util.*;
+
+/**
+ * ColoredText — parser des codes couleur COS WM
+ *
+ * Syntaxe :
+ * - §X = change couleur (X lettre)
+ * - §! = reset -> blanc (défaut)
+ *
+ * Règle :
+ * - lettre MAJUSCULE = foncé
+ * - lettre minuscule = clair
+ *
+ * Exemple :
+ * "§RLalala§! Bibibi"
+ */
+public final class ColoredText {
+
+    public static final char MARK = '§';
+    public static final char RESET = '!';
+
+    public static final class Segment {
+        public final String text;
+        public final int argb; // 0xAARRGGBB
+
+        public Segment(String text, int argb) {
+            this.text = text;
+            this.argb = argb;
+        }
+    }
+
+    private static final int WHITE = 0xFFFFFFFF;
+
+    private ColoredText() {}
+
+    // =================================================
+    // PARSE
+    // =================================================
+    public static List<Segment> parse(String input) {
+        if (input == null || input.isEmpty()) {
+            return List.of(new Segment("", WHITE));
+        }
+
+        List<Segment> out = new ArrayList<>();
+        StringBuilder buf = new StringBuilder();
+
+        int color = WHITE;
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char c = input.charAt(i);
+
+            if (c == MARK && i + 1 < input.length()) {
+
+                char code = input.charAt(i + 1);
+
+                // flush segment courant
+                if (buf.length() > 0) {
+                    out.add(new Segment(buf.toString(), color));
+                    buf.setLength(0);
+                }
+
+                // reset
+                if (code == RESET) {
+                    color = WHITE;
+                    i++; // consomme '!'
+                    continue;
+                }
+
+                Integer rgb = baseRGB(Character.toUpperCase(code));
+
+                if (rgb != null) {
+                    // majuscule -> foncé ; minuscule -> clair
+                    boolean lower = Character.isLowerCase(code);
+                    int finalRgb = lower
+                            ? lighten(rgb, 0.55f)   // clair
+                            : darken(rgb, 0.80f);   // foncé
+                    color = 0xFF000000 | (finalRgb & 0xFFFFFF);
+                    i++; // consomme code
+                    continue;
+                }
+
+                // code inconnu : on réinjecte littéralement "§x"
+                buf.append(MARK).append(code);
+                i++;
+                continue;
+            }
+
+            buf.append(c);
+        }
+
+        if (buf.length() > 0) {
+            out.add(new Segment(buf.toString(), color));
+        }
+
+        // évite liste vide
+        if (out.isEmpty()) out.add(new Segment("", WHITE));
+
+        return mergeAdjacent(out);
+    }
+
+    private static List<Segment> mergeAdjacent(List<Segment> in) {
+        if (in.size() <= 1) return in;
+
+        List<Segment> out = new ArrayList<>();
+        Segment prev = null;
+
+        for (Segment s : in) {
+            if (s.text == null || s.text.isEmpty()) continue;
+
+            if (prev != null && prev.argb == s.argb) {
+                prev = new Segment(prev.text + s.text, prev.argb);
+                out.set(out.size() - 1, prev);
+            } else {
+                prev = s;
+                out.add(s);
+            }
+        }
+        if (out.isEmpty()) out.add(new Segment("", WHITE));
+        return out;
+    }
+
+    // =================================================
+    // COLORS
+    // =================================================
+    /**
+     * Base RGB (avant foncé/clair).
+     * Les variantes maj/min sont dérivées.
+     */
+    private static Integer baseRGB(char codeUpper) {
+
+        return switch (codeUpper) {
+
+            // primaires
+            case 'R' -> 0xFF0000; // Rouge
+            case 'Y' -> 0xFFFF00; // Jaune
+            case 'B' -> 0x0000FF; // Bleu
+            case 'G' -> 0x00FF00; // Vert
+            case 'C' -> 0x00FFFF; // Cyan
+            case 'W' -> 0xFFFFFF; // Blanc
+            case 'N' -> 0x000000; // Noir
+
+            // secondaires / spé
+            case 'P' -> 0x8000FF; // Violet
+            case 'O' -> 0xFF8000; // Orange
+            case 'M' -> 0x8B4513; // Marron
+            case 'U' -> 0xFF66CC; // Rose
+            case 'I' -> 0x800020; // Bordeaux
+            case 'A' -> 0x808080; // Gris
+            case 'D' -> 0xFFD700; // Doré
+            case 'T' -> 0xFF00FF; // Magenta
+
+            // couleurs définies par toi
+            case 'S' -> 0xFFFF99; // Jaune désert
+            case 'K' -> 0x808000; // Kaki
+            case 'H' -> 0xCC99FF; // Purpur (majuscule)
+            case 'E' -> 0xFFCC99; // Beige
+            case 'Q' -> 0x99CC00; // Vert plaine
+
+            default -> null;
+        };
+    }
+
+    private static int darken(int rgb, float factor) {
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+
+        r = clamp(Math.round(r * factor));
+        g = clamp(Math.round(g * factor));
+        b = clamp(Math.round(b * factor));
+
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static int lighten(int rgb, float mixWhite) {
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+
+        r = clamp(Math.round(r * (1f - mixWhite) + 255f * mixWhite));
+        g = clamp(Math.round(g * (1f - mixWhite) + 255f * mixWhite));
+        b = clamp(Math.round(b * (1f - mixWhite) + 255f * mixWhite));
+
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static int clamp(int v) {
+        return Math.max(0, Math.min(255, v));
+    }
+}
+
+

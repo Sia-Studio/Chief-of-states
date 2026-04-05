@@ -1,0 +1,16 @@
+{
+  "id" : "state_537",
+  "owner" : "HAE",
+  "type" : "land",
+  "cantons" : [ 617 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "HAE" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

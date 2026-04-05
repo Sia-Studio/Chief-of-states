@@ -1,0 +1,108 @@
+gui "decisions_list" {
+
+  blocks_input = true
+  movable = true
+
+  ghost "layout_root" {
+    x = 520
+    y = 120
+    width  = 0.58
+    height = 0.78
+    drag_handle = true
+  }
+
+  picture "background" {
+    source = "textures/gui/background.png"
+    x = 520
+    y = 120
+    width  = 0.58
+    height = 0.78
+  }
+
+  text "title" {
+    value = "@selected_category"
+    x = 560
+    y = 150
+    size = 24
+  }
+
+  button "back.to.categories" {
+    x = 520
+    y = 140
+    width = 40
+    height = 40
+    background = "textures/gui/button_back.png"
+    action = "back.to.categories"
+  }
+
+  button "close.decisions_list" {
+    x = 1180
+    y = 140
+    width = 48
+    height = 48
+    background = "textures/gui/close_button.png"
+    action = "close.decisions_list"
+  }
+
+  list "decisions_list" {
+
+    x = 560
+    y = 200
+    width  = 660
+    height = 460
+
+    slot_height = 120
+    slot_spacing_y = 12
+    maxslot = 10
+
+    count = "@decisions_list.count"
+
+    # ===== TEMPLATE SLOT (enfants ajoutés à la template) =====
+    block {
+
+      # ✅ zone hover LARGE (non-interactive) : tooltip facile
+      ghost "hover_zone" {
+        x = 0
+        y = 0
+        width = 660
+        height = 120
+        tooltip = "@decisions_list.@i.tooltip"
+      }
+
+      picture "decision_bg" {
+        source = "textures/gui/decision_slot.png"
+        x = 0
+        y = 0
+        width = 660
+        height = 120
+        tooltip = "@decisions_list.@i.tooltip"
+      }
+
+      text "decision_name" {
+        value = "@decisions_list.@i.name"
+        x = 100
+        y = 22
+        size = 20
+      }
+
+      text "decision_cost" {
+        value = "@decisions_list.@i.cost"
+        x = 100
+        y = 54
+        size = 16
+      }
+
+      button "decisions.take.@i" {
+        text = "Prendre la décision"
+        x = 360
+        y = 30
+        width  = 280
+        height = 60
+        background = "textures/gui/button_confirm.png"
+        action = "decisions.take.@i"
+        enabledBinding = "@decisions_list.@i.enabled"
+        tooltip = "@decisions_list.@i.tooltip"
+      }
+    }
+  }
+}

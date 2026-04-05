@@ -1,0 +1,14 @@
+{
+  "id" : "HOT",
+  "hexa" : "#82940A",
+  "capital" : 709,
+  "ruling_party" : "HOT_party_of_the_national_supremacy",
+  "characters" : [ "HOT_Oktom_Basharin" ],
+  "politics" : {
+    "parties_popularities" : {
+      "HOT_party_of_the_national_supremacy" : 10
+    },
+    "legal_parties" : [ "HOT_party_of_the_national_supremacy" ],
+    "illegal_parties" : [ ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "slot": "party_plurality",
+  "default": "parties_multi",
+  "laws": [
+    {
+      "id": "parties_one",
+      "icon": "textures/laws/parties/one_party.png",
+      "cost": 150,
+      "effect": { "set_party_plurality": "one_party" },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "parties_two",
+      "icon": "textures/laws/parties/two_party.png",
+      "cost": 100,
+      "effect": { "set_party_plurality": "two_party" },
+      "modifier": {},
+      "conditions": {}
+    },
+	{
+      "id": "parties_three",
+      "icon": "textures/laws/parties/two_party.png",
+      "cost": 100,
+      "effect": { "set_party_plurality": "two_party" },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "parties_multi",
+      "icon": "textures/laws/parties/multi_party.png",
+      "cost": 100,
+      "effect": { "set_party_plurality": "multi_party" },
+      "modifier": {},
+      "conditions": {}
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id" : "state_1379",
+  "owner" : "NOB",
+  "type" : "land",
+  "cantons" : [ 1541, 1484 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "NOB" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

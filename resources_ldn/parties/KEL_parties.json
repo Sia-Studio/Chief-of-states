@@ -1,0 +1,12 @@
+{
+  "parties": [
+	{
+      "id": "KEL_popular_party",
+      "color": "#314D97",
+      "icon": "textures/gui/parties/party_green.png",
+      
+	  "ideology": "Monarchism",
+      "position": 50
+    }
+  ]
+}

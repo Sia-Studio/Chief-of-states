@@ -1,0 +1,6 @@
+Orphan cantons
+Total existing: 2602
+Total assigned: 2602
+Total orphans : 0
+
+No orphan canton found.

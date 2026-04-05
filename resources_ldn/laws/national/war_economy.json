@@ -1,0 +1,10 @@
+[
+  {
+    "id": "war_economy",
+    "icon": "textures/laws/national/war_economy.png",
+    "modifiers": [
+      { "key": "INDUSTRY_OUTPUT", "value": 0.15, "days": 0 },
+      { "key": "MONEY_INCOME", "value": -0.05, "days": 0 }
+    ]
+  }
+]

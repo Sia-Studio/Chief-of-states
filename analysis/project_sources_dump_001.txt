@@ -1,0 +1,4829 @@
+=================================================
+FILE : fr\example\army\ArmyPathfinder.java
+=================================================
+
+package fr.example.army;
+
+import fr.example.army.map.ArmyCanton;
+import fr.example.army.map.ArmyCantonProvider;
+
+import java.util.*;
+
+public class ArmyPathfinder {
+
+    public static List<Integer> findPath(
+            int start,
+            int goal,
+            String owner,
+            ArmyCantonProvider provider
+    ) {
+        Queue<Integer> open = new ArrayDeque<>();
+        Map<Integer, Integer> cameFrom = new HashMap<>();
+
+        open.add(start);
+        cameFrom.put(start, null);
+
+        while (!open.isEmpty()) {
+            int current = open.poll();
+
+            if (current == goal) break;
+
+            ArmyCanton canton = provider.get(current);
+            if (canton == null) continue;
+
+            for (int n : canton.getNeighbors()) {
+                ArmyCanton neighbor = provider.get(n);
+                if (neighbor == null) continue;
+
+                // ❌ NEUTRAL interdit
+                if ("NEUTRAL".equals(neighbor.getOwner())) continue;
+
+                if (!cameFrom.containsKey(n)) {
+                    open.add(n);
+                    cameFrom.put(n, current);
+                }
+            }
+        }
+
+        if (!cameFrom.containsKey(goal)) return null;
+
+        List<Integer> path = new ArrayList<>();
+        Integer step = goal;
+        while (step != null) {
+            path.add(step);
+            step = cameFrom.get(step);
+        }
+
+        Collections.reverse(path);
+        return path;
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\ArmyService.java
+=================================================
+
+package fr.example.army;
+
+import fr.example.army.map.ArmyCantonProvider;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Système Armée (World system).
+ */
+public class ArmyService {
+
+    private final ArmyCantonProvider cantonProvider;
+    private final List<Division> divisions = new ArrayList<>();
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    public ArmyService(ArmyCantonProvider cantonProvider) {
+        this.cantonProvider = cantonProvider;
+    }
+
+    // =================================================
+    // LOAD
+    // =================================================
+
+    public void load() {
+
+        ClassLoader cl = ArmyService.class.getClassLoader();
+
+        // 1️⃣ Tentative modding futur : index
+        InputStream index =
+                cl.getResourceAsStream("divisions/_index.txt");
+
+        if (index != null) {
+            loadFromIndex(index, cl);
+            return;
+        }
+
+        // 2️⃣ Fallback actuel : JSON unique
+        InputStream single =
+                cl.getResourceAsStream("divisions/WAN_divisions.json");
+
+        if (single == null) {
+            throw new RuntimeException(
+                    "Aucune définition de divisions trouvée "
+                            + "(ni divisions/_index.txt, ni divisions/WAN_divisions.json)"
+            );
+        }
+
+        loadFromSingleJson(single);
+    }
+
+    // =================================================
+    // LOADERS
+    // =================================================
+
+    private void loadFromIndex(InputStream index, ClassLoader cl) {
+        try (var reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(index))) {
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+
+                InputStream in =
+                        cl.getResourceAsStream("divisions/" + line);
+
+                if (in == null) {
+                    throw new RuntimeException(
+                            "Division introuvable : divisions/" + line
+                    );
+                }
+
+                loadFromSingleJson(in);
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void loadFromSingleJson(InputStream in) {
+        try {
+            Map<?, ?> root = MAPPER.readValue(in, Map.class);
+            List<?> list = (List<?>) root.get("divisions");
+
+            for (Object o : list) {
+                Division d = MAPPER.convertValue(o, Division.class);
+                divisions.add(d);
+            }
+
+            System.out.println(
+                    "[ARMY] Loaded " + divisions.size() + " divisions"
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Erreur chargement divisions", e
+            );
+        }
+    }
+
+    // =================================================
+    // UPDATE (WORLD TICK)
+    // =================================================
+
+    public void update() {
+        for (Division d : divisions) {
+            d.updateMovement();
+        }
+    }
+
+    // =================================================
+    // ACCESS
+    // =================================================
+
+    public List<Division> getDivisions() {
+        return divisions;
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\Brigade.java
+=================================================
+
+package fr.example.army;
+
+/**
+ * Une brigade est l’unité de base composant une division.
+ */
+public class Brigade {
+
+    private BrigadeType type;
+    private int strength; // 0–100
+
+    // Requis pour Jackson
+    public Brigade() {
+    }
+
+    public Brigade(BrigadeType type, int strength) {
+        this.type = type;
+        this.strength = clamp(strength, 0, 100);
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+
+    public BrigadeType getType() {
+        return type;
+    }
+
+    public int getStrength() {
+        return strength;
+    }
+
+    // =========================
+    // SETTERS
+    // =========================
+
+    public void setType(BrigadeType type) {
+        this.type = type;
+    }
+
+    public void setStrength(int strength) {
+        this.strength = clamp(strength, 0, 100);
+    }
+
+    // =========================
+    // COMBAT
+    // =========================
+
+    /**
+     * Puissance de combat brute de la brigade.
+     * (HOI4-like, simple mais extensible)
+     */
+    public int getCombatPower() {
+
+        int basePower = switch (type) {
+
+            case INFANTRY -> 10;
+            case MOTORIZED_INFANTRY -> 14;
+            case CAVALRY -> 12;
+
+            case ARTILLERY -> 22;
+
+            case TANK -> 35;
+
+            case HELICOPTER -> 40;
+        };
+
+        // La force agit comme un multiplicateur
+        return Math.round(basePower * (strength / 100f));
+    }
+
+    // =========================
+    // UTILS
+    // =========================
+
+    private int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    @Override
+    public String toString() {
+        return "Brigade{" +
+                "type=" + type +
+                ", strength=" + strength +
+                '}';
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\BrigadeType.java
+=================================================
+
+package fr.example.army;
+
+public enum BrigadeType {
+    INFANTRY,
+    ARTILLERY,
+    TANK,
+    HELICOPTER,
+    CAVALRY,
+    MOTORIZED_INFANTRY
+}
+
+
+=================================================
+FILE : fr\example\army\Division.java
+=================================================
+
+package fr.example.army;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Division militaire (HOI4-style).
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Division {
+
+    // === JSON ===
+    private String id;
+    private String name;
+    private String owner;
+    private int currentCanton;
+    private List<Brigade> brigades = new ArrayList<>();
+
+    // === Runtime ===
+    private List<Integer> currentPath;
+    private int pathIndex;
+    private boolean moving;
+    private boolean selected;
+
+    private float organization = 100f;
+    private float strength = 100f;
+
+    // Requis par Jackson
+    public Division() {}
+
+    // Debug / tests
+    public Division(String id, String name, String owner, int canton) {
+        this.id = id;
+        this.name = name;
+        this.owner = owner;
+        this.currentCanton = canton;
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public int getCurrentCanton() {
+        return currentCanton;
+    }
+
+    public List<Brigade> getBrigades() {
+        return brigades;
+    }
+
+    public List<Integer> getCurrentPath() {
+        return currentPath;
+    }
+
+    public boolean isSelected() {
+        return selected;
+    }
+
+    public float getOrganization() {
+        return organization;
+    }
+
+    public float getStrength() {
+        return strength;
+    }
+
+    // =========================
+    // UI / STATE
+    // =========================
+
+    public void setSelected(boolean selected) {
+        this.selected = selected;
+    }
+
+    public void setOrganization(float organization) {
+        this.organization = clamp(organization, 0f, 100f);
+    }
+
+    public void setStrength(float strength) {
+        this.strength = clamp(strength, 0f, 100f);
+    }
+
+    // =========================
+    // MOVEMENT
+    // =========================
+
+    public void setCurrentPath(List<Integer> path) {
+        if (path == null || path.isEmpty()) {
+            clearPath();
+            return;
+        }
+        this.currentPath = path;
+        this.pathIndex = 0;
+        this.moving = true;
+    }
+
+    public void updateMovement() {
+        if (!moving || currentPath == null) return;
+
+        if (pathIndex >= currentPath.size()) {
+            clearPath();
+            return;
+        }
+
+        currentCanton = currentPath.get(pathIndex++);
+        if (pathIndex >= currentPath.size()) {
+            clearPath();
+        }
+    }
+
+    public void clearPath() {
+        currentPath = null;
+        pathIndex = 0;
+        moving = false;
+    }
+
+    // =========================
+    // COMBAT
+    // =========================
+
+    public int getCombatPower() {
+        int power = 0;
+        for (Brigade b : brigades) {
+            power += b.getCombatPower();
+        }
+        power *= (strength / 100f);
+        power *= (organization / 100f);
+        return Math.round(power);
+    }
+
+    // =========================
+    // UTILS
+    // =========================
+
+    private float clamp(float v, float min, float max) {
+        return Math.max(min, Math.min(max, v));
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\input\ArmyInputController.java
+=================================================
+
+package fr.example.army.input;
+
+import fr.example.army.Division;
+import fr.example.army.ui.ArmyUIController;
+
+import java.util.List;
+
+public class ArmyInputController {
+
+    private final List<Division> divisions;
+
+    public ArmyInputController(List<Division> divisions) {
+        this.divisions = divisions;
+    }
+
+    /**
+     * Appelé depuis MapPanel lors d’un clic gauche
+     */
+    public void onCantonClicked(int cantonId) {
+
+        for (Division d : divisions) {
+            if (d.getCurrentCanton() == cantonId) {
+
+                ArmyUIController.selectDivision(d);
+                System.out.println(
+                        "[ARMY] Selected division: " + d.getId()
+                );
+                return;
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\io\DivisionsWrapper.java
+=================================================
+
+package fr.example.army.io;
+
+import fr.example.army.Division;
+import java.util.List;
+
+public class DivisionsWrapper {
+    public List<Division> divisions;
+}
+
+
+=================================================
+FILE : fr\example\army\map\ArmyCanton.java
+=================================================
+
+package fr.example.army.map;
+
+import java.util.HashSet;
+import java.util.Set;
+
+public class ArmyCanton {
+
+    private final int id;
+    private String owner;
+    private final Set<Integer> neighbors = new HashSet<>();
+
+    public ArmyCanton(int id) {
+        this.id = id;
+        this.owner = "NEUTRAL";
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public void setOwner(String owner) {
+        this.owner = owner;
+    }
+
+    public Set<Integer> getNeighbors() {
+        return neighbors;
+    }
+
+    public void addNeighbor(int neighborId) {
+        if (neighborId != id) {
+            neighbors.add(neighborId);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\map\ArmyCantonGraphBuilder.java
+=================================================
+
+package fr.example.army.map;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ArmyCantonGraphBuilder {
+
+    public static Map<Integer, ArmyCanton> build(
+            BufferedImage image,
+            Map<Integer, Integer> rgbToCantonId
+    ) {
+        Map<Integer, ArmyCanton> cantons = new HashMap<>();
+
+        int w = image.getWidth();
+        int h = image.getHeight();
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+
+                int rgb = image.getRGB(x, y) & 0xFFFFFF;
+                Integer id = rgbToCantonId.get(rgb);
+                if (id == null) continue;
+
+                cantons.putIfAbsent(id, new ArmyCanton(id));
+
+                // droite & bas suffisent
+                checkNeighbor(image, x, y, x + 1, y, rgb, id, rgbToCantonId, cantons);
+                checkNeighbor(image, x, y, x, y + 1, rgb, id, rgbToCantonId, cantons);
+            }
+        }
+        return cantons;
+    }
+
+    private static void checkNeighbor(
+            BufferedImage image,
+            int x1, int y1,
+            int x2, int y2,
+            int rgb,
+            int id,
+            Map<Integer, Integer> rgbToCantonId,
+            Map<Integer, ArmyCanton> cantons
+    ) {
+        if (x2 >= image.getWidth() || y2 >= image.getHeight()) return;
+
+        int rgb2 = image.getRGB(x2, y2) & 0xFFFFFF;
+        if (rgb == rgb2) return;
+
+        Integer id2 = rgbToCantonId.get(rgb2);
+        if (id2 == null) return;
+
+        cantons.putIfAbsent(id2, new ArmyCanton(id2));
+
+        cantons.get(id).addNeighbor(id2);
+        cantons.get(id2).addNeighbor(id);
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\map\ArmyCantonProvider.java
+=================================================
+
+package fr.example.army.map;
+
+import java.util.Map;
+
+public class ArmyCantonProvider {
+
+    private final Map<Integer, ArmyCanton> cantons;
+
+    public ArmyCantonProvider(Map<Integer, ArmyCanton> cantons) {
+        this.cantons = cantons;
+    }
+
+    public ArmyCanton get(int id) {
+        return cantons.get(id);
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\ui\ArmyUIController.java
+=================================================
+
+package fr.example.army.ui;
+
+import fr.example.gui.GuiContext;
+
+public final class ArmyUIController {
+
+    private static ArmyWindow window;
+
+    private ArmyUIController() {}
+
+    public static void init(ArmyWindow armyWindow) {
+        window = armyWindow;
+    }
+
+    public static void update() {
+
+        if (window == null) return;
+
+        // Bouton topbar
+        if ("true".equals(GuiContext.get("open_army"))) {
+            GuiContext.set("open_army", "false");
+            window.toggle();
+        }
+
+        // Onglets (hotkeys UI)
+        if ("true".equals(GuiContext.get("army_tab_overview"))) {
+            GuiContext.set("army_tab_overview", "false");
+            window.setTab(ArmyWindow.Tab.OVERVIEW);
+        }
+
+        if ("true".equals(GuiContext.get("army_tab_divisions"))) {
+            GuiContext.set("army_tab_divisions", "false");
+            window.setTab(ArmyWindow.Tab.DIVISIONS);
+        }
+
+        if ("true".equals(GuiContext.get("army_tab_stats"))) {
+            GuiContext.set("army_tab_stats", "false");
+            window.setTab(ArmyWindow.Tab.STATS);
+        }
+    }
+
+    public static void render() {
+        if (window != null) {
+            window.render();
+        }
+    }
+
+    public static void selectDivision(
+            fr.example.army.Division division
+    ) {
+        if (window != null) {
+            window.setSelectedDivision(division);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\ui\ArmyWindow.java
+=================================================
+
+package fr.example.army.ui;
+
+import fr.example.army.Brigade;
+import fr.example.army.Division;
+import fr.example.ui.TextRenderer;
+
+import java.util.List;
+
+public class ArmyWindow {
+
+    public enum Tab {
+        OVERVIEW,
+        DIVISIONS,
+        STATS
+    }
+
+    private boolean visible = false;
+    private Tab activeTab = Tab.OVERVIEW;
+
+    private final List<Division> divisions;
+    private Division selectedDivision;
+
+    // ✅ CONSTRUCTEUR CORRIGÉ
+    public ArmyWindow(List<Division> divisions) {
+        this.divisions = divisions;
+    }
+
+    // =========================
+    // VISIBILITY
+    // =========================
+
+    public void toggle() {
+        visible = !visible;
+    }
+
+    public void show() {
+        visible = true;
+    }
+
+    public void hide() {
+        visible = false;
+    }
+
+    public boolean isVisible() {
+        return visible;
+    }
+
+    // =========================
+    // TABS
+    // =========================
+
+    public void setTab(Tab tab) {
+        if (tab != null) {
+            activeTab = tab;
+        }
+    }
+
+    public void setSelectedDivision(Division division) {
+        this.selectedDivision = division;
+    }
+
+    // =========================
+    // RENDER
+    // =========================
+
+    public void render() {
+
+        if (!visible) return;
+
+        float x = 50f;
+        float y = 620f;
+
+        // Titre
+        TextRenderer.drawText("ARMY", x, y);
+        y -= 25;
+
+        // Onglets
+        TextRenderer.drawText(
+                "[1] Overview  [2] Divisions  [3] Stats",
+                x,
+                y
+        );
+        y -= 30;
+
+        switch (activeTab) {
+            case OVERVIEW -> renderOverview(x, y);
+            case DIVISIONS -> renderDivisions(x, y);
+            case STATS -> renderStats(x, y);
+        }
+    }
+
+    private void renderOverview(float x, float y) {
+
+        TextRenderer.drawText(
+                "Total divisions: " + divisions.size(),
+                x,
+                y
+        );
+    }
+
+    private void renderDivisions(float x, float y) {
+
+        for (Division d : divisions) {
+
+            boolean selected = d == selectedDivision;
+
+            TextRenderer.drawText(
+                    (selected ? "> " : "  ")
+                            + d.getId()
+                            + " (Canton "
+                            + d.getCurrentCanton()
+                            + ")",
+                    x,
+                    y
+            );
+
+            y -= 18;
+        }
+    }
+
+    private void renderStats(float x, float y) {
+
+        if (selectedDivision == null) {
+            TextRenderer.drawText(
+                    "No division selected",
+                    x,
+                    y
+            );
+            return;
+        }
+
+        TextRenderer.drawText(
+                "Division: " + selectedDivision.getId(),
+                x,
+                y
+        );
+        y -= 20;
+
+        for (Brigade b : selectedDivision.getBrigades()) {
+
+            TextRenderer.drawText(
+                    "- "
+                            + b.getType()
+                            + " : "
+                            + b.getStrength()
+                            + " (CP "
+                            + b.getCombatPower()
+                            + ")",
+                    x,
+                    y
+            );
+            y -= 16;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\ui\DivisionMapRenderer.java
+=================================================
+
+package fr.example.army.ui;
+
+import fr.example.army.Division;
+import fr.example.ui.TextRenderer;
+
+import java.util.List;
+import java.util.Map;
+
+public class DivisionMapRenderer {
+
+    private final List<Division> divisions;
+    private final Map<Integer, float[]> cantonCenters;
+
+    public DivisionMapRenderer(
+            List<Division> divisions,
+            Map<Integer, float[]> cantonCenters
+    ) {
+        this.divisions = divisions;
+        this.cantonCenters = cantonCenters;
+    }
+
+    public void render() {
+
+        if (divisions == null || cantonCenters == null) return;
+
+        for (Division d : divisions) {
+
+            float[] pos = cantonCenters.get(d.getCurrentCanton());
+            if (pos == null) continue;
+
+            float x = pos[0];
+            float y = pos[1];
+
+            // DEBUG / MVP
+            TextRenderer.drawText("DIV", x - 10, y - 10);
+            TextRenderer.drawText(d.getId(), x - 10, y + 5);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\ui\DivisionPathRenderer.java
+=================================================
+
+package fr.example.army.ui;
+
+import fr.example.army.Division;
+import org.lwjgl.opengl.GL11;
+
+import java.util.List;
+import java.util.Map;
+
+public class DivisionPathRenderer {
+
+    private final List<Division> divisions;
+    private final Map<Integer, float[]> cantonCenters;
+
+    public DivisionPathRenderer(
+            List<Division> divisions,
+            Map<Integer, float[]> cantonCenters
+    ) {
+        this.divisions = divisions;
+        this.cantonCenters = cantonCenters;
+    }
+
+    public void render() {
+
+        if (divisions == null || cantonCenters == null) return;
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glColor3f(1f, 1f, 0f);
+
+        for (Division d : divisions) {
+
+            List<Integer> path = d.getCurrentPath();
+            if (path == null || path.size() < 2) continue;
+
+            GL11.glBegin(GL11.GL_LINE_STRIP);
+
+            for (int cantonId : path) {
+                float[] pos = cantonCenters.get(cantonId);
+                if (pos != null) {
+                    GL11.glVertex2f(pos[0], pos[1]);
+                }
+            }
+
+            GL11.glEnd();
+        }
+
+        GL11.glColor3f(1f, 1f, 1f);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+    }
+}
+
+
+=================================================
+FILE : fr\example\army\ui\DivisionStackMapRenderer.java
+=================================================
+
+package fr.example.army.ui;
+
+import fr.example.army.Division;
+import fr.example.ui.TextRenderer;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class DivisionStackMapRenderer {
+
+    private final List<Division> divisions;
+    private final Map<Integer, float[]> cantonCenters;
+
+    public DivisionStackMapRenderer(
+            List<Division> divisions,
+            Map<Integer, float[]> cantonCenters
+    ) {
+        this.divisions = divisions;
+        this.cantonCenters = cantonCenters;
+    }
+
+    public void render() {
+
+        if (divisions == null || cantonCenters == null) return;
+
+        Map<Integer, Integer> stackCount = new HashMap<>();
+
+        for (Division d : divisions) {
+            stackCount.merge(
+                    d.getCurrentCanton(),
+                    1,
+                    Integer::sum
+            );
+        }
+
+        for (Map.Entry<Integer, Integer> entry : stackCount.entrySet()) {
+
+            int count = entry.getValue();
+            if (count <= 1) continue;
+
+            float[] pos = cantonCenters.get(entry.getKey());
+            if (pos == null) continue;
+
+            TextRenderer.drawText(
+                    "DIV x" + count,
+                    pos[0] - 18,
+                    pos[1] - 8
+            );
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\buildings\BuildingDef.java
+=================================================
+
+// file: src/main/java/fr/example/buildings/BuildingDef.java
+package fr.example.buildings;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * BuildingDef — COS WM
+ *
+ * + time_to_build (jours) : demandé
+ * + jobs : jobId -> count (par niveau)
+ *
+ * Rétro-compat:
+ * - time_cost reste accepté
+ * - setters snake_case pour Jackson + setters camelCase pour le code Java
+ */
+public final class BuildingDef {
+
+    private String id;
+    private String name;
+    private String category;
+    private String icon;
+
+    // existants
+    private int time_cost;
+    private Map<String, Integer> resource_input;
+    private Map<String, Integer> resource_output;
+    private int pollution;
+    private int radius;
+
+    // ✅ nouveau demandé
+    private int time_to_build;
+
+    // ✅ nouveau: besoins en jobs (par niveau)
+    private Map<String, Integer> jobs = new HashMap<>();
+
+    public BuildingDef() {}
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public String getCategory() { return category; }
+    public String getIcon() { return icon; }
+
+    public int getTimeCost() { return time_cost; }
+
+    public Map<String, Integer> getResourceInput() { return resource_input; }
+    public Map<String, Integer> getResourceOutput() { return resource_output; }
+
+    public int getPollution() { return pollution; }
+    public int getRadius() { return radius; }
+
+    public int getTimeToBuildDays() {
+        // priorité à time_to_build si défini, sinon fallback time_cost, sinon 7
+        if (time_to_build > 0) return time_to_build;
+        if (time_cost > 0) return time_cost;
+        return 7;
+    }
+
+    public Map<String, Integer> getJobs() {
+        if (jobs == null || jobs.isEmpty()) return Collections.emptyMap();
+        return jobs;
+    }
+
+    // =================================================
+    // SETTERS "CODE" (camelCase) ✅ utilisés par BuildingService
+    // =================================================
+    public void setId(String id) { this.id = id; }
+    public void setName(String name) { this.name = name; }
+    public void setCategory(String category) { this.category = category; }
+    public void setIcon(String icon) { this.icon = icon; }
+
+    public void setTimeCost(int v) { this.time_cost = Math.max(0, v); }
+
+    public void setResourceInput(Map<String, Integer> m) { this.resource_input = m; }
+    public void setResourceOutput(Map<String, Integer> m) { this.resource_output = m; }
+
+    public void setPollution(int pollution) { this.pollution = pollution; }
+    public void setRadius(int radius) { this.radius = radius; }
+
+    public void setTimeToBuild(int v) { this.time_to_build = Math.max(0, v); }
+
+    public void setJobs(Map<String, Integer> jobs) {
+        this.jobs = (jobs == null) ? new HashMap<>() : new HashMap<>(jobs);
+    }
+
+    // =================================================
+    // SETTERS Jackson (snake_case) ✅ rétro-compat JSON
+    // =================================================
+    public void setTime_cost(int v) { this.time_cost = Math.max(0, v); }
+    public void setResource_input(Map<String, Integer> m) { this.resource_input = m; }
+    public void setResource_output(Map<String, Integer> m) { this.resource_output = m; }
+    public void setTime_to_build(int v) { this.time_to_build = Math.max(0, v); }
+}
+
+
+=================================================
+FILE : fr\example\buildings\BuildingService.java
+=================================================
+
+// file: src/main/java/fr/example/buildings/BuildingService.java
+package fr.example.buildings;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+
+/**
+ * BuildingService — COS WM
+ *
+ * Charge les defs depuis resources_ldn/buildings/*.json
+ * Format attendu:
+ * { "buildings": [ { ...BuildingDef... }, ... ] }
+ *
+ * ✅ Cache:
+ * - loadAll() idempotent
+ * - get/getAll ne reload pas en boucle
+ */
+public final class BuildingService {
+
+    private static final Path ROOT = Paths.get("resources_ldn", "buildings");
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    private static final Map<String, BuildingDef> BY_ID = new LinkedHashMap<>();
+    private static volatile boolean loaded = false;
+    private static volatile int loadedFiles = 0;
+
+    private BuildingService() {}
+
+    // =================================================
+    // API CORE
+    // =================================================
+    public static boolean isLoaded() { return loaded; }
+
+    public static void loadAll() {
+        if (loaded) return;
+
+        BY_ID.clear();
+        loadedFiles = 0;
+
+        if (!Files.exists(ROOT) || !Files.isDirectory(ROOT)) {
+            System.err.println("[BUILDINGS] Missing folder: " + ROOT.toAbsolutePath());
+            loaded = true;
+            return;
+        }
+
+        try {
+            Files.list(ROOT)
+                    .filter(p -> p != null && p.toString().toLowerCase(Locale.ROOT).endsWith(".json"))
+                    .sorted()
+                    .forEach(BuildingService::loadOneFileSafe);
+
+            loaded = true;
+            System.out.println("[BUILDINGS] Loaded defs=" + BY_ID.size() + " from files=" + loadedFiles);
+
+        } catch (Exception e) {
+            System.err.println("[BUILDINGS] Failed list folder: " + e.getMessage());
+            e.printStackTrace();
+            loaded = true;
+        }
+    }
+
+    private static void loadOneFileSafe(Path p) {
+        if (p == null) return;
+
+        try {
+            File f = p.toFile();
+            if (!f.exists()) return;
+
+            BuildingFile wrapper = MAPPER.readValue(f, BuildingFile.class);
+            loadedFiles++;
+
+            if (wrapper == null || wrapper.buildings == null || wrapper.buildings.isEmpty()) return;
+
+            for (BuildingDef def : wrapper.buildings) {
+                if (def == null) continue;
+                String id = safe(def.getId());
+                if (id.isBlank()) continue;
+
+                // normalisation min
+                def.setId(id);
+                if (safe(def.getName()).isBlank()) def.setName(id);
+
+                // 🔒 maps safe (évite NPE GUI/production)
+                if (def.getResourceInput() == null) def.setResourceInput(Collections.emptyMap());
+                if (def.getResourceOutput() == null) def.setResourceOutput(Collections.emptyMap());
+                if (def.getJobs() == null) def.setJobs(Collections.emptyMap());
+
+                BY_ID.put(id.toLowerCase(Locale.ROOT), def);
+            }
+
+        } catch (Exception e) {
+            System.err.println("[BUILDINGS] Failed load file: " + p + " err=" + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /** Alias utilisé partout. */
+    public static BuildingDef get(String id) {
+        ensureLoaded();
+        String k = safe(id).toLowerCase(Locale.ROOT);
+        if (k.isBlank()) return null;
+        return BY_ID.get(k);
+    }
+
+    /** Compat (souvent utilisé dans GUI). */
+    public static BuildingDef getDef(String id) { return get(id); }
+
+    public static Collection<BuildingDef> getAll() {
+        ensureLoaded();
+        return Collections.unmodifiableCollection(BY_ID.values());
+    }
+
+    public static int count() {
+        ensureLoaded();
+        return BY_ID.size();
+    }
+
+    /** Debug/dev: force reload. */
+    public static void reloadAll() {
+        loaded = false;
+        loadAll();
+    }
+
+    // =================================================
+    // ✅ COMPAT: méthodes anciennes attendues
+    // =================================================
+
+    /**
+     * ✅ IMPORTANT: certains appels attendent une List (pas une Collection).
+     * => getAllDefs() renvoie une LIST (compat legacy).
+     */
+    public static List<BuildingDef> getAllDefs() {
+        ensureLoaded();
+        return new ArrayList<>(BY_ID.values());
+    }
+
+    /** Alias compat (si du code appelait explicitement "...List"). */
+    public static List<BuildingDef> getAllDefsList() {
+        return getAllDefs();
+    }
+
+    /** Si tu veux une vue non-modifiable en Collection (optionnel). */
+    public static Collection<BuildingDef> getAllDefsView() {
+        return getAll();
+    }
+
+    /** Compat UI : retourne le nom affiché d'un building, fallback = id. */
+    public static String getDisplayName(String id) {
+        BuildingDef def = get(id);
+        if (def == null) return safe(id);
+        String n = safe(def.getName());
+        return n.isBlank() ? safe(def.getId()) : n;
+    }
+
+    /** Compat UI : retourne l'icone d'un building (texture path), ou null. */
+    public static String getIcon(String id) {
+        BuildingDef def = get(id);
+        if (def == null) return null;
+        String ico = safe(def.getIcon());
+        return ico.isBlank() ? null : ico;
+    }
+
+    /**
+     * Compat UI : formate une map buildingId -> count en texte lisible.
+     * Exemple: "Farms x2, Factory x1"
+     */
+    public static String getBuildingsAsText(Map<String, ? extends Number> buildings) {
+        if (buildings == null || buildings.isEmpty()) return "";
+
+        List<Map.Entry<String, ? extends Number>> entries = new ArrayList<>(buildings.entrySet());
+        entries.removeIf(e -> e == null || e.getKey() == null || e.getKey().isBlank());
+
+        entries.sort((a, b) -> {
+            String da = getDisplayName(a.getKey());
+            String db = getDisplayName(b.getKey());
+            return da.compareToIgnoreCase(db);
+        });
+
+        List<String> parts = new ArrayList<>();
+        for (var e : entries) {
+            String id = safe(e.getKey());
+            long v = (e.getValue() == null) ? 0L : e.getValue().longValue();
+            if (v <= 0) continue;
+            parts.add(getDisplayName(id) + " x" + v);
+        }
+
+        return String.join(", ", parts);
+    }
+
+    /** Variante pratique multi-lignes (tooltips/overlays). */
+    public static String getBuildingsAsMultilineText(Map<String, ? extends Number> buildings) {
+        String s = getBuildingsAsText(buildings);
+        return s.isBlank() ? "" : s.replace(", ", "\n");
+    }
+
+    /**
+     * Compat UI : formate une map "manquants" (buildingId -> missingCount) en texte.
+     * Exemple: "Farms x1, Factory x3"
+     */
+    public static String getMissingAsText(Map<String, ? extends Number> missing) {
+        if (missing == null || missing.isEmpty()) return "";
+
+        List<Map.Entry<String, ? extends Number>> entries = new ArrayList<>(missing.entrySet());
+        entries.removeIf(e -> e == null || e.getKey() == null || e.getKey().isBlank());
+
+        entries.sort((a, b) -> {
+            String da = getDisplayName(a.getKey());
+            String db = getDisplayName(b.getKey());
+            return da.compareToIgnoreCase(db);
+        });
+
+        List<String> parts = new ArrayList<>();
+        for (var e : entries) {
+            String id = safe(e.getKey());
+            long v = (e.getValue() == null) ? 0L : e.getValue().longValue();
+            if (v <= 0) continue;
+            parts.add(getDisplayName(id) + " x" + v);
+        }
+
+        return String.join(", ", parts);
+    }
+
+    // =================================================
+    // INTERNAL
+    // =================================================
+    private static void ensureLoaded() {
+        if (!loaded) loadAll();
+    }
+
+    private static String safe(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    // =================================================
+    // DTO wrapper
+    // =================================================
+    private static final class BuildingFile {
+        public List<BuildingDef> buildings = new ArrayList<>();
+    }
+}
+
+
+=================================================
+FILE : fr\example\buildings\construction\ConstructionMode.java
+=================================================
+
+// file: src/main/java/fr/example/buildings/construction/ConstructionMode.java
+package fr.example.buildings.construction;
+
+import fr.example.map.MapRenderInvalidation;
+import fr.example.map.cantons.CantonDistributionService;
+import fr.example.map.cantons.CantonLinksService;
+
+import java.util.*;
+
+/**
+ * ConstructionMode — COS WM
+ *
+ * ✅ PERF:
+ * - FULL rebuild overlay uniquement via overlayDirty (enter/exit/selectBuilding/refresh)
+ * - clic +1/-1 => update partiel (MapPanel.paint + uploadRect) => NE DOIT PAS set overlayDirty
+ *
+ * ✅ Link-buildings:
+ * - clic canton A puis canton B => crée un lien persisté + invalidate links overlay
+ */
+public final class ConstructionMode {
+
+    private ConstructionMode() {}
+
+    // =================================================
+    // STATE
+    // =================================================
+    private static volatile boolean active = false;
+
+    /** Dirty flag pour FULL rebuild overlay (MapPanel). */
+    private static volatile boolean overlayDirty = true;
+
+    /** Bâtiment sélectionné */
+    private static volatile String selectedBuildingId = null;
+
+    /** cantonId -> (buildingId -> count) */
+    private static final Map<Integer, Map<String, Integer>> queue = new HashMap<>();
+
+    /** cap construction par canton */
+    private static final int MAX_BUILDINGS_PER_CANTON = 5;
+
+    // =================================================
+    // LINK MODE (A puis B)
+    // =================================================
+    private static volatile Integer pendingLinkStartCanton = null;
+
+    public static boolean isLinkSelected() {
+        return isLinkId(selectedBuildingId);
+    }
+
+    public static Integer getPendingLinkStartCanton() {
+        return pendingLinkStartCanton;
+    }
+
+    private static void resetLinkSelection() {
+        pendingLinkStartCanton = null;
+    }
+
+    public static boolean onLinkClick(int cantonId) {
+        if (!active) return false;
+        if (!isLinkSelected()) return false;
+        if (cantonId <= 0) return false;
+
+        Integer a = pendingLinkStartCanton;
+
+        if (a == null) {
+            pendingLinkStartCanton = cantonId;
+            return false;
+        }
+
+        pendingLinkStartCanton = null;
+        if (a == cantonId) return false;
+
+        boolean added;
+        String id = selectedBuildingId;
+
+        if ("highway".equalsIgnoreCase(id)) {
+            added = CantonLinksService.addHighway(a, cantonId);
+        } else if ("railway".equalsIgnoreCase(id)) {
+            added = CantonLinksService.addRailway(a, cantonId);
+        } else {
+            added = CantonLinksService.addSubway(a, cantonId);
+        }
+
+        if (!added) return false;
+
+        CantonLinksService.saveAll();
+        MapRenderInvalidation.invalidateLinks(); // ✅ rebuild links overlay (MapPanel)
+        return true;
+    }
+
+    // =================================================
+    // PREVIEW (dernier ajout/retrait)
+    // =================================================
+    private static volatile int lastCantonId = -1;
+    private static volatile String lastBuildingId = null;
+    private static volatile int lastDelta = 0;
+    private static volatile int lastTotal = 0;
+
+    public static int getLastCantonId() { return lastCantonId; }
+    public static String getLastBuildingId() { return lastBuildingId; }
+    public static int getLastDelta() { return lastDelta; }
+    public static int getLastTotal() { return lastTotal; }
+
+    private static void setPreview(int cantonId, String buildingId, int delta, int total) {
+        lastCantonId = cantonId;
+        lastBuildingId = buildingId;
+        lastDelta = delta;
+        lastTotal = total;
+    }
+
+    // =================================================
+    // MODE
+    // =================================================
+    public static boolean isActive() { return active; }
+
+    public static void setActive(boolean v) {
+        if (active != v) {
+            active = v;
+            markOverlayDirty(); // ✅ FULL rebuild uniquement enter/exit
+        }
+        if (!active) resetLinkSelection();
+    }
+
+    public static void toggle() { setActive(!active); }
+
+    public static void enter() { setActive(true); }
+    public static void exit()  { setActive(false); }
+
+    /** Force FULL rebuild overlay (enter/exit/selectBuilding/refresh). */
+    public static void markOverlayDirty() { overlayDirty = true; }
+
+    /** Alias compat. */
+    public static void markBaseDirty() { markOverlayDirty(); }
+
+    /** Consomme le dirty flag (MapPanel.render). */
+    public static boolean consumeBaseDirty() {
+        boolean d = overlayDirty;
+        overlayDirty = false;
+        return d;
+    }
+
+    // =================================================
+    // SELECTED BUILDING
+    // =================================================
+    public static void selectBuilding(String buildingId) {
+        selectedBuildingId = normalizeId(buildingId);
+        resetLinkSelection();
+        markOverlayDirty(); // ✅ sélection change => FULL rebuild OK
+    }
+
+    public static String getSelectedBuildingId() { return selectedBuildingId; }
+
+    // =================================================
+    // EXISTING BUILDINGS
+    // =================================================
+    private static int getExistingBuildingsTotal(int cantonId) {
+        if (cantonId <= 0) return 0;
+        if (!CantonDistributionService.isLoaded()) return 0;
+
+        Map<String, Long> m = CantonDistributionService.getCantonBuildings(cantonId);
+        if (m == null || m.isEmpty()) return 0;
+
+        int sum = 0;
+        for (Long v : m.values()) {
+            if (v == null) continue;
+            sum += (int) Math.max(0L, v);
+        }
+        return sum;
+    }
+
+    // =================================================
+    // QUEUE ADD/REMOVE (via selected)
+    // =================================================
+    public static void queueAdd(int cantonId, int delta) {
+        String bid = selectedBuildingId;
+        if (delta <= 0 || cantonId <= 0 || bid == null) return;
+        queueAdd(cantonId, bid, delta);
+    }
+
+    public static void queueRemove(int cantonId, int delta) {
+        String bid = selectedBuildingId;
+        if (delta <= 0 || cantonId <= 0 || bid == null) return;
+        queueRemove(cantonId, bid, delta);
+    }
+
+    // =================================================
+    // QUEUE ADD/REMOVE (explicit)
+    // =================================================
+    public static void queueAdd(int cantonId, String buildingId, int delta) {
+        if (delta <= 0 || cantonId <= 0) return;
+
+        String bid = normalizeId(buildingId);
+        if (bid == null) return;
+
+        // link-building => pas de queue
+        if (isLinkId(bid)) {
+            setPreview(cantonId, bid, 0, getExistingBuildingsTotal(cantonId) + getQueuedCount(cantonId));
+            return;
+        }
+
+        synchronized (queue) {
+            int existing = getExistingBuildingsTotal(cantonId);
+            int queuedBefore = getQueuedCountUnsafe(cantonId);
+            int totalBefore = existing + queuedBefore;
+
+            if (existing >= MAX_BUILDINGS_PER_CANTON) {
+                setPreview(cantonId, bid, 0, existing);
+                return;
+            }
+
+            int available = MAX_BUILDINGS_PER_CANTON - totalBefore;
+            if (available <= 0) {
+                setPreview(cantonId, bid, 0, totalBefore);
+                return;
+            }
+
+            int add = Math.min(delta, available);
+
+            Map<String, Integer> m = queue.computeIfAbsent(cantonId, k -> new HashMap<>());
+            int cur = Math.max(0, m.getOrDefault(bid, 0));
+            m.put(bid, cur + add);
+
+            // ✅ PERF: PAS de overlayDirty ici
+            int totalAfter = existing + getQueuedCountUnsafe(cantonId);
+            setPreview(cantonId, bid, add, totalAfter);
+        }
+    }
+
+    public static void queueRemove(int cantonId, String buildingId, int delta) {
+        if (delta <= 0 || cantonId <= 0) return;
+
+        String bid = normalizeId(buildingId);
+        if (bid == null) return;
+
+        if (isLinkId(bid)) return;
+
+        synchronized (queue) {
+            Map<String, Integer> m = queue.get(cantonId);
+            if (m == null || m.isEmpty()) return;
+
+            int cur = Math.max(0, m.getOrDefault(bid, 0));
+            if (cur <= 0) return;
+
+            int removed = Math.min(delta, cur);
+            int next = cur - removed;
+
+            if (next <= 0) m.remove(bid);
+            else m.put(bid, next);
+
+            if (m.isEmpty()) queue.remove(cantonId);
+
+            // ✅ PERF: PAS de overlayDirty ici
+            int existing = getExistingBuildingsTotal(cantonId);
+            int totalAfter = existing + getQueuedCountUnsafe(cantonId);
+            setPreview(cantonId, bid, -removed, totalAfter);
+        }
+    }
+
+    // =================================================
+    // ✅ REQUIRED BY PIPELINE
+    // Retire 1 unité d’un building dans la queue et retourne son id.
+    // ✅ FIX PERF : NE DOIT PAS déclencher FULL overlay rebuild.
+    // =================================================
+    public static String pollNextBuildingForCanton(int cantonId) {
+        if (cantonId <= 0) return null;
+
+        synchronized (queue) {
+            Map<String, Integer> per = queue.get(cantonId);
+            if (per == null || per.isEmpty()) return null;
+
+            String chosen = null;
+            for (String k : new TreeSet<>(per.keySet())) {
+                int qty = per.getOrDefault(k, 0);
+                if (qty > 0) { chosen = k; break; }
+            }
+            if (chosen == null) return null;
+
+            int cur = per.getOrDefault(chosen, 0);
+            cur--;
+            if (cur <= 0) per.remove(chosen);
+            else per.put(chosen, cur);
+
+            if (per.isEmpty()) queue.remove(cantonId);
+
+            // ✅ IMPORTANT:
+            // Ne PAS appeler markOverlayDirty() ici.
+            // Le repaint partiel est géré par MapPanel au clic (+1/-1).
+            // Le pipeline ne doit pas forcer un FULL rebuild à chaque clic.
+            return chosen;
+        }
+    }
+
+    // =================================================
+    // COMPAT
+    // =================================================
+    public static boolean queueAddIfPossible(int cantonId, int delta) {
+        if (delta <= 0 || cantonId <= 0) return false;
+
+        String bid = selectedBuildingId;
+        if (bid == null) {
+            int total = getExistingBuildingsTotal(cantonId) + getQueuedCount(cantonId);
+            setPreview(cantonId, null, 0, total);
+            return false;
+        }
+
+        if (isLinkId(bid)) {
+            int total = getExistingBuildingsTotal(cantonId) + getQueuedCount(cantonId);
+            setPreview(cantonId, bid, 0, total);
+            return false;
+        }
+
+        queueAdd(cantonId, bid, delta);
+
+        return lastCantonId == cantonId
+                && bid.equals(lastBuildingId)
+                && lastDelta > 0;
+    }
+
+    public static boolean queueAddIfPossible(int cantonId, String buildingId, int delta) {
+        if (delta <= 0 || cantonId <= 0) return false;
+
+        String bid = normalizeId(buildingId);
+        if (bid == null) return false;
+
+        if (isLinkId(bid)) return false;
+
+        queueAdd(cantonId, bid, delta);
+
+        return lastCantonId == cantonId
+                && bid.equals(lastBuildingId)
+                && lastDelta > 0;
+    }
+
+    // =================================================
+    // COUNTS
+    // =================================================
+    public static int getQueuedCount(int cantonId) {
+        if (cantonId <= 0) return 0;
+        synchronized (queue) {
+            return getQueuedCountUnsafe(cantonId);
+        }
+    }
+
+    private static int getQueuedCountUnsafe(int cantonId) {
+        Map<String, Integer> m = queue.get(cantonId);
+        if (m == null || m.isEmpty()) return 0;
+        int sum = 0;
+        for (int v : m.values()) sum += Math.max(0, v);
+        return sum;
+    }
+
+    public static int getQueuedCount(int cantonId, String buildingId) {
+        if (cantonId <= 0) return 0;
+        String bid = normalizeId(buildingId);
+        if (bid == null) return 0;
+
+        synchronized (queue) {
+            Map<String, Integer> m = queue.get(cantonId);
+            if (m == null || m.isEmpty()) return 0;
+            return Math.max(0, m.getOrDefault(bid, 0));
+        }
+    }
+
+    public static Set<Integer> getQueuedCantonsView() {
+        synchronized (queue) {
+            if (queue.isEmpty()) return Collections.emptySet();
+            return Collections.unmodifiableSet(new HashSet<>(queue.keySet()));
+        }
+    }
+
+    public static Map<Integer, Map<String, Integer>> snapshotQueue() {
+        synchronized (queue) {
+            if (queue.isEmpty()) return Collections.emptyMap();
+
+            Map<Integer, Map<String, Integer>> out = new LinkedHashMap<>();
+            List<Integer> cantons = new ArrayList<>(queue.keySet());
+            Collections.sort(cantons);
+
+            for (Integer cId : cantons) {
+                if (cId == null || cId <= 0) continue;
+
+                Map<String, Integer> per = queue.get(cId);
+                if (per == null || per.isEmpty()) continue;
+
+                Map<String, Integer> copy = new LinkedHashMap<>();
+                List<String> bids = new ArrayList<>(per.keySet());
+                bids.removeIf(Objects::isNull);
+                bids.sort(String::compareToIgnoreCase);
+
+                for (String raw : bids) {
+                    String bid = normalizeId(raw);
+                    if (bid == null) continue;
+
+                    int v = Math.max(0, per.getOrDefault(raw, 0));
+                    if (v > 0) copy.put(bid, v);
+                }
+
+                if (!copy.isEmpty()) out.put(cId, copy);
+            }
+
+            return out.isEmpty() ? Collections.emptyMap() : out;
+        }
+    }
+
+    public static int debugExistingTotal(int cantonId) {
+        return getExistingBuildingsTotal(cantonId);
+    }
+
+    // =================================================
+    // HELPERS
+    // =================================================
+    private static String normalizeId(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private static boolean isLinkId(String id) {
+        if (id == null) return false;
+        return "highway".equalsIgnoreCase(id)
+                || "railway".equalsIgnoreCase(id)
+                || "subway".equalsIgnoreCase(id);
+    }
+}
+
+
+=================================================
+FILE : fr\example\buildings\construction\ConstructionPipelineService.java
+=================================================
+
+// file: src/main/java/fr/example/buildings/construction/ConstructionPipelineService.java
+package fr.example.buildings.construction;
+
+import fr.example.buildings.BuildingService;
+import fr.example.game.country.CountryRuntime;
+import fr.example.map.cantons.CantonDistributionService;
+
+import java.util.List;
+
+public final class ConstructionPipelineService {
+
+    private ConstructionPipelineService() {}
+
+    public static void onQueueChanged(CountryRuntime country, int cantonId) {
+        if (country == null) return;
+        if (cantonId <= 0) return;
+        tryStartNextForCanton(country, cantonId);
+    }
+
+    public static void tickDay(CountryRuntime country) {
+        if (country == null) return;
+
+        ConstructionQueueService.tickDays(country, 1);
+
+        List<ConstructionQueueService.ConstructionOrder> done =
+                ConstructionQueueService.consumeDone(country);
+
+        if (done != null && !done.isEmpty()) {
+            for (ConstructionQueueService.ConstructionOrder o : done) {
+                if (o == null) continue;
+
+                int cantonId = parseIntSafe(o.cantonId, -1);
+                String bid = (o.buildingId == null) ? "" : o.buildingId.trim();
+                if (cantonId <= 0 || bid.isEmpty()) continue;
+
+                if (!isLinkBuilding(bid)) {
+                    CantonDistributionService.addBuildingRuntime(cantonId, bid, 1);
+                    System.out.println("[BUILD][COMMIT] +" + bid + " canton=" + cantonId);
+                } else {
+                    System.out.println("[BUILD][COMMIT] link DONE (missing A->B) bid=" + bid + " canton=" + cantonId);
+                }
+
+                tryStartNextForCanton(country, cantonId);
+            }
+        }
+
+        for (Integer c : ConstructionMode.getQueuedCantonsView()) {
+            if (c == null || c <= 0) continue;
+            tryStartNextForCanton(country, c);
+        }
+    }
+
+    // =========================================================
+    // INTERNAL
+    // =========================================================
+
+    private static void tryStartNextForCanton(CountryRuntime country, int cantonId) {
+        if (country == null || cantonId <= 0) return;
+
+        String cantonKey = String.valueOf(cantonId);
+
+        if (ConstructionQueueService.hasOngoing(country, cantonKey)) return;
+
+        String nextBuildingId = ConstructionMode.pollNextBuildingForCanton(cantonId);
+        if (nextBuildingId == null || nextBuildingId.isBlank()) return;
+
+        if (!BuildingService.isLoaded()) BuildingService.loadAll();
+        if (BuildingService.get(nextBuildingId) == null) {
+            System.err.println("[BUILD][PIPE] drop UNKNOWN buildingId=" + nextBuildingId
+                    + " canton=" + cantonId + " (source queue/GUI bug)");
+            return;
+        }
+
+        System.out.println("[BUILD][PIPE] tryStart countryObj=" + System.identityHashCode(country)
+                + " countryId=" + (country != null ? country.getId() : "null")
+                + " canton=" + cantonId);
+
+
+        boolean started = ConstructionQueueService.start(country, cantonKey, nextBuildingId);
+        if (!started) {
+            // start peut échouer si quelqu’un a démarré en parallèle => on remet
+            ConstructionMode.queueAdd(cantonId, nextBuildingId, 1);
+            System.out.println("[BUILD][PIPE] start FAILED canton=" + cantonId + " building=" + nextBuildingId + " (requeued)");
+            return;
+        }
+
+        // ✅ PAS de markOverlayDirty ici (sinon full rebuild overlay à chaque clic)
+        System.out.println("[BUILD][PIPE] start canton=" + cantonId + " building=" + nextBuildingId);
+    }
+
+    private static boolean isLinkBuilding(String buildingId) {
+        String id = buildingId == null ? "" : buildingId.trim().toLowerCase();
+        return id.equals("highway") || id.equals("railway") || id.equals("subway");
+    }
+
+    private static int parseIntSafe(String s, int def) {
+        if (s == null) return def;
+        try { return Integer.parseInt(s.trim()); }
+        catch (Exception ignored) { return def; }
+    }
+}
+
+
+=================================================
+FILE : fr\example\buildings\construction\ConstructionQueueService.java
+=================================================
+
+// file: src/main/java/fr/example/buildings/construction/ConstructionQueueService.java
+package fr.example.buildings.construction;
+
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.game.country.CountryRuntime;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Stock des chantiers en cours (bleu).
+ *
+ * ✅ FIX COS WM:
+ * - plus de WeakHashMap<CountryRuntime,...> (instabilité si CountryRuntime est recréé)
+ * - stockage par countryId (String) => stable
+ */
+public final class ConstructionQueueService {
+
+    private ConstructionQueueService() {}
+
+    /** countryId -> (cantonKey -> order) */
+    private static final ConcurrentHashMap<String, ConcurrentHashMap<String, ConstructionOrder>> QUEUES =
+            new ConcurrentHashMap<>();
+
+    private static ConcurrentHashMap<String, ConstructionOrder> getQueueMutable(CountryRuntime country) {
+        String cid = safeCountryId(country);
+        if (cid == null) return new ConcurrentHashMap<>();
+        return QUEUES.computeIfAbsent(cid, k -> new ConcurrentHashMap<>());
+    }
+
+    /** Snapshot safe. */
+    public static Map<String, ConstructionOrder> getQueue(CountryRuntime country) {
+        if (country == null) return Collections.emptyMap();
+        ConcurrentHashMap<String, ConstructionOrder> q = getQueueMutable(country);
+        if (q.isEmpty()) return Collections.emptyMap();
+        return Collections.unmodifiableMap(new LinkedHashMap<>(q));
+    }
+
+    public static boolean hasOngoing(CountryRuntime country, String cantonId) {
+        if (country == null) return false;
+        String key = normalizeKey(cantonId);
+        if (key == null) return false;
+
+        ConstructionOrder o = getQueueMutable(country).get(key);
+        return o != null && o.status == ConstructionStatus.ONGOING;
+    }
+
+    public static Collection<ConstructionOrder> getAll(CountryRuntime country) {
+        if (country == null) return Collections.emptyList();
+        ConcurrentHashMap<String, ConstructionOrder> q = getQueueMutable(country);
+        if (q.isEmpty()) return Collections.emptyList();
+        return List.copyOf(q.values());
+    }
+
+    /** CAS loop start (comme ton fix précédent) */
+    public static boolean start(CountryRuntime country, String cantonId, String buildingId) {
+        if (country == null) return false;
+
+        String key = normalizeKey(cantonId);
+        String bid = normalizeKey(buildingId);
+
+        if (key == null || bid == null) {
+            System.out.println("[BUILD][QUEUE] start refused (null key/bid) canton=" + cantonId + " building=" + buildingId);
+            return false;
+        }
+
+        if (!BuildingService.isLoaded()) BuildingService.loadAll();
+
+        BuildingDef def = BuildingService.get(bid);
+        if (def == null) {
+            System.err.println("[BUILD][QUEUE] start refused UNKNOWN buildingId=" + bid
+                    + " defs=" + BuildingService.count());
+            return false;
+        }
+
+        int days = Math.max(1, def.getTimeToBuildDays());
+        ConstructionOrder order = new ConstructionOrder(key, bid, days);
+
+        ConcurrentHashMap<String, ConstructionOrder> q = getQueueMutable(country);
+
+        for (int attempt = 0; attempt < 8; attempt++) {
+
+            ConstructionOrder cur = q.get(key);
+
+            if (cur == null) {
+                ConstructionOrder prev = q.putIfAbsent(key, order);
+                if (prev == null) {
+                    System.out.println("[BUILD][QUEUE] start canton=" + key + " building=" + bid + " days=" + days);
+                    return true;
+                }
+                continue;
+            }
+
+            if (cur.status == ConstructionStatus.ONGOING) {
+                System.out.println("[BUILD][QUEUE] already ongoing canton=" + key);
+                return false;
+            }
+
+            if (q.replace(key, cur, order)) {
+                System.out.println("[BUILD][QUEUE] start(replace) canton=" + key + " building=" + bid + " days=" + days);
+                return true;
+            }
+        }
+
+        System.out.println("[BUILD][QUEUE] start race (too many retries) canton=" + key + " building=" + bid);
+        return false;
+    }
+
+    public static void tickDays(CountryRuntime country, int days) {
+        if (country == null) return;
+        if (days <= 0) return;
+
+        ConcurrentHashMap<String, ConstructionOrder> q = getQueueMutable(country);
+
+        System.out.println("[BUILD][QUEUE] tickDays country=" + safeCountryId(country)
+                + " days=" + days + " qSize=" + q.size());
+
+        if (q.isEmpty()) return;
+
+        for (ConstructionOrder o : q.values()) {
+            if (o == null) continue;
+            if (o.status != ConstructionStatus.ONGOING) continue;
+
+            o.remainingDays -= days;
+            if (o.remainingDays <= 0) {
+                o.remainingDays = 0;
+                o.status = ConstructionStatus.DONE;
+            }
+        }
+    }
+
+    public static List<ConstructionOrder> consumeDone(CountryRuntime country) {
+        if (country == null) return Collections.emptyList();
+
+        ConcurrentHashMap<String, ConstructionOrder> q = getQueueMutable(country);
+        if (q.isEmpty()) return Collections.emptyList();
+
+        List<ConstructionOrder> done = new ArrayList<>();
+
+        for (Map.Entry<String, ConstructionOrder> e : q.entrySet()) {
+            ConstructionOrder o = e.getValue();
+            if (o == null) continue;
+
+            if (o.status == ConstructionStatus.DONE) {
+                if (q.remove(e.getKey(), o)) {
+                    done.add(o);
+                }
+            }
+        }
+
+        return done.isEmpty() ? Collections.emptyList() : done;
+    }
+
+    public static void clearAll(CountryRuntime country) {
+        if (country == null) return;
+        ConcurrentHashMap<String, ConstructionOrder> q = getQueueMutable(country);
+        q.clear();
+    }
+
+    // =================================================
+    // DTO
+    // =================================================
+    public enum ConstructionStatus {
+        ONGOING,
+        DONE
+    }
+
+    public static final class ConstructionOrder {
+        public final String cantonId;
+        public final String buildingId;
+        public final int totalDays;
+
+        public volatile int remainingDays;
+        public volatile ConstructionStatus status = ConstructionStatus.ONGOING;
+
+        public ConstructionOrder(String cantonId, String buildingId, int totalDays) {
+            this.cantonId = cantonId;
+            this.buildingId = buildingId;
+            this.totalDays = Math.max(1, totalDays);
+            this.remainingDays = this.totalDays;
+        }
+    }
+
+    // =================================================
+    // HELPERS
+    // =================================================
+    private static String normalizeKey(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private static String safeCountryId(CountryRuntime c) {
+        if (c == null) return null;
+        try { return normalizeKey(c.getId()); } catch (Throwable ignored) {}
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\buildings\construction\ConstructionRules.java
+=================================================
+
+package fr.example.buildings.construction;
+
+import fr.example.GameContext;
+import fr.example.game.country.CountryRuntime;
+
+/**
+ * Règles de constructibilité pour colorer la carte.
+ *
+ * IMPORTANT: tu dois brancher les 3 méthodes "ADAPTER" sur ton moteur :
+ * - getAllCantonIds()
+ * - getCantonOwnerId(cantonId)
+ * - isCantonConstructibleTerrain(cantonId)
+ */
+public final class ConstructionRules {
+
+    private ConstructionRules() {}
+
+    public enum TileColor {
+        GREEN,  // constructible
+        BLUE,   // chantier en cours
+        GRAY,   // pas à nous
+        RED     // non constructible
+    }
+
+    public static TileColor classifyCanton(String cantonId) {
+
+        if (cantonId == null || cantonId.isBlank()) return TileColor.RED;
+
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        if (player == null) return TileColor.GRAY;
+
+        // pas en mode construction => rien à overlay (mais on garde la logique si besoin)
+        if (!ConstructionMode.isActive()) return TileColor.RED;
+
+        // ownership
+        String owner = getCantonOwnerId(cantonId);
+        String playerId = safeCountryId(player);
+
+        if (owner == null || playerId == null || !playerId.equals(owner)) {
+            return TileColor.GRAY;
+        }
+
+        // chantier ?
+        if (ConstructionQueueService.hasOngoing(player, cantonId)) {
+            return TileColor.BLUE;
+        }
+
+        // terrain constructible ?
+        if (!isCantonConstructibleTerrain(cantonId)) {
+            return TileColor.RED;
+        }
+
+        return TileColor.GREEN;
+    }
+
+    // =================================================
+    // ADAPTERS (A BRANCHER)
+    // =================================================
+
+    /** doit retourner l'id du pays propriétaire du canton (ex: "WAN") */
+    public static String getCantonOwnerId(String cantonId) {
+        // TODO: branche sur ton moteur (CantonRegistry/State->owner/etc)
+        // valeur par défaut: "WAN" si tu veux tester vite => mais je laisse null pour éviter des erreurs logiques
+        return null;
+    }
+
+    /** false pour ocean / non-constructible */
+    public static boolean isCantonConstructibleTerrain(String cantonId) {
+        // TODO: branche sur ton CantonType (ocean) ou rules spécifiques
+        return true;
+    }
+
+    private static String safeCountryId(CountryRuntime c) {
+        try {
+            // si tu as getId()
+            var m = c.getClass().getMethod("getId");
+            Object v = m.invoke(c);
+            return (v == null) ? null : v.toString();
+        } catch (Exception ignored) {}
+
+        // fallback courant : champ id public ?
+        try {
+            var f = c.getClass().getField("id");
+            Object v = f.get(c);
+            return (v == null) ? null : v.toString();
+        } catch (Exception ignored) {}
+
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\CharacterAssignmentService.java
+=================================================
+
+// file: src/main/java/fr/example/characters/CharacterAssignmentService.java
+package fr.example.characters;
+
+import fr.example.culture.CultureService;
+import fr.example.map.country.CountryData;
+import fr.example.parties.Party;
+import fr.example.parties.PartyLeaderService;
+import fr.example.parties.PartyRegistry;
+
+import java.util.List;
+
+public final class CharacterAssignmentService {
+
+    private CharacterAssignmentService() {}
+
+    public static void initForCountry(CountryData country) {
+
+        if (country == null) return;
+
+        String countryId = country.getId();
+
+        CharacterRegistry.clearCountry(countryId);
+
+        // =================================================
+        // LOAD CHARACTERS (JSON) -> recrute/active ceux listés
+        // =================================================
+        for (String charId : country.getCharacterIds()) {
+            CharacterData c = CharacterService.getById(charId);
+            if (c != null) {
+                CharacterRegistry.register(countryId, c);
+            }
+        }
+
+        // =================================================
+        // ✅ PARTY LEADERS
+        // Règles :
+        // - aucun membre recruté du parti => génère un leader générique
+        // - membres recrutés mais aucun party_leader => premier membre (ordre stable)
+        // =================================================
+        String cultureId = CultureService.resolveForCountry(country);
+        for (Party p : PartyRegistry.getAll()) {
+            if (p == null || p.getId() == null || p.getId().isBlank()) continue;
+            PartyLeaderService.getOrCreateLeader(countryId, p.getId(), cultureId);
+        }
+
+        // =================================================
+        // UNIQUE ROLES
+        // =================================================
+        resolveUniqueRole(country, "president");
+        resolveUniqueRole(country, "pm");
+
+        // =================================================
+        // MULTI ROLES
+        // =================================================
+        resolveMultiRole(country, "advisor");
+    }
+
+    private static void resolveUniqueRole(CountryData country, String role) {
+        if (!country.hasRole(role)) return;
+
+        String countryId = country.getId();
+
+        if (!CharacterRegistry.getForRole(countryId, role).isEmpty()) return;
+
+        generateGeneric(country, role);
+    }
+
+    private static void resolveMultiRole(CountryData country, String role) {
+
+        if (!country.hasRole(role)) return;
+
+        String countryId = country.getId();
+
+        // ✅ advisors obligatoires : minimum 6
+        int min = 6;
+
+        int current = CharacterRegistry.getForRole(countryId, role).size();
+        if (current >= min) return;
+
+        String culture = CultureService.resolveForCountry(country);
+
+        for (int i = current; i < min; i++) {
+            CharacterData generic =
+                    GenericCharacterFactory.generate(
+                            countryId,
+                            culture,
+                            "MALE",
+                            45,
+                            List.of(role)
+                    );
+
+            // ⚠️ le générique est "ANY" dans CharacterData, mais on le register pour ce pays runtime
+            CharacterRegistry.register(countryId, generic);
+        }
+    }
+
+    private static void generateGeneric(CountryData country, String role) {
+
+        String culture = CultureService.resolveForCountry(country);
+
+        CharacterData generic =
+                GenericCharacterFactory.generate(
+                        country.getId(),
+                        culture,
+                        "MALE",
+                        45,
+                        List.of(role)
+                );
+
+        CharacterRegistry.register(country.getId(), generic);
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\CharacterData.java
+=================================================
+
+package fr.example.characters;
+
+import javax.swing.*;
+import java.util.List;
+
+public class CharacterData {
+
+    private final String id;
+    private final String firstName;
+    private final String lastName;
+    private final String gender;
+
+    private final ImageIcon portrait;
+
+    private final String country;
+    private final String party;
+
+    private final List<String> roles;
+    private final List<String> traits;
+
+    private final int age;
+    private final double popularity;
+    private final String biography;
+
+    public CharacterData(
+            String id,
+            String firstName,
+            String lastName,
+            String gender,
+            ImageIcon portrait,
+            String country,
+            String party,
+            List<String> roles,
+            List<String> traits,
+            int age,
+            double popularity,
+            String biography
+    ) {
+        this.id = id;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.gender = gender;
+        this.portrait = portrait;
+        this.country = country;
+        this.party = party;
+        this.roles = roles;
+        this.traits = traits;
+        this.age = age;
+        this.popularity = popularity;
+        this.biography = biography;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    /**
+     * ✅ UTILISÉ PAR LE GUI
+     */
+    public String getName() {
+        return firstName + " " + lastName;
+    }
+
+    public ImageIcon getPortrait() {
+        return portrait;
+    }
+
+    /**
+     * ✅ UTILISÉ PAR LE GUI (OpenGL)
+     * Retourne TOUJOURS un chemin relatif à resources_ldn/
+     */
+    public String getPortraitTexture() {
+        if (portrait == null) return null;
+        return portrait.getDescription();
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    /**
+     * Personnage générique = utilisable partout
+     */
+    public boolean isGeneric() {
+        return "ANY".equalsIgnoreCase(country);
+    }
+
+    public String getParty() {
+        return party;
+    }
+
+    public List<String> getRoles() {
+        return roles;
+    }
+
+    public List<String> getTraits() {
+        return traits;
+    }
+
+    public int getAge() {
+        return age;
+    }
+
+    public double getPopularity() {
+        return popularity;
+    }
+
+    public String getBiography() {
+        return biography;
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\CharacterPanel.java
+=================================================
+
+package fr.example.characters;
+
+public class CharacterPanel {
+
+    private final CharacterData character;
+    private final String role;
+
+    public CharacterPanel(CharacterData character, String role) {
+        this.character = character;
+        this.role = role;
+    }
+
+    // =========================
+    // DATA
+    // =========================
+
+    public CharacterData getCharacter() {
+        return character;
+    }
+
+    /**
+     * ✅ UTILISÉ PAR LE GUI
+     */
+    public String getRole() {
+        return role;
+    }
+
+    public boolean isGeneric() {
+        return character != null && character.isGeneric();
+    }
+
+    // =========================
+    // FUTUR HUD
+    // =========================
+
+    /**
+     * HUD legacy (OpenGL futur)
+     */
+    public void render(float x, float y) {
+        // futur rendu HUD
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\CharacterRegistry.java
+=================================================
+
+package fr.example.characters;
+
+import java.util.*;
+
+/**
+ * Registre runtime des personnages actifs.
+ */
+public final class CharacterRegistry {
+
+    private static final Map<String, Map<String, CharacterData>> BY_COUNTRY =
+            new HashMap<>();
+
+    private static final Map<String, CharacterData> BY_ID =
+            new HashMap<>();
+
+    private CharacterRegistry() {}
+
+    // =================================================
+    // REGISTER
+    // =================================================
+    public static void register(
+            String countryId,
+            CharacterData character
+    ) {
+        if (countryId == null || character == null) return;
+
+        BY_COUNTRY
+                .computeIfAbsent(countryId, k -> new LinkedHashMap<>())
+                .put(character.getId(), character);
+
+        BY_ID.put(character.getId(), character);
+    }
+
+    // =================================================
+    // ACCESS
+    // =================================================
+    public static Collection<CharacterData> getForCountry(
+            String countryId
+    ) {
+        return BY_COUNTRY
+                .getOrDefault(countryId, Map.of())
+                .values();
+    }
+
+    public static CharacterData getById(String id) {
+        return BY_ID.get(id);
+    }
+
+    // =================================================
+    // ROLES
+    // =================================================
+    public static List<CharacterData> getForRole(
+            String countryId,
+            String role
+    ) {
+        List<CharacterData> result = new ArrayList<>();
+
+        for (CharacterData c : getForCountry(countryId)) {
+            if (c.getRoles() != null && c.getRoles().contains(role)) {
+                result.add(c);
+            }
+        }
+
+        return result;
+    }
+
+    public static CharacterData getSingleForRole(
+            String countryId,
+            String role
+    ) {
+        List<CharacterData> list =
+                getForRole(countryId, role);
+
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    // =================================================
+    // RESET
+    // =================================================
+    public static void clearCountry(String countryId) {
+
+        Map<String, CharacterData> removed =
+                BY_COUNTRY.remove(countryId);
+
+        if (removed != null) {
+            for (String id : removed.keySet()) {
+                BY_ID.remove(id);
+            }
+        }
+    }
+
+    public static void clearAll() {
+        BY_COUNTRY.clear();
+        BY_ID.clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\CharacterService.java
+=================================================
+
+package fr.example.characters;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import javax.swing.ImageIcon;
+import java.io.File;
+import java.util.*;
+
+/**
+ * Service central de chargement des personnages (JSON).
+ *
+ * - Charge tous les personnages définis
+ * - Ne génère RIEN
+ * - Les génériques sont créés ailleurs
+ */
+public final class CharacterService {
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    private static final Map<String, CharacterData> CHARACTERS_BY_ID =
+            new LinkedHashMap<>();
+
+    private static boolean loaded = false;
+
+    private CharacterService() {}
+
+    // =================================================
+    // LOAD ALL
+    // =================================================
+    public static Map<String, CharacterData> loadAllCharacters() {
+
+        Map<String, CharacterData> all = new LinkedHashMap<>();
+
+        File folder = new File("resources_ldn/characters");
+        if (!folder.exists()) {
+            System.err.println(
+                    "❌ Dossier personnages introuvable : resources_ldn/characters"
+            );
+            return all;
+        }
+
+        File[] files = folder.listFiles((d, n) -> n.endsWith(".json"));
+        if (files == null) return all;
+
+        for (File file : files) {
+            try {
+                JsonNode root = mapper.readTree(file);
+
+                if (root.has("characters")) {
+                    for (JsonNode n : root.get("characters")) {
+                        loadOneCharacter(n, all);
+                    }
+                }
+                else if (root.isArray()) {
+                    for (JsonNode n : root) {
+                        loadOneCharacter(n, all);
+                    }
+                }
+                else {
+                    loadOneCharacter(root, all);
+                }
+
+            } catch (Exception e) {
+                System.err.println(
+                        "⚠ Erreur lecture fichier personnages : " + file.getName()
+                );
+                e.printStackTrace();
+            }
+        }
+
+        Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+
+        CHARACTERS_BY_ID.clear();
+        CHARACTERS_BY_ID.putAll(all);
+        loaded = true;
+
+        return all;
+    }
+
+    public static void loadAll() {
+        loadAllCharacters();
+    }
+
+    // =================================================
+    // ACCESS
+    // =================================================
+    public static CharacterData getById(String id) {
+        if (!loaded) loadAllCharacters();
+        return CHARACTERS_BY_ID.get(id);
+    }
+
+    public static Collection<CharacterData> getAll() {
+        if (!loaded) loadAllCharacters();
+        return CHARACTERS_BY_ID.values();
+    }
+
+    // =================================================
+    // LOAD FOR COUNTRY (MANQUANT AVANT)
+    // =================================================
+    public static List<CharacterData> loadForCountry(String countryId) {
+
+        if (!loaded) {
+            loadAllCharacters();
+        }
+
+        List<CharacterData> list = new ArrayList<>();
+
+        for (CharacterData c : CHARACTERS_BY_ID.values()) {
+
+            String cCountry = c.getCountry();
+
+            if ("ANY".equalsIgnoreCase(cCountry)
+                    || countryId.equalsIgnoreCase(cCountry)) {
+                list.add(c);
+            }
+        }
+
+        return list;
+    }
+
+    // =================================================
+    // PARSE ONE
+    // =================================================
+    private static void loadOneCharacter(
+            JsonNode root,
+            Map<String, CharacterData> map
+    ) {
+        try {
+            String id = root.path("id").asText();
+            if (id == null || id.isBlank()) return;
+
+            ImageIcon portrait = loadPortrait(root);
+
+            CharacterData data = new CharacterData(
+                    id,
+                    root.path("first_name").asText(),
+                    root.path("last_name").asText(),
+                    root.path("gender").asText(),
+                    portrait,
+                    root.path("country").asText("ANY"),
+                    root.path("party").asText(null),
+                    readList(root, "roles"),
+                    readList(root, "traits"),
+                    root.path("age").asInt(0),
+                    root.path("popularity").asDouble(0.0),
+                    root.path("biography").asText("")
+            );
+
+            map.put(id, data);
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur parsing personnage JSON");
+            e.printStackTrace();
+        }
+    }
+
+    private static List<String> readList(JsonNode node, String field) {
+        List<String> list = new ArrayList<>();
+        if (node.has(field) && node.get(field).isArray()) {
+            for (JsonNode n : node.get(field)) {
+                list.add(n.asText());
+            }
+        }
+        return list;
+    }
+
+    private static ImageIcon loadPortrait(JsonNode root) {
+
+        if (!root.has("portrait")) return null;
+
+        String path = root.get("portrait").asText();
+        if (path == null || path.isBlank()) return null;
+
+        File file = new File("resources_ldn/" + path);
+        if (!file.exists()) return null;
+
+        ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+        icon.setDescription(path); // chemin GUI OpenGL
+        return icon;
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\culture\CultureCascadeHelper.java
+=================================================
+
+package fr.example.characters.culture;
+
+import fr.example.culture.CultureData;
+import fr.example.culture.CultureService;
+
+import java.util.List;
+
+/**
+ * Fournit la chaîne culturelle complète à tester
+ * (culture → heritage → proto → GENERIC).
+ */
+public final class CultureCascadeHelper {
+
+    private CultureCascadeHelper() {}
+
+    public static List<CultureData> resolve(String cultureId) {
+        return CultureService.resolveCascade(cultureId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\culture\NamesPool.java
+=================================================
+
+package fr.example.characters.culture;
+
+import java.util.List;
+import java.util.Random;
+
+public final class NamesPool {
+
+    private final List<String> maleFirstNames;
+    private final List<String> femaleFirstNames;
+
+    // ✅ NEW
+    private final List<String> nonBinaryFirstNames;
+
+    private final List<String> lastNames;
+
+    private static final Random RNG = new Random();
+
+    /**
+     * ✅ Backward-compatible constructor (ancien)
+     * -> nonBinary = fallback male (comportement safe)
+     */
+    public NamesPool(
+            List<String> maleFirstNames,
+            List<String> femaleFirstNames,
+            List<String> lastNames
+    ) {
+        this(maleFirstNames, femaleFirstNames, /*nonBinary*/ maleFirstNames, lastNames);
+    }
+
+    /**
+     * ✅ Nouveau constructeur complet
+     */
+    public NamesPool(
+            List<String> maleFirstNames,
+            List<String> femaleFirstNames,
+            List<String> nonBinaryFirstNames,
+            List<String> lastNames
+    ) {
+        this.maleFirstNames = maleFirstNames;
+        this.femaleFirstNames = femaleFirstNames;
+        this.nonBinaryFirstNames = nonBinaryFirstNames;
+        this.lastNames = lastNames;
+    }
+
+    public String randomFirstName(String gender) {
+
+        String g = (gender == null) ? "" : gender.trim();
+
+        // ✅ FEMME (inclut TRANSFEMALE)
+        if (isFemale(g)) {
+            return femaleFirstNames.get(RNG.nextInt(femaleFirstNames.size()));
+        }
+
+        // ✅ NON-BINAIRE (inclut TRANSNB)
+        if (isNonBinary(g)) {
+            if (nonBinaryFirstNames != null && !nonBinaryFirstNames.isEmpty()) {
+                return nonBinaryFirstNames.get(RNG.nextInt(nonBinaryFirstNames.size()));
+            }
+            // fallback safe
+            return maleFirstNames.get(RNG.nextInt(maleFirstNames.size()));
+        }
+
+        // ✅ HOMME (inclut TRANSMALE) + défaut
+        return maleFirstNames.get(RNG.nextInt(maleFirstNames.size()));
+    }
+
+    public String randomLastName() {
+        return lastNames.get(RNG.nextInt(lastNames.size()));
+    }
+
+    private static boolean isFemale(String g) {
+        return "FEMALE".equalsIgnoreCase(g)
+                || "TRANSFEMALE".equalsIgnoreCase(g)
+                || "TRANS_FEMALE".equalsIgnoreCase(g)
+                || "MTF".equalsIgnoreCase(g);
+    }
+
+    private static boolean isNonBinary(String g) {
+        return "NON_BINARY".equalsIgnoreCase(g)
+                || "NONBINARY".equalsIgnoreCase(g)
+                || "NB".equalsIgnoreCase(g)
+                || "ENBY".equalsIgnoreCase(g)
+                || "TRANSNB".equalsIgnoreCase(g)
+                || "TRANS_NB".equalsIgnoreCase(g);
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\culture\NamesService.java
+=================================================
+
+package fr.example.characters.culture;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.culture.CultureData;
+import fr.example.culture.CultureService;
+
+import java.io.File;
+import java.util.*;
+
+/**
+ * Service de noms avec résolution par cascade culturelle.
+ */
+public final class NamesService {
+
+    private static final Map<String, NamesPool> POOLS =
+            new HashMap<>();
+
+    private static boolean loaded = false;
+
+    private NamesService() {}
+
+    // =================================================
+    // LOAD
+    // =================================================
+    public static void loadAll() {
+
+        if (loaded) return;
+
+        File file = new File("resources_ldn/names.json");
+        if (!file.exists()) {
+            throw new RuntimeException("names.json introuvable");
+        }
+
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(file);
+            JsonNode cultures = root.get("cultures");
+
+            Iterator<Map.Entry<String, JsonNode>> it =
+                    cultures.fields();
+
+            while (it.hasNext()) {
+                Map.Entry<String, JsonNode> e = it.next();
+                JsonNode c = e.getValue();
+
+                NamesPool pool =
+                        new NamesPool(
+                                readList(c, "male_first_names"),
+                                readList(c, "female_first_names"),
+                                readList(c, "last_names")
+                        );
+
+                POOLS.put(e.getKey(), pool);
+            }
+
+            loaded = true;
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Erreur chargement names.json", e
+            );
+        }
+    }
+
+    // =================================================
+    // API CASCADE
+    // =================================================
+    public static NamesPool getForCultureCascade(
+            String cultureId
+    ) {
+        if (!loaded) loadAll();
+
+        List<CultureData> chain =
+                CultureService.resolveCascade(cultureId);
+
+        for (CultureData c : chain) {
+            NamesPool pool = POOLS.get(c.getId());
+            if (pool != null) {
+                return pool;
+            }
+        }
+
+        throw new IllegalStateException(
+                "Aucun NamesPool trouvé, même GENERIC_CULTURE"
+        );
+    }
+
+    // =================================================
+    // LEGACY (si utilisé ailleurs)
+    // =================================================
+    public static NamesPool getForCulture(String culture) {
+        if (!loaded) loadAll();
+        return POOLS.get(culture);
+    }
+
+    // =================================================
+    // UTIL
+    // =================================================
+    private static List<String> readList(
+            JsonNode node, String key
+    ) {
+        List<String> list = new ArrayList<>();
+        if (!node.has(key)) return list;
+        for (JsonNode n : node.get(key)) {
+            list.add(n.asText());
+        }
+        return list;
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\GenericCharacterFactory.java
+=================================================
+
+// file: src/main/java/fr/example/characters/GenericCharacterFactory.java
+package fr.example.characters;
+
+import fr.example.characters.culture.NamesPool;
+import fr.example.characters.culture.NamesService;
+import fr.example.characters.portrait.PortraitService;
+
+import javax.swing.ImageIcon;
+import java.io.File;
+import java.util.List;
+import java.util.UUID;
+
+public final class GenericCharacterFactory {
+
+    private GenericCharacterFactory() {}
+
+    private static final String FALLBACK_PORTRAIT =
+            "textures/characters/Portrait_Unknown.png";
+
+    public static CharacterData generate(
+            String countryId,
+            String cultureId,
+            String gender,
+            int age,
+            List<String> roles
+    ) {
+        NamesPool pool =
+                NamesService.getForCultureCascade(cultureId);
+
+        String firstName =
+                pool.randomFirstName(gender);
+
+        String lastName =
+                pool.randomLastName();
+
+        String portraitPath =
+                PortraitService.pickCascade(
+                        gender,
+                        age,
+                        cultureId
+                );
+
+        ImageIcon icon = null;
+
+        if (portraitPath != null && !portraitPath.isBlank()) {
+            File f = new File("resources_ldn/" + portraitPath);
+            if (f.exists() && f.isFile()) {
+                icon = new ImageIcon(f.getAbsolutePath());
+                icon.setDescription(portraitPath);
+            }
+        }
+
+        if (icon == null) {
+            File f = new File("resources_ldn/" + FALLBACK_PORTRAIT);
+            if (f.exists() && f.isFile()) {
+                icon = new ImageIcon(f.getAbsolutePath());
+            } else {
+                icon = new ImageIcon();
+            }
+            icon.setDescription(FALLBACK_PORTRAIT);
+        }
+
+        return new CharacterData(
+                "GEN_" + UUID.randomUUID(),
+                firstName,
+                lastName,
+                gender,
+                icon,
+                "ANY",
+                null,
+                roles,
+                List.of(),
+                age,
+                0.0,
+                "Personnage générique"
+        );
+    }
+
+    // ✅ leader de parti générique (party + role party_leader)
+    public static CharacterData generatePartyLeader(
+            String partyId,
+            String cultureId,
+            String gender,
+            int age
+    ) {
+        List<String> roles = List.of("party_leader");
+        CharacterData base = generate("ANY", cultureId, gender, age, roles);
+
+        // reconstruire first/last proprement depuis getName()
+        String full = base.getName() == null ? "" : base.getName().trim();
+        String first = full;
+        String last = "";
+        int sp = full.indexOf(' ');
+        if (sp > 0) {
+            first = full.substring(0, sp).trim();
+            last = full.substring(sp + 1).trim();
+        }
+
+        return new CharacterData(
+                base.getId(),
+                first,
+                last,
+                gender,
+                base.getPortrait(),
+                base.getCountry(),
+                partyId,
+                base.getRoles(),
+                base.getTraits(),
+                base.getAge(),
+                base.getPopularity(),
+                base.getBiography()
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\portrait\PortraitData.java
+=================================================
+
+package fr.example.characters.portrait;
+
+public final class PortraitData {
+
+    private final String id;
+    private final String path;
+    private final String gender;
+    private final int ageMin;
+    private final int ageMax;
+    private final String culture;
+
+    public PortraitData(
+            String id,
+            String path,
+            String gender,
+            int ageMin,
+            int ageMax,
+            String culture
+    ) {
+        this.id = id;
+        this.path = path;
+        this.gender = gender;
+        this.ageMin = ageMin;
+        this.ageMax = ageMax;
+        this.culture = culture;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public boolean matches(
+            String gender,
+            int age,
+            String culture
+    ) {
+        return this.gender.equalsIgnoreCase(gender)
+                && age >= ageMin
+                && age <= ageMax
+                && (
+                this.culture.equalsIgnoreCase(culture)
+                        || "GENERIC".equalsIgnoreCase(this.culture)
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\characters\portrait\PortraitService.java
+=================================================
+
+package fr.example.characters.portrait;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.culture.CultureData;
+import fr.example.culture.CultureService;
+
+import java.io.File;
+import java.util.*;
+
+/**
+ * Service de portraits avec cascade culturelle.
+ */
+public final class PortraitService {
+
+    private static final List<PortraitData> PORTRAITS =
+            new ArrayList<>();
+
+    private static boolean loaded = false;
+    private static final Random RNG = new Random();
+
+    private PortraitService() {}
+
+    // =================================================
+    // LOAD
+    // =================================================
+    public static void loadAll() {
+
+        if (loaded) return;
+
+        File file =
+                new File("resources_ldn/portraits.json");
+
+        if (!file.exists()) {
+            throw new RuntimeException(
+                    "portraits.json introuvable"
+            );
+        }
+
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(file);
+
+            for (JsonNode p : root.get("portraits")) {
+                PORTRAITS.add(
+                        new PortraitData(
+                                p.get("id").asText(),
+                                p.get("path").asText(),
+                                p.get("gender").asText(),
+                                p.get("age_min").asInt(),
+                                p.get("age_max").asInt(),
+                                p.get("culture").asText()
+                        )
+                );
+            }
+
+            loaded = true;
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Erreur chargement portraits", e
+            );
+        }
+    }
+
+    // =================================================
+    // API CASCADE
+    // =================================================
+    public static String pickCascade(
+            String gender,
+            int age,
+            String cultureId
+    ) {
+        if (!loaded) loadAll();
+
+        List<CultureData> chain =
+                CultureService.resolveCascade(cultureId);
+
+        for (CultureData c : chain) {
+
+            List<PortraitData> candidates =
+                    new ArrayList<>();
+
+            for (PortraitData p : PORTRAITS) {
+                if (p.matches(
+                        gender,
+                        age,
+                        c.getId()
+                )) {
+                    candidates.add(p);
+                }
+            }
+
+            if (!candidates.isEmpty()) {
+                return candidates
+                        .get(RNG.nextInt(candidates.size()))
+                        .getPath();
+            }
+        }
+
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\AtomicConditionNode.java
+=================================================
+
+package fr.example.conditions;
+
+import fr.example.conditions.context.*;
+
+public class AtomicConditionNode implements ConditionNode {
+
+    private final String key;
+    private final String value;
+
+    public AtomicConditionNode(String key, String value) {
+        this.key = key;
+        this.value = value;
+    }
+
+    @Override
+    public boolean evaluate(ConditionContext ctx) {
+
+        switch (key) {
+
+            // =====================
+            // TOUJOURS VRAI / FAUX
+            // =====================
+            case "always":
+                return "yes".equalsIgnoreCase(value);
+
+            // =====================
+            // CONTEXTE POLITIQUE
+            // =====================
+            case "id_country":
+                return value.equals(
+                        ctx.political().getCountryId()
+                );
+
+            case "is_party":
+                return value.equals(
+                        ctx.political().getRulingParty()
+                );
+
+            case "is_ideology":
+                return value.equals(
+                        ctx.political().getIdeology()
+                );
+
+            // =====================
+            // PERSONNAGES
+            // =====================
+            case "is_character":
+                return ctx.characters().hasCharacter(value);
+
+            // =====================
+            // INTERACTIONS GUI
+            // =====================
+            case "on_click_on_button":
+                return ctx.input().wasButtonClicked(value);
+
+            case "on_click_on_flag":
+                return ctx.input().wasFlagClicked();
+
+            case "on_click_state":
+                return ctx.input().wasStateClicked();
+
+            default:
+                return false;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\ConditionContext.java
+=================================================
+
+// file: src/main/java/fr/example/conditions/ConditionContext.java
+package fr.example.conditions;
+
+import fr.example.conditions.context.CharacterContext;
+import fr.example.conditions.context.InputContext;
+import fr.example.conditions.context.PartyContext;
+import fr.example.conditions.context.PoliticalContext;
+
+/**
+ * Contexte global d’évaluation des conditions.
+ *
+ * ✅ Utilisé par:
+ * - Laws
+ * - Decisions
+ * - National projects
+ * - Events
+ */
+public class ConditionContext {
+
+    private final PoliticalContext political = new PoliticalContext();
+    private final PartyContext parties = new PartyContext();
+    private final CharacterContext characters = new CharacterContext();
+    private final InputContext input = new InputContext();
+
+    // =========================
+    // SUB-CONTEXTS
+    // =========================
+
+    public PoliticalContext political() {
+        return political;
+    }
+
+    public PartyContext parties() {
+        return parties;
+    }
+
+    public CharacterContext characters() {
+        return characters;
+    }
+
+    public InputContext input() {
+        return input;
+    }
+
+    // =========================
+    // RESET
+    // =========================
+
+    public void resetAll() {
+        political.reset();
+        parties.reset();
+        characters.reset();
+        input.reset();
+    }
+
+    public void resetInputs() {
+        input.reset();
+    }
+
+    // =========================
+    // COUNTRY BINDING (IMPORTANT)
+    // =========================
+
+    /**
+     * Bind complet d’un pays dans le contexte.
+     * À appeler AVANT l’évaluation des lois.
+     */
+    public void bindCountry(
+            String countryId,
+            String ideology,
+            String rulingParty,
+            boolean atWar
+    ) {
+        resetAll();
+
+        if (countryId != null) {
+            political.setCountryId(countryId);
+        }
+
+        if (ideology != null) {
+            political.setIdeology(ideology);
+        }
+
+        if (rulingParty != null) {
+            political.setRulingParty(rulingParty);
+        }
+
+        political.setAtWar(atWar);
+
+        System.out.println(
+                "[COND][BIND] country=" + countryId
+                        + " ideology=" + ideology
+                        + " ruling=" + rulingParty
+                        + " atWar=" + atWar
+        );
+    }
+
+    // =========================
+    // SHORTCUTS (legacy)
+    // =========================
+
+    public void setCountryId(String id) {
+        political.setCountryId(id);
+    }
+
+    public void setRulingParty(String partyId) {
+        political.setRulingParty(partyId);
+    }
+
+    public void setIdeology(String ideology) {
+        political.setIdeology(ideology);
+    }
+
+    public void setAtWar(boolean atWar) {
+        political.setAtWar(atWar);
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\ConditionNode.java
+=================================================
+
+package fr.example.conditions;
+
+public interface ConditionNode {
+    boolean evaluate(ConditionContext context);
+}
+
+
+=================================================
+FILE : fr\example\conditions\context\CharacterContext.java
+=================================================
+
+package fr.example.conditions.context;
+
+import java.util.HashSet;
+import java.util.Set;
+
+public class CharacterContext {
+
+    private final Set<String> activeCharacters = new HashSet<>();
+
+    public void activate(String id) {
+        activeCharacters.add(id);
+    }
+
+    public boolean hasCharacter(String id) {
+        return activeCharacters.contains(id);
+    }
+
+    public void reset() {
+        activeCharacters.clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\context\ConditionEvaluator.java
+=================================================
+
+package fr.example.conditions.context;
+
+import fr.example.conditions.ConditionContext;
+
+import java.util.Map;
+
+/**
+ * Moteur d'évaluation des conditions (HOI4-style).
+ */
+public class ConditionEvaluator {
+
+    // =================================================
+    // API UNIQUE ET EXPLICITE
+    // =================================================
+
+    public boolean matches(
+            Map<String, Object> conditions,
+            ConditionContext ctx,
+            PartyContext parties
+    ) {
+
+        if (conditions == null || conditions.isEmpty()) {
+            return true;
+        }
+
+        PoliticalContext political = ctx.political();
+        InputContext input = ctx.input();
+        CharacterContext characters = ctx.characters();
+
+        for (Map.Entry<String, Object> entry : conditions.entrySet()) {
+
+            String key = entry.getKey();
+            Object value = entry.getValue();
+
+            switch (key) {
+
+                // =====================
+                // POLITIQUE GÉNÉRALE
+                // =====================
+                case "ideology" -> {
+                    if (!value.equals(political.getIdeology()))
+                        return false;
+                }
+
+                case "ruling_party" -> {
+                    if (!value.equals(political.getRulingParty()))
+                        return false;
+                }
+
+                // =====================
+                // PARTIS POLITIQUES
+                // =====================
+                case "party_active" -> {
+                    if (!(value instanceof String p)
+                            || !parties.isPartyActive(p)) {
+                        return false;
+                    }
+                }
+
+                case "party_support_gt" -> {
+                    if (!checkPartyValue(value, parties, true, false))
+                        return false;
+                }
+
+                case "party_support_gte" -> {
+                    if (!checkPartyValue(value, parties, true, true))
+                        return false;
+                }
+
+                case "party_force_gt" -> {
+                    if (!checkPartyValue(value, parties, false, false))
+                        return false;
+                }
+
+                case "party_force_gte" -> {
+                    if (!checkPartyValue(value, parties, false, true))
+                        return false;
+                }
+
+                // =====================
+                // PERSONNAGES
+                // =====================
+                case "has_character" -> {
+                    if (!(value instanceof String id)
+                            || !characters.hasCharacter(id)) {
+                        return false;
+                    }
+                }
+
+                // =====================
+                // INTERACTIONS GUI
+                // =====================
+                case "button_clicked" -> {
+                    if (!(value instanceof String v)
+                            || !input.wasButtonClicked(v)) {
+                        return false;
+                    }
+                }
+
+                case "flag_clicked" -> {
+                    if (!(value instanceof Boolean b)
+                            || input.wasFlagClicked() != b) {
+                        return false;
+                    }
+                }
+
+                case "state_clicked" -> {
+                    if (!(value instanceof Boolean b)
+                            || input.wasStateClicked() != b) {
+                        return false;
+                    }
+                }
+
+                // =====================
+                // CONDITION INCONNUE
+                // =====================
+                default -> {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // =================================================
+    // UTILITAIRE COMPARAISON PARTI
+    // =================================================
+
+    private boolean checkPartyValue(
+            Object value,
+            PartyContext parties,
+            boolean support,
+            boolean allowEqual
+    ) {
+
+        if (!(value instanceof Map<?, ?> map)) return false;
+
+        Object partyObj = map.get("party");
+        Object valObj = map.get("value");
+
+        if (!(partyObj instanceof String party)
+                || !(valObj instanceof Number n)) {
+            return false;
+        }
+
+        int current = support
+                ? parties.getPublicSupport(party)
+                : parties.getPoliticalForce(party);
+
+        int target = n.intValue();
+
+        return allowEqual
+                ? current >= target
+                : current > target;
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\context\InputContext.java
+=================================================
+
+package fr.example.conditions.context;
+
+import java.util.HashSet;
+import java.util.Set;
+
+public class InputContext {
+
+    private final Set<String> clickedButtons = new HashSet<>();
+    private boolean flagClicked;
+    private boolean stateClicked;
+
+    // =========================
+    // BUTTONS
+    // =========================
+
+    public void markButtonClicked(String id) {
+        clickedButtons.add(id);
+    }
+
+    public boolean wasButtonClicked(String id) {
+        return clickedButtons.contains(id);
+    }
+
+    /** HOI4-style input = consommé */
+    public boolean input(String id) {
+        if (clickedButtons.contains(id)) {
+            clickedButtons.remove(id);
+            return true;
+        }
+        return false;
+    }
+
+    public Set<String> consumeClickedButtons() {
+        Set<String> out = new HashSet<>(clickedButtons);
+        clickedButtons.clear();
+        return out;
+    }
+
+    // =========================
+    // FLAG / STATE
+    // =========================
+
+    public void setFlagClicked(boolean flagClicked) {
+        this.flagClicked = flagClicked;
+    }
+
+    public boolean wasFlagClicked() {
+        return flagClicked;
+    }
+
+    public void setStateClicked(boolean stateClicked) {
+        this.stateClicked = stateClicked;
+    }
+
+    public boolean wasStateClicked() {
+        return stateClicked;
+    }
+
+    public void reset() {
+        clickedButtons.clear();
+        flagClicked = false;
+        stateClicked = false;
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\context\PartyContext.java
+=================================================
+
+package fr.example.conditions.context;
+
+import java.util.*;
+
+/**
+ * Contexte politique HOI4-style (PAR PAYS).
+ *
+ * SOURCE UNIQUE :
+ * - popularité brute des partis
+ *
+ * DÉRIVÉS :
+ * - support public = TOUS les partis
+ * - force politique = partis LÉGAUX uniquement
+ */
+public final class PartyContext {
+
+    // =================================================
+    // SOURCE UNIQUE (BRUT)
+    // =================================================
+    private final Map<String, Integer> partyPopularities =
+            new LinkedHashMap<>();
+
+    // =================================================
+    // LÉGALITÉ (PAR PAYS)
+    // =================================================
+    private final Set<String> legalParties =
+            new HashSet<>();
+
+    private final Set<String> illegalParties =
+            new HashSet<>();
+
+    // =================================================
+    // INJECTION BRUTE
+    // =================================================
+    public void setPartyPopularity(String partyId, int value) {
+        if (partyId == null) return;
+        partyPopularities.put(partyId, Math.max(0, value));
+    }
+
+    // =================================================
+    // ÉTAT
+    // =================================================
+    public boolean isPartyActive(String partyId) {
+        return partyId != null
+                && partyPopularities.containsKey(partyId);
+    }
+
+    // =================================================
+    // LÉGALITÉ
+    // =================================================
+    public void setLegal(String partyId, boolean legal) {
+
+        if (partyId == null) return;
+
+        if (legal) {
+            illegalParties.remove(partyId);
+            legalParties.add(partyId);
+        } else {
+            legalParties.remove(partyId);
+            illegalParties.add(partyId);
+        }
+    }
+
+    /**
+     * Par défaut : légal si non explicitement interdit.
+     */
+    public boolean isLegal(String partyId) {
+        if (partyId == null) return false;
+        if (illegalParties.contains(partyId)) return false;
+        return true;
+    }
+
+    public Set<String> getLegalParties() {
+        return Collections.unmodifiableSet(legalParties);
+    }
+
+    public Set<String> getIllegalParties() {
+        return Collections.unmodifiableSet(illegalParties);
+    }
+
+    // =================================================
+    // SUPPORT PUBLIC (TOUS)
+    // =================================================
+    public int getPublicSupport(String partyId) {
+        return getNormalized(
+                getPublicSupportRaw(),
+                partyId
+        );
+    }
+
+    public Map<String, Integer> getPublicSupportRaw() {
+        return normalize(partyPopularities);
+    }
+
+    // =================================================
+    // FORCE POLITIQUE (LÉGAUX UNIQUEMENT)
+    // =================================================
+    public int getPoliticalForce(String partyId) {
+        return getNormalized(
+                getPoliticalForceRaw(),
+                partyId
+        );
+    }
+
+    public Map<String, Integer> getPoliticalForceRaw() {
+
+        Map<String, Integer> legalOnly =
+                new LinkedHashMap<>();
+
+        for (var e : partyPopularities.entrySet()) {
+            if (isLegal(e.getKey())) {
+                legalOnly.put(e.getKey(), e.getValue());
+            }
+        }
+
+        return normalize(legalOnly);
+    }
+
+    // =================================================
+    // NORMALISATION
+    // =================================================
+    private Map<String, Integer> normalize(
+            Map<String, Integer> source
+    ) {
+
+        int total = source.values().stream()
+                .mapToInt(Integer::intValue)
+                .sum();
+
+        Map<String, Integer> out =
+                new LinkedHashMap<>();
+
+        if (total <= 0) return out;
+
+        for (var e : source.entrySet()) {
+            int pct = (int) Math.round(
+                    (e.getValue() * 100.0) / total
+            );
+            out.put(e.getKey(), pct);
+        }
+
+        return out;
+    }
+
+    private int getNormalized(
+            Map<String, Integer> map,
+            String key
+    ) {
+        if (key == null) return 0;
+        return map.getOrDefault(key, 0);
+    }
+
+    // =================================================
+    // RESET
+    // =================================================
+    public void reset() {
+        partyPopularities.clear();
+        legalParties.clear();
+        illegalParties.clear();
+    }
+
+    // =================================================
+// POPULARITÉS BRUTES (SOURCE UNIQUE)
+// =================================================
+    public Map<String, Integer> getPopularitiesRaw() {
+        return Collections.unmodifiableMap(partyPopularities);
+    }
+
+
+    // =================================================
+    // DEBUG
+    // =================================================
+    @Override
+    public String toString() {
+        return "PartyContext{" +
+                "popularities=" + partyPopularities +
+                ", legal=" + legalParties +
+                ", illegal=" + illegalParties +
+                '}';
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\context\PoliticalContext.java
+=================================================
+
+// file: src/main/java/fr/example/conditions/context/PoliticalContext.java
+package fr.example.conditions.context;
+
+public class PoliticalContext {
+
+    private String countryId;
+    private String rulingParty;
+    private String ideology;
+    private boolean atWar; // ✅ AJOUTÉ
+
+    // =========================
+    // SETTERS
+    // =========================
+
+    public void setCountryId(String countryId) {
+        this.countryId = countryId;
+    }
+
+    public void setRulingParty(String rulingParty) {
+        this.rulingParty = rulingParty;
+    }
+
+    public void setIdeology(String ideology) {
+        this.ideology = ideology;
+    }
+
+    public void setAtWar(boolean atWar) {   // ✅ AJOUTÉ
+        this.atWar = atWar;
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+
+    public String getCountryId() {
+        return countryId;
+    }
+
+    public String getRulingParty() {
+        return rulingParty;
+    }
+
+    public String getIdeology() {
+        return ideology;
+    }
+
+    public boolean isAtWar() {  // ✅ AJOUTÉ
+        return atWar;
+    }
+
+    // =========================
+    // RESET
+    // =========================
+
+    public void reset() {
+        countryId = null;
+        rulingParty = null;
+        ideology = null;
+        atWar = false; // ✅ IMPORTANT
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\GuiConditionParser.java
+=================================================
+
+package fr.example.conditions;
+
+import java.util.*;
+
+public class GuiConditionParser {
+
+    public static ConditionNode parse(Map<String, Object> data) {
+
+        if (data == null || data.isEmpty())
+            return new AtomicConditionNode("always", "yes");
+
+        if (data.containsKey("AND"))
+            return new LogicalConditionNode(
+                    LogicalConditionNode.Type.AND,
+                    parseChildren((Map<String, Object>) data.get("AND"))
+            );
+
+        if (data.containsKey("OR"))
+            return new LogicalConditionNode(
+                    LogicalConditionNode.Type.OR,
+                    parseChildren((Map<String, Object>) data.get("OR"))
+            );
+
+        if (data.containsKey("NOT"))
+            return new LogicalConditionNode(
+                    LogicalConditionNode.Type.NOT,
+                    List.of(parse((Map<String, Object>) data.get("NOT")))
+            );
+
+        // Condition atomique
+        Map.Entry<String, Object> e = data.entrySet().iterator().next();
+        return new AtomicConditionNode(
+                e.getKey(),
+                String.valueOf(e.getValue())
+        );
+    }
+
+    private static List<ConditionNode> parseChildren(Map<String, Object> map) {
+        List<ConditionNode> list = new ArrayList<>();
+        for (Map.Entry<String, Object> e : map.entrySet()) {
+            if (e.getValue() instanceof Map) {
+                list.add(parse((Map<String, Object>) e.getValue()));
+            } else {
+                list.add(new AtomicConditionNode(
+                        e.getKey(),
+                        String.valueOf(e.getValue())
+                ));
+            }
+        }
+        return list;
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\LogicalConditionNode.java
+=================================================
+
+package fr.example.conditions;
+
+import java.util.List;
+
+public class LogicalConditionNode implements ConditionNode {
+
+    public enum Type {
+        AND, OR, NOT
+    }
+
+    private final Type type;
+    private final List<ConditionNode> children;
+
+    public LogicalConditionNode(Type type, List<ConditionNode> children) {
+        this.type = type;
+        this.children = children;
+    }
+
+    @Override
+    public boolean evaluate(ConditionContext ctx) {
+
+        switch (type) {
+            case AND:
+                for (ConditionNode c : children)
+                    if (!c.evaluate(ctx)) return false;
+                return true;
+
+            case OR:
+                for (ConditionNode c : children)
+                    if (c.evaluate(ctx)) return true;
+                return false;
+
+            case NOT:
+                return children.isEmpty() || !children.get(0).evaluate(ctx);
+        }
+
+        return false;
+    }
+}
+
+
+=================================================
+FILE : fr\example\conditions\parser\ConditionParser.java
+=================================================
+
+package fr.example.conditions.parser;
+
+import fr.example.conditions.ConditionNode;
+
+/**
+ * Parser minimal de conditions Dedda.
+ *
+ * ⚠️ Version actuelle :
+ * - Toutes les conditions retournent TRUE
+ * - API prête pour extension HOI4-like
+ */
+public final class ConditionParser {
+
+    private ConditionParser() {}
+
+    /**
+     * Parsing simple key = value
+     */
+    public static ConditionNode parse(String key, String value) {
+
+        // ⚠️ TEMPORAIRE
+        // Toutes les conditions sont considérées vraies
+        return ctx -> true;
+    }
+
+    /**
+     * 🔥 NOUVEAU — Parsing de bloc { ... }
+     * Utilisé par décisions & catégories.
+     *
+     * @param block contenu brut du bloc
+     */
+    public static ConditionNode parseBlock(String block) {
+
+        if (block == null || block.isBlank()) {
+            return ctx -> true;
+        }
+
+        // ⚠️ TEMPORAIRE :
+        // Tant que le vrai moteur de conditions n’est pas branché
+        return ctx -> true;
+    }
+}
+
+
+=================================================
+FILE : fr\example\culture\CultureData.java
+=================================================
+
+package fr.example.culture;
+
+/**
+ * Donnée culture humaine (data-driven).
+ */
+public final class CultureData {
+
+    private final String id;
+    private final String name;
+    private final String continentCulture;
+    private final String heritage;
+    private final String protoCulture;
+    private final String descriptionKey;
+
+    public CultureData(
+            String id,
+            String name,
+            String continentCulture,
+            String heritage,
+            String protoCulture,
+            String descriptionKey
+    ) {
+        this.id = id;
+        this.name = name;
+        this.continentCulture = continentCulture;
+        this.heritage = heritage;
+        this.protoCulture = protoCulture;
+        this.descriptionKey = descriptionKey;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * Groupe culturel large (ex: Yamanian)
+     */
+    public String getContinentCulture() {
+        return continentCulture;
+    }
+
+    /**
+     * Culture parente directe
+     */
+    public String getHeritage() {
+        return heritage;
+    }
+
+    /**
+     * Racine historique
+     */
+    public String getProtoCulture() {
+        return protoCulture;
+    }
+
+    /**
+     * Clé de localisation
+     */
+    public String getDescriptionKey() {
+        return descriptionKey;
+    }
+}
+
+
+=================================================
+FILE : fr\example\culture\CultureService.java
+=================================================
+
+package fr.example.culture;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.map.country.CountryData;
+
+import java.io.File;
+import java.util.*;
+
+/**
+ * Service central des cultures.
+ *
+ * Source : resources_ldn/cultures.json
+ */
+public final class CultureService {
+
+    public static final String GENERIC_CULTURE_ID = "GENERIC_CULTURE";
+
+    private static final Map<String, CultureData> CULTURES =
+            new LinkedHashMap<>();
+
+    private static boolean loaded = false;
+
+    private CultureService() {}
+
+    // =================================================
+    // LOAD
+    // =================================================
+    public static void loadAll() {
+
+        if (loaded) return;
+
+        File file = new File("resources_ldn/cultures.json");
+        if (!file.exists()) {
+            throw new IllegalStateException(
+                    "cultures.json introuvable"
+            );
+        }
+
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(file);
+            JsonNode culturesNode = root.get("cultures");
+
+            Iterator<Map.Entry<String, JsonNode>> it =
+                    culturesNode.fields();
+
+            while (it.hasNext()) {
+                Map.Entry<String, JsonNode> e = it.next();
+                JsonNode c = e.getValue();
+
+                CultureData data = new CultureData(
+                        c.path("id").asText(e.getKey()),
+                        c.path("name").asText(e.getKey()),
+                        c.path("continent_culture").asText("GENERIC"),
+                        c.path("heritage").asText("NONE"),
+                        c.path("proto_culture").asText("NONE"),
+                        c.path("description").asText("")
+                );
+
+                CULTURES.put(data.getId(), data);
+            }
+
+            if (!CULTURES.containsKey(GENERIC_CULTURE_ID)) {
+                throw new IllegalStateException(
+                        "GENERIC_CULTURE manquant dans cultures.json"
+                );
+            }
+
+            loaded = true;
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Erreur chargement cultures", e
+            );
+        }
+    }
+
+    // =================================================
+    // ACCESS SIMPLE
+    // =================================================
+    public static CultureData get(String id) {
+
+        if (!loaded) loadAll();
+
+        if (id == null || id.isBlank()) {
+            return CULTURES.get(GENERIC_CULTURE_ID);
+        }
+
+        return CULTURES.getOrDefault(
+                id,
+                CULTURES.get(GENERIC_CULTURE_ID)
+        );
+    }
+
+    // =================================================
+    // CASCADE
+    // =================================================
+    public static List<CultureData> resolveCascade(String id) {
+
+        if (!loaded) loadAll();
+
+        List<CultureData> chain = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+
+        String current = id;
+
+        while (current != null && !visited.contains(current)) {
+
+            visited.add(current);
+
+            CultureData c = CULTURES.get(current);
+            if (c == null) break;
+
+            chain.add(c);
+
+            if (!"NONE".equalsIgnoreCase(c.getHeritage())) {
+                current = c.getHeritage();
+            }
+            else if (!"NONE".equalsIgnoreCase(c.getProtoCulture())) {
+                current = c.getProtoCulture();
+            }
+            else {
+                break;
+            }
+        }
+
+        CultureData generic = CULTURES.get(GENERIC_CULTURE_ID);
+        if (!chain.contains(generic)) {
+            chain.add(generic);
+        }
+
+        return chain;
+    }
+
+    // =================================================
+    // COUNTRY HELPER
+    // =================================================
+    public static String resolveForCountry(CountryData country) {
+
+        if (country == null) {
+            return GENERIC_CULTURE_ID;
+        }
+
+        try {
+            var m = country.getClass().getMethod("getCulture");
+            Object value = m.invoke(country);
+            if (value instanceof String s && !s.isBlank()) {
+                return s;
+            }
+        } catch (Exception ignored) {}
+
+        return GENERIC_CULTURE_ID;
+    }
+}
+
+
+=================================================
+FILE : fr\example\debug\DebugFlags.java
+=================================================
+
+package fr.example.debug;
+
+public final class DebugFlags {
+
+    private static boolean showBounds = false;
+
+    private DebugFlags() {}
+
+    // =========================
+    // TOGGLE
+    // =========================
+    public static void toggleBounds() {
+        showBounds = !showBounds;
+        System.out.println(
+                "[DEBUG] showBounds = " + showBounds
+        );
+    }
+
+    // =========================
+    // GET
+    // =========================
+    public static boolean showBounds() {
+        return showBounds;
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\DecisionCategoryDef.java
+=================================================
+
+package fr.example.decisions;
+
+import fr.example.conditions.ConditionNode;
+
+/**
+ * Définition statique d'une catégorie de décisions.
+ *
+ * Correspond à :
+ * category = <id> { ... }
+ */
+public final class DecisionCategoryDef {
+
+    public final String id;
+    public final String icon;
+    public final String background;
+    public final ConditionNode visible;
+    public final ConditionNode allow;
+
+    public DecisionCategoryDef(
+            String id,
+            String icon,
+            String background,
+            ConditionNode visible,
+            ConditionNode allow
+    ) {
+        this.id = id;
+        this.icon = icon;
+        this.background = background;
+        this.visible = visible;
+        this.allow = allow;
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\DecisionDef.java
+=================================================
+
+package fr.example.decisions;
+
+import fr.example.conditions.ConditionNode;
+import fr.example.effects.Effect;
+import fr.example.effects.cost.Cost;
+import fr.example.game.country.CountryRuntime;
+
+import java.util.List;
+
+public final class DecisionDef {
+
+    public final String id;
+    public final String category;
+    public final Cost cost;
+    public final ConditionNode visible;
+    public final ConditionNode allow;
+    public final List<Effect> effects;
+    public final int cooldownDays;
+    public final boolean once;
+
+    public DecisionDef(
+            String id,
+            String category,
+            Cost cost,
+            ConditionNode visible,
+            ConditionNode allow,
+            List<Effect> effects,
+            int cooldownDays,
+            boolean once
+    ) {
+        this.id = id;
+        this.category = category;
+        this.cost = cost;
+        this.visible = visible;
+        this.allow = allow;
+        this.effects = effects;
+        this.cooldownDays = cooldownDays;
+        this.once = once;
+    }
+
+    public boolean isAvailable(CountryRuntime country) {
+        if (allow != null && !allow.evaluate(null)) return false;
+        if (cost != null && !cost.canPay(country)) return false;
+        return true;
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\DecisionRuntime.java
+=================================================
+
+package fr.example.decisions;
+
+public final class DecisionRuntime {
+
+    private int cooldownRemaining;
+    private boolean taken;
+
+    public boolean isAvailable() {
+        return !taken && cooldownRemaining <= 0;
+    }
+
+    public void onTaken(int cooldown) {
+        this.taken = true;
+        this.cooldownRemaining = cooldown;
+    }
+
+    public void tickDay() {
+        if (cooldownRemaining > 0) cooldownRemaining--;
+    }
+}
+
+
+
+=================================================
+FILE : fr\example\decisions\DecisionService.java
+=================================================
+
+package fr.example.decisions;
+
+import fr.example.GameContext;
+import fr.example.conditions.ConditionContext;
+import fr.example.effects.EffectContext;
+import fr.example.effects.EffectExecutor;
+import fr.example.game.country.CountryRuntime;
+import fr.example.map.State;
+
+import java.util.*;
+
+public final class DecisionService {
+
+    private static final Map<String, DecisionCategoryDef> categories =
+            new LinkedHashMap<>();
+
+    private static final Map<String, DecisionDef> decisions =
+            new LinkedHashMap<>();
+
+    private static final Map<String, DecisionRuntime> runtime =
+            new HashMap<>();
+
+    private DecisionService() {}
+
+    public static void registerCategory(DecisionCategoryDef def) {
+        if (def == null || def.id == null || def.id.isBlank()) {
+            throw new IllegalArgumentException("Invalid DecisionCategoryDef");
+        }
+        categories.put(norm(def.id), def);
+    }
+
+    public static void registerDecision(DecisionDef def) {
+        if (def == null || def.id == null || def.id.isBlank()) {
+            throw new IllegalArgumentException("Invalid DecisionDef");
+        }
+        decisions.put(norm(def.id), def);
+    }
+
+    public static DecisionDef getDecision(String id) {
+        return decisions.get(norm(id));
+    }
+
+    public static ConditionContext buildConditionContext() {
+
+        ConditionContext ctx = new ConditionContext();
+
+        if (GameContext.hasPlayerCountry()) {
+            CountryRuntime country = GameContext.getPlayerCountry();
+            ctx.setCountryId(country.getId());
+        }
+
+        return ctx;
+    }
+
+    public static List<DecisionCategoryDef> getVisibleCategories() {
+
+        ConditionContext ctx = buildConditionContext();
+
+        return categories.values().stream()
+                .filter(c -> c.visible == null || c.visible.evaluate(ctx))
+                .filter(c -> c.allow == null || c.allow.evaluate(ctx))
+                .toList();
+    }
+
+    public static List<DecisionDef> getDecisionsForCategory(String categoryId) {
+
+        ConditionContext ctx = buildConditionContext();
+        String wanted = norm(categoryId);
+
+        return decisions.values().stream()
+                .filter(d -> norm(d.category).equals(wanted))
+                .filter(d -> d.visible == null || d.visible.evaluate(ctx))
+                .toList();
+    }
+
+    public static boolean isAvailable(DecisionDef def) {
+
+        if (def == null) return false;
+        if (!GameContext.hasPlayerCountry()) return false;
+
+        CountryRuntime country = GameContext.getPlayerCountry();
+        ConditionContext ctx = buildConditionContext();
+
+        if (def.allow != null && !def.allow.evaluate(ctx)) return false;
+        if (def.cost != null && !def.cost.canPay(country)) return false;
+
+        DecisionRuntime rt = runtime.get(norm(def.id));
+        if (rt != null && !rt.isAvailable()) return false;
+
+        return true;
+    }
+
+    public static void takeDecision(DecisionDef def) {
+
+        if (def == null) return;
+        if (!isAvailable(def)) return;
+
+        CountryRuntime country = GameContext.getPlayerCountry();
+
+        DecisionRuntime rt =
+                runtime.computeIfAbsent(norm(def.id), k -> new DecisionRuntime());
+
+        if (def.cost != null) def.cost.apply(country);
+
+        EffectContext ctx =
+                new EffectContext(GameContext.getWorld(), country, (State) null);
+
+        EffectExecutor.execute(def.effects, ctx);
+
+        rt.onTaken(def.cooldownDays);
+    }
+
+    public static void debugDump() {
+        System.out.println("[DECISIONS] categories=" + categories.size());
+        System.out.println("[DECISIONS] decisions=" + decisions.size());
+    }
+
+    private static String norm(String s) {
+        if (s == null) return "";
+        String v = s.trim();
+        if (v.startsWith("\"") && v.endsWith("\"") && v.length() >= 2) {
+            v = v.substring(1, v.length() - 1);
+        }
+        return v.trim();
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\gui\DecisionGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/decisions/gui/DecisionGuiActionDispatcher.java
+package fr.example.decisions.gui;
+
+import fr.example.decisions.DecisionDef;
+import fr.example.decisions.DecisionService;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.GuiOverlayManager;
+
+public final class DecisionGuiActionDispatcher {
+
+    private DecisionGuiActionDispatcher() {}
+
+    public static void handle(String actionId, String clicked) {
+
+        if (actionId == null) return;
+
+        // =========================
+        // OPEN CATEGORIES
+        // =========================
+        if ("decisions_open.decisions_categories".equals(actionId)) {
+            System.out.println("[DECISIONS][GUI] Open decision categories");
+            DecisionGuiController.openCategories();
+            GuiManager.open("decisions_categories");
+            return;
+        }
+
+        // =========================
+        // SELECT CATEGORY
+        // =========================
+        if (actionId.startsWith("decision_categories.select_category")) {
+
+            String index = clicked;
+            if (index == null) index = suffixAfterLastDot(actionId);
+            if (index == null || index.isBlank()) return;
+
+            System.out.println("[DECISIONS][GUI] Select category index = " + index);
+
+            // ✅ IMPORTANT : persist + inject d'abord
+            DecisionGuiController.openCategory(index);
+
+            // ✅ puis openTab (le GuiList verra decisions_list.count)
+            GuiManager.openTab("decisions_list");
+            return;
+        }
+
+        // =========================
+        // TAKE DECISION
+        // =========================
+        if (actionId.startsWith("decisions.take")) {
+
+            String indexStr = clicked;
+            if (indexStr == null) indexStr = suffixAfterLastDot(actionId);
+            if (indexStr == null || indexStr.isBlank()) return;
+
+            System.out.println("[DECISIONS][GUI] Click take decision index=" + indexStr);
+
+            try {
+                int index = Integer.parseInt(indexStr);
+
+                String decisionId =
+                        GuiContext.get("decisions_list." + index + ".id");
+
+                System.out.println("[DECISIONS][GUI] Resolved decisionId=" + decisionId);
+
+                DecisionDef def = DecisionService.getDecision(decisionId);
+                if (def == null) {
+                    System.out.println("[DECISIONS][GUI] ❌ DecisionDef not found");
+                    return;
+                }
+
+                if (DecisionService.isAvailable(def)) {
+                    System.out.println("[DECISIONS][GUI] ✅ Taking decision " + def.id);
+                    DecisionService.takeDecision(def);
+
+                    // ✅ refresh data (NE PAS reopenTab ici => évite flicker / reset input)
+                    DecisionGuiController.refreshCurrentCategory();
+
+                } else {
+                    System.out.println("[DECISIONS][GUI] ⛔ NOT available " + def.id);
+                }
+
+            } catch (NumberFormatException e) {
+                System.err.println("[DECISIONS][GUI] Invalid decision index: " + indexStr);
+            }
+
+            return;
+        }
+
+        // =========================
+        // BACK
+        // =========================
+        if ("back.to.categories".equals(actionId)) {
+            System.out.println("[DECISIONS][GUI] Back to categories");
+
+            // on ferme le tab (si ouvert) puis on rouvre l’écran catégories
+            GuiOverlayManager.closeTab();
+
+            DecisionGuiController.openCategories();
+            GuiManager.open("decisions_categories");
+        }
+    }
+
+    private static String suffixAfterLastDot(String s) {
+        if (s == null) return null;
+        int idx = s.lastIndexOf('.');
+        if (idx == -1 || idx == s.length() - 1) return null;
+        return s.substring(idx + 1);
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\gui\DecisionGuiBridge.java
+=================================================
+
+package fr.example.decisions.gui;
+
+public final class DecisionGuiBridge {
+
+    private DecisionGuiBridge() {}
+
+    public static boolean isDecisionAction(String actionId) {
+        if (actionId == null) return false;
+
+        return actionId.equals("decisions_open.decisions_categories")
+                || actionId.equals("back.to.categories")
+                || actionId.startsWith("close.decisions_")
+                || actionId.startsWith("decision_categories.")
+                || actionId.startsWith("decisions.");
+    }
+
+    public static boolean handleIfDecisionAction(String actionId) {
+
+        if (!isDecisionAction(actionId)) return false;
+
+        DecisionGuiActionDispatcher.handle(actionId, null);
+        return true;
+    }
+}
+
+

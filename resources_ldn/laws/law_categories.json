@@ -1,0 +1,16 @@
+{
+  "political_system": [
+	"representation",
+    "executive",
+	"suffrage_type",
+    "party_plurality"
+  ],
+  "economy": [
+    "taxation",
+    "trade_laws"
+  ],
+  "society": [
+    "education_policy",
+    "religion_policy"
+  ]
+}

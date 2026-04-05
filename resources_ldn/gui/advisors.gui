@@ -1,0 +1,151 @@
+gui "advisors" {
+
+blocks_input = true
+
+ghost "layout_root" {
+    x = 620
+    y = 120
+    width = 620
+    height = 1200
+}
+
+picture "bg" {
+    source = "textures/gui/background_dark.png"
+    x = 620
+    y = 120
+    width = 620
+    height = 1200
+}
+
+text "title" {
+    value = "Conseillers"
+    x = 640
+    y = 130
+    size = 22
+}
+
+button "close.tab" {
+    background = "textures/gui/close_button.png"
+    x = 1180
+    y = 130
+    width = 40
+    height = 40
+}
+
+# ==================================================
+# GRID : 2 colonnes, rows verticales (scroll interne)
+# ==================================================
+list "advisors.rows" {
+
+    x = 640
+    y = 180
+    width = 620
+    height = 1200          # ✅ IMPORTANT (sinon height=0 => 1 slot)
+
+    slot_height = 135
+    slot_spacing_y = 0
+
+    maxslot = 50
+    scroll_y = "advisors.rows.scrollY"
+    count = "@advisors.rows.count"
+
+    block {
+
+        # LEFT SLOT (col 0)
+        picture "advisors.rows.@i.0.office" {
+            source = "textures/offices/advisor_office.png"
+            x = 20
+            y = 0
+            width = 83
+            height = 104
+        }
+
+        picture "advisors.rows.@i.0.portrait" {
+            source = "@advisors.rows.@i.0.portrait"
+            x = 20
+            y = 0
+            width = 83
+            height = 104
+        }
+
+        text "advisors.rows.@i.0.name" {
+            x = 110
+            y = 18
+            size = 16
+            value = "@advisors.rows.@i.0.name"
+        }
+
+        text "advisors.rows.@i.0.ministry" {
+            x = 110
+            y = 42
+            size = 14
+            value = "@advisors.rows.@i.0.ministry"
+        }
+
+        button "advisors.slot.@i.0" {
+            x = 0
+            y = 0
+            width = 290
+            height = 120
+            transparent = true
+        }
+
+        # RIGHT SLOT (col 1)
+        picture "advisors.rows.@i.1.office" {
+            source = "textures/offices/advisor_office.png"
+            x = 310
+            y = 0
+            width = 83
+            height = 104
+        }
+
+        picture "advisors.rows.@i.1.portrait" {
+            source = "@advisors.rows.@i.1.portrait"
+            x = 310
+            y = 0
+            width = 83
+            height = 104
+        }
+
+        text "advisors.rows.@i.1.name" {
+            x = 400
+            y = 18
+            size = 16
+            value = "@advisors.rows.@i.1.name"
+        }
+
+        text "advisors.rows.@i.1.ministry" {
+            x = 400
+            y = 42
+            size = 14
+            value = "@advisors.rows.@i.1.ministry"
+        }
+
+        button "advisors.slot.@i.1" {
+            x = 290
+            y = 0
+            width = 290
+            height = 120
+            transparent = true
+        }
+    }
+}
+
+# scrollbar lié à la list
+scrollbar "advisors.rows.scrollbar" {
+    x = 1225
+    y = 180
+    width = 10
+    height = 440
+    bind = "advisors.rows.scrollY"
+    target = "advisors.rows"
+}
+
+text "hint" {
+    value = "Clique un slot pour choisir un conseiller"
+    x = 120
+    y = 642
+    size = 14
+}
+
+}

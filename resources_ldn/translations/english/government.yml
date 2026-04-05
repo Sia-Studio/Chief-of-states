@@ -1,0 +1,14 @@
+l_english:
+  gov.name.unknown: "Unknown regime"
+
+  gov.name.monarchy: "Monarchy"
+  gov.name.monarchy.absolute: "Absolute Monarchy"
+  gov.name.monarchy.parliamentary: "Parliamentary Monarchy"
+
+  gov.name.republic: "Republic"
+  gov.name.republic.parliamentary: "Parliamentary Republic"
+  gov.name.republic.parliamentary.direct.multiparty: "Parliamentary Republic"
+
+  gov.name.democracy.absolute_direct.direct.multiparty: "Direct Democracy"
+
+  gov.name.dictatorship.absolute.corporatocracy.one_party: "Dictatorship"

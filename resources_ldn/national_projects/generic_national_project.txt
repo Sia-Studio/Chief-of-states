@@ -1,0 +1,136 @@
+national_project = {
+
+
+default = yes
+
+COS_motion_of_no_confidence = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+opposite = { COS_motion_of_confidence }
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+grid_x = 1
+grid_y = 0
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+COS_motion_of_confidence = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+opposite = { COS_motion_of_no_confidence }
+
+grid_x = 3
+grid_y = 0
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+COS_plan_steen = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = COS_motion_of_no_confidence
+grid_x = 6
+grid_y = 1
+
+requires = {
+COS_motion_of_no_confidence
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+
+
+
+
+}

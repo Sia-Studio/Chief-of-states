@@ -1,0 +1,16 @@
+{
+  "id" : "state_308",
+  "owner" : "ZIR",
+  "type" : "land",
+  "cantons" : [ 377 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "ZIR" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,17 @@
+l_french:
+  gov.name.unknown: "Régime inconnu"
+
+  gov.name.monarchy: "Monarchie"
+  gov.name.monarchy.absolute: "Monarchie absolue"
+  gov.name.monarchy.parliamentary: "Monarchie parlementaire"
+
+  gov.name.republic: "République"
+  gov.name.republic.parliamentary: "République parlementaire"
+  gov.name.republic.parliamentary.direct.multiparty: "République parlementaire"
+
+  gov.name.democracy.absolute_direct.direct.multiparty: "Démocratie directe"
+
+  gov.name.dictatorship.absolute.corporatocracy.one_party: "Dictature"
+  
+  policy.role.prime_minister: "Premier ministre"
+  policy.role.president: "Président"

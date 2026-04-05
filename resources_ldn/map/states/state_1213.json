@@ -1,0 +1,16 @@
+{
+  "id" : "state_1213",
+  "owner" : "HLB",
+  "type" : "land",
+  "cantons" : [ 1362 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "HLB" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

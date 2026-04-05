@@ -1,0 +1,18 @@
+{
+  "characters": [
+    {
+      "id": "ESK_Lucien_de_Vraimont",
+      "first_name": "Lucien",
+      "last_name": "de_Vraimont",
+      "gender": "male",
+      "portrait": "textures/characters/ESK/Portrait_ESK_Lucien_de_Vraimont.png",
+      "country": "ESK",
+      "party": "party_liberal",
+      "roles": ["pm"],
+      "traits": ["charismatic", "strategist"],
+      "age": 38,
+      "popularity": 0.63,
+      "biography": "Lucien de Vraimont est un aristocrate éclairé n'ayant pas participé à la rébellion"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id" : "state_348",
+  "owner" : "ART",
+  "type" : "land",
+  "cantons" : [ 421 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "JAU" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "parties": [
+    {
+      "id": "party_liberal",
+      "color": "#FFD700",
+      "icon": "textures/gui/parties/party_liberal.png",
+      "ideology": "Liberalism",
+      "position": 10
+    },
+    {
+      "id": "party_conservative",
+      "color": "#3366CC",
+      "icon": "textures/gui/parties/party_conservative.png",
+      "ideology": "Conservatism",
+      "position": 30
+    },
+    {
+      "id": "party_workers",
+      "color": "#CC3333",
+      "icon": "textures/gui/parties/party_workers.png",
+      "ideology": "Socialism",
+      "position": -20
+    },
+    {
+      "id": "party_green",
+      "color": "#33AA33",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Ecologism",
+      "position": -5
+    },
+	{
+      "id": "party_agrarian",
+      "color": "#40BB65",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Agrarianism",
+      "position": 15
+    },
+	{
+      "id": "party_drastist",
+      "color": "#47BA41",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Drastism",
+      "position": -30
+    },
+	{
+      "id": "party_radical",
+      "color": "#7B4461",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Radicalism",
+      "position": 5
+    },
+	{
+      "id": "party_communist",
+      "color": "#842020",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Communism",
+      "position": -50
+    },
+	{
+      "id": "party_fascist",
+      "color": "#6F5235",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 100
+    }
+  ]
+}

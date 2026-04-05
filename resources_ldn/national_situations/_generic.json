@@ -1,0 +1,11 @@
+{
+  "id": "economic_crisis",
+  "name": "Crise économique",
+  "desc": "La production baisse et le chômage augmente.",
+  "icon": "textures/national_situations/economic_crisis.png",
+  "modifiers": [
+    { "key": "MONEY_INCOME", "value": -0.15, "days": 180 },
+    { "key": "INDUSTRY_OUTPUT", "value": -0.10, "days": 180 },
+    { "key": "MANPOWER_GAIN", "value": -5, "days": 180 }
+  ]
+}

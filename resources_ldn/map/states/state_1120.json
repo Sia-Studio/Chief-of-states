@@ -1,0 +1,16 @@
+{
+  "id" : "state_1120",
+  "owner" : "WOT",
+  "type" : "land",
+  "cantons" : [ 1526 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "WOT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

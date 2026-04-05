@@ -1,0 +1,19 @@
+{
+  "id" : "KEL",
+  "hexa" : "#8E2859",
+  "capital" : 1451,
+  "ruling_party" : "KEL_popular_party",
+  "culture" : "Kelnos",
+  "laws": {
+    "representation": "rep_monarchy",
+    "executive": "exec_parliamentary"
+  },
+  "characters" : [ "KEL_Rodrigo_Eliar", "KEL_Miguel_de_Roeza_Ximena" ],
+  "politics" : {
+    "parties_popularities" : {
+      "KEL_popular_party" : 100
+    },
+    "legal_parties" : [ "KEL_popular_party" ],
+    "illegal_parties" : [ ]
+  }
+}

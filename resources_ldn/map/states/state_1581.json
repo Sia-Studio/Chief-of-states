@@ -1,0 +1,16 @@
+{
+  "id" : "state_1581",
+  "owner" : "PHR",
+  "type" : "land",
+  "cantons" : [ 1772 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "PHR" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

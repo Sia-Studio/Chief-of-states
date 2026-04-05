@@ -1,0 +1,131 @@
+{
+  "traits": [
+    {
+      "id": "charismatic",
+      "description": "charismatic_desc",
+      "icon": "textures/traits/charismatic.png",
+      "opposites": ["iron_fist"],
+
+      "modifiers": {
+        "add_stability": 2.0,
+        "mul_influence": 5.0
+      },
+
+      "ministry_modifiers": {
+        "FOREIGN_AFFAIRS": {
+          "mul_influence": 8.0
+        },
+        "INTERIOR": {
+          "add_stability": 1.0
+        }
+      }
+    },
+
+    {
+      "id": "strategist",
+      "description": "strategist_desc",
+      "icon": "textures/traits/strategist.png",
+      "opposites": ["analytical"],
+
+      "modifiers": {
+        "mul_war_support": 3.0
+      },
+
+      "ministry_modifiers": {
+        "WAR": {
+          "mul_war_support": 8.0,
+          "mul_manpower_gain": 5.0
+        },
+        "RESEARCH": {
+          "mul_influence": 2.0
+        }
+      }
+    },
+
+    {
+      "id": "iron_fist",
+      "description": "iron_fist_desc",
+      "icon": "textures/traits/iron_fist.png",
+      "opposites": ["charismatic", "loyal"],
+
+      "modifiers": {
+        "add_legitimacy": -3.0,
+        "add_war_support": 4.0
+      },
+
+      "ministry_modifiers": {
+        "INTERIOR": {
+          "add_legitimacy": -2.0,
+          "add_admin_points": 5.0
+        },
+        "JUSTICE": {
+          "add_legitimacy": -1.0,
+          "mul_influence": 3.0
+        }
+      }
+    },
+
+    {
+      "id": "bureaucrat",
+      "description": "bureaucrat_desc",
+      "icon": "textures/traits/bureaucrat.png",
+      "opposites": ["charismatic"],
+
+      "modifiers": {
+        "add_admin_points": 6.0
+      },
+
+      "ministry_modifiers": {
+        "INTERIOR": {
+          "add_admin_points": 12.0
+        },
+        "ECONOMY": {
+          "add_money_income": 1.5,
+          "mul_industry_output": 4.0
+        }
+      }
+    },
+
+    {
+      "id": "loyal",
+      "description": "loyal_desc",
+      "icon": "textures/traits/loyal.png",
+      "opposites": ["iron_fist"],
+
+      "modifiers": {
+        "add_legitimacy": 2.0
+      },
+
+      "ministry_modifiers": {
+        "FOREIGN_AFFAIRS": {
+          "add_legitimacy": 1.0,
+          "mul_influence": 2.0
+        },
+        "WAR": {
+          "add_war_support": 2.0
+        }
+      }
+    },
+
+    {
+      "id": "analytical",
+      "description": "analytical_desc",
+      "icon": "textures/traits/analytical.png",
+      "opposites": ["strategist"],
+
+      "modifiers": {
+        "mul_industry_output": 3.0
+      },
+
+      "ministry_modifiers": {
+        "ECONOMY": {
+          "mul_industry_output": 7.0,
+          "add_money_income": 0.8
+        },
+        "RESEARCH": {
+          "mul_influence": 4.0
+        }
+      }
+    }
+  ]
+}

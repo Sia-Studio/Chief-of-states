@@ -1,0 +1,16 @@
+{
+  "id" : "state_1999",
+  "owner" : "MID",
+  "type" : "land",
+  "cantons" : [ 2283 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MID" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

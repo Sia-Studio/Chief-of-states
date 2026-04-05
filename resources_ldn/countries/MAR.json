@@ -1,0 +1,43 @@
+{
+  "id" : "MAR",
+  "hexa" : "#3366FF",
+  "capital" : 1261,
+  "ruling_party" : "party_liberal",
+  "characters" : [
+	"MAR_Werner_von_Schwyzburg",
+	"MAR_Ferdinand_III_von_Marienburg",
+	"MAR_Fritz_Luxemburg",
+	"MAR_Egon_Thill",
+	"MAR_Liselotte_Karbein",
+	"MAR_Adolf_von_Blumenthal",
+	"MAR_Klemens_Ledensbach",
+	"MAR_Julius_Hardenberg",
+	"MAR_Karl_Josef",
+	"MAR_Felix_Martung",
+	"MAR_Hedwig_Hirzgera"
+  ],
+  "titles": [
+    "kaiserreich",
+    "kanzler"
+  ],
+   "laws": {
+    "representation": "rep_monarchy",
+    "executive": "exec_parliamentary",
+    "suffrage_type": "suffrage_censitary"
+  },
+  "culture" : "Marovian",
+  "politics" : {
+    "parties_popularities" : {
+      "MAR_communist_party_of_marovia" : 10,
+      "MAR_drastist_party_of_marovia" : 20,
+      "MAR_worker_socialist_party_of_marovia" : 30,
+      "MAR_radical_democratic_party_of_marovia" : 30,
+      "MAR_party_of_the_tradition" : 47,
+      "MAR_peasant_party_of_marovia" : 8,
+      "MAR_party_of_reform_and_liberty" : 35,
+      "MAR_national_popular_party_of_marovia" : 10
+    },
+    "legal_parties" : [ "MAR_party_of_the_tradition", "MAR_peasant_party_of_marovia", "MAR_party_of_reform_and_liberty", "MAR_national_popular_party_of_marovia" ],
+    "illegal_parties" : [ "MAR_communist_party_of_marovia", "MAR_drastist_party_of_marovia", "MAR_worker_socialist_party_of_marovia", "MAR_radical_democratic_party_of_marovia" ]
+	}
+}

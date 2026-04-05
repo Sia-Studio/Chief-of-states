@@ -1,0 +1,13 @@
+gov.name.monarchy: "Monarchie"
+gov.name.monarchy.absolute: "Monarchie absolue"
+gov.name.monarchy.parliamentary: "Monarchie parlementaire"
+
+gov.name.republic.presidential.direct.biparty: "République présidentielle"
+gov.name.democracy.absolute_direct.direct.multiparty: "Démocratie directe"
+gov.name.dictatorship.absolute.corporatocracy.one_party: "Dictature"
+rep_republic: "République"
+rep_democracy: "Démocratie liquide"
+rep_monarchy: "Monarchie"
+rep_oligarchy: "Oligarchie"
+rep_dictatorship: "Dictature"
+rep_theocracy: "Théocratie"

@@ -1,0 +1,31 @@
+Remplacer tous les titles actifs par un seul
+{
+  "effects": {
+    "set_title": "emirate"
+  }
+}
+Ajouter un title sans retirer les autres
+{
+  "effects": {
+    "add_title": "emirate"
+  }
+}
+Retirer un title précis
+{
+  "effects": {
+    "remove_title": "emirate"
+  }
+}
+Effacer tous les titles actifs
+{
+  "effects": {
+    "clear_titles": "yes"
+  }
+}
+Exemple avec plusieurs effets
+{
+  "effects": {
+    "remove_title": "old_regime",
+    "add_title": "emirate"
+  }
+}

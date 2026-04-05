@@ -1,0 +1,21 @@
+category = political_reforms {
+    icon = "textures/icons/decisions/politics.png"
+	background = "textures/gui/decision_category_bg.png"
+    visible = {
+        #has_country_flag = unlocked_politics
+    }
+    allow = {
+        #stability > 40
+    }
+}
+
+category = social_system {
+    icon = "textures/icons/decisions/politics.png"
+	background = "textures/gui/decision_category_bg.png"
+    visible = {
+        #has_country_flag = unlocked_politics
+    }
+    allow = {
+        #stability > 40
+    }
+}

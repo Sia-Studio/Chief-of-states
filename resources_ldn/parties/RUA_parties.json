@@ -1,0 +1,53 @@
+{
+  "parties": [
+    {
+      "id": "RUA_drastist_party",
+      "color": "#2FFF6E",
+      "icon": "textures/gui/parties/party_liberal.png",
+      "ideology": "Socialism",
+      "position": 0
+    },
+    {
+      "id": "RUA_communist_party",
+      "color": "#F61919",
+      "icon": "textures/gui/parties/party_conservative.png",
+      "ideology": "Communism",
+      "position": -10
+    },
+    {
+      "id": "RUA_reformist_socialist_party",
+      "color": "#B35EA6",
+      "icon": "textures/gui/parties/party_workers.png",
+      "ideology": "Socialism",
+      "position": 10
+    },
+    {
+      "id": "RUA_Movement_of_radical_reforms",
+      "color": "#ACACAC",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Radicalism",
+      "position": 20
+    },
+	{
+      "id": "RUA_Party_of_Reconstruction",
+      "color": "#5EBAD5",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": 30
+    },
+	{
+      "id": "RUA_Party_of_national_restructuration",
+      "color": "#DC5A7E",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Conservatism",
+      "position": 40
+    },
+	{
+      "id": "RUA_Resurectionist_party",
+      "color": "#865E45",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 50
+    }
+  ]
+}

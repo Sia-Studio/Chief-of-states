@@ -1,0 +1,4425 @@
+=================================================
+FILE : fr\example\map\country\CountrySelector.java
+=================================================
+
+package fr.example.map.country;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+public class CountrySelector {
+
+    /**
+     * Sélection de pays via une fenêtre Swing (bloquante)
+     */
+    public static CountryData selectWithSwing(List<CountryData> countries) {
+
+        if (countries == null || countries.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    null,
+                    "Aucun pays disponible",
+                    "Erreur",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return null;
+        }
+
+        AtomicReference<CountryData> selectedRef = new AtomicReference<>();
+
+        JDialog dialog = new JDialog((Frame) null, "Sélection d'un pays", true);
+        dialog.setSize(600, 400);
+        dialog.setLocationRelativeTo(null);
+        dialog.setLayout(new BorderLayout());
+
+        // =========================
+        // TITRE
+        // =========================
+        JLabel title = new JLabel("Sélectionnez un pays", SwingConstants.CENTER);
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        title.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
+        dialog.add(title, BorderLayout.NORTH);
+
+        // =========================
+        // LISTE DES PAYS
+        // =========================
+        JPanel listPanel = new JPanel();
+        listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
+
+        ButtonGroup group = new ButtonGroup();
+
+        for (CountryData country : countries) {
+
+            JToggleButton button = new JToggleButton(country.getName());
+            button.setHorizontalAlignment(SwingConstants.LEFT);
+            button.setFont(button.getFont().deriveFont(Font.BOLD, 14f));
+            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+
+            // Couleur sélection (style Windows)
+            button.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+
+            // Drapeau (si dispo)
+            if (country.getFlagIcon() != null) {
+                Image img = country.getFlagIcon().getImage()
+                        .getScaledInstance(120, 60, Image.SCALE_SMOOTH);
+                button.setIcon(new ImageIcon(img));
+                button.setIconTextGap(20);
+            }
+
+            button.addActionListener(e -> selectedRef.set(country));
+
+            group.add(button);
+            listPanel.add(button);
+            listPanel.add(Box.createVerticalStrut(5));
+        }
+
+        JScrollPane scroll = new JScrollPane(listPanel);
+        dialog.add(scroll, BorderLayout.CENTER);
+
+        // =========================
+        // BOUTON CONTINUER
+        // =========================
+        JButton continueButton = new JButton("Continuer");
+        continueButton.setFont(continueButton.getFont().deriveFont(Font.BOLD));
+        continueButton.setPreferredSize(new Dimension(120, 40));
+
+        continueButton.addActionListener(e -> {
+            if (selectedRef.get() == null) {
+                JOptionPane.showMessageDialog(
+                        dialog,
+                        "Veuillez sélectionner un pays",
+                        "Information",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+            }
+            dialog.dispose();
+        });
+
+        JPanel bottom = new JPanel();
+        bottom.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        bottom.add(continueButton);
+        dialog.add(bottom, BorderLayout.SOUTH);
+
+        // =========================
+        // AFFICHAGE (BLOQUANT)
+        // =========================
+        dialog.setVisible(true);
+
+        return selectedRef.get();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\CountryService.java
+=================================================
+
+package fr.example.map.country;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import javax.swing.ImageIcon;
+import java.io.File;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * CountryService — COS WM
+ *
+ * Règles :
+ * - On N'UTILISE PLUS name pour l'affichage (affichage = traduction de l'ID)
+ * - On N'UTILISE PLUS flag dans le JSON
+ *   => flagPath = "textures/flags/DRP_<ID>.png"
+ */
+public final class CountryService {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "countries");
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private static final Map<String, CountryData> REGISTRY =
+            new HashMap<>();
+
+    private CountryService() {}
+
+    // =================================================
+    // LOAD ALL
+    // =================================================
+    public static List<CountryData> loadAll() {
+
+        REGISTRY.clear();
+
+        if (!Files.isDirectory(ROOT)) {
+            throw new RuntimeException("countries/ directory missing: " + ROOT);
+        }
+
+        List<CountryData> out = new ArrayList<>();
+
+        try (var s = Files.list(ROOT)) {
+            s.filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .sorted(Comparator.comparing(Path::toString))
+                    .forEach(p -> {
+                        CountryData data = loadOne(p.toFile());
+                        if (data != null) {
+                            REGISTRY.put(data.getId(), data);
+                            out.add(data);
+                        }
+                    });
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to load countries", e);
+        }
+
+        System.out.println("[COUNTRIES] Loaded " + out.size() + " countries");
+        return out;
+    }
+
+    private static CountryData loadOne(File file) {
+
+        try {
+            JsonNode root = MAPPER.readTree(file);
+
+            String id = text(root, "id");
+            if (id == null || id.isBlank()) {
+                System.err.println("[COUNTRIES] Missing id in " + file.getName());
+                return null;
+            }
+            id = id.trim();
+
+            // name conservé pour debug uniquement (peut être absent)
+            String rawName = optText(root, "name");
+
+            String hexa = optText(root, "hexa");
+            int capital = root.path("capital").asInt(0);
+            String rulingParty = optText(root, "ruling_party");
+            String culture = optText(root, "culture");
+
+            // characters (IDs)
+            List<String> characters = new ArrayList<>();
+            JsonNode chars = root.path("characters");
+            if (chars.isArray()) {
+                for (JsonNode n : chars) {
+                    String v = n.asText(null);
+                    if (v != null && !v.isBlank()) characters.add(v.trim());
+                }
+            }
+
+            // roles
+            Map<String, String> roles = new HashMap<>();
+            JsonNode rolesNode = root.path("roles");
+            if (rolesNode.isObject()) {
+                rolesNode.fields().forEachRemaining(e -> {
+                    String k = e.getKey();
+                    String v = e.getValue().asText();
+                    if (k != null && !k.isBlank()) {
+                        roles.put(k.trim(), v);
+                    }
+                });
+            }
+
+            // ✅ flag auto
+            String flagPath = buildFlagPath(id);
+            ImageIcon icon = loadFlagIcon(flagPath);
+
+            return new CountryData(
+                    id,
+                    rawName,
+                    hexa,
+                    capital,
+                    rulingParty,
+                    culture,
+                    flagPath,
+                    icon,
+                    characters,
+                    roles
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse country: " + file.getName(), e);
+        }
+    }
+
+    // =================================================
+    // ACCESS
+    // =================================================
+    public static CountryData getById(String id) {
+        if (id == null) return null;
+        return REGISTRY.get(id);
+    }
+
+    // =================================================
+    // FLAGS
+    // =================================================
+    public static String buildFlagPath(String countryId) {
+        return "textures/flags/DRP_" + countryId + ".png";
+    }
+
+    private static ImageIcon loadFlagIcon(String flagPath) {
+        if (flagPath == null || flagPath.isBlank()) return new ImageIcon();
+        Path p = Paths.get("resources_ldn").resolve(flagPath);
+        if (!Files.exists(p)) {
+            // pas fatal : on garde une icône vide
+            System.err.println("[COUNTRIES] Missing flag: " + p);
+            return new ImageIcon();
+        }
+        return new ImageIcon(p.toString());
+    }
+
+    // =================================================
+    // OWNER COLORS (utilisé par StateMapRenderer)
+    // =================================================
+    public static Map<String, Integer> buildOwnerColors() {
+        Map<String, Integer> out = new HashMap<>();
+        for (CountryData c : REGISTRY.values()) {
+            int argb = parseHexaToARGB(c.getHexa());
+            out.put(c.getId(), argb);
+        }
+        return out;
+    }
+
+    private static int parseHexaToARGB(String hexa) {
+        if (hexa == null || hexa.isBlank()) {
+            return 0xFF777777;
+        }
+        String h = hexa.trim();
+        if (h.startsWith("#")) h = h.substring(1);
+        if (h.length() != 6) return 0xFF777777;
+
+        try {
+            int rgb = Integer.parseInt(h, 16);
+            return 0xFF000000 | rgb;
+        } catch (Exception e) {
+            return 0xFF777777;
+        }
+    }
+
+    // =================================================
+    // JSON HELPERS
+    // =================================================
+    private static String text(JsonNode root, String field) {
+        JsonNode n = root.get(field);
+        return n != null ? n.asText(null) : null;
+    }
+
+    private static String optText(JsonNode root, String field) {
+        String v = text(root, field);
+        return v != null ? v : null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\selection\CountrySelectionContext.java
+=================================================
+
+package fr.example.map.country.selection;
+
+import fr.example.map.country.CountryData;
+
+public final class CountrySelectionContext {
+
+    private static CountryData hovered;
+    private static CountryData selected;
+    private static boolean confirmed;
+
+    private CountrySelectionContext() {}
+
+    public static void hover(CountryData c) {
+        hovered = c;
+    }
+
+    public static void select(CountryData c) {
+        selected = c;
+    }
+
+    public static CountryData getHovered() {
+        return hovered;
+    }
+
+    public static CountryData getSelected() {
+        return selected;
+    }
+
+    public static void confirm() {
+        confirmed = true;
+    }
+
+    public static boolean isConfirmed() {
+        return confirmed;
+    }
+
+    public static void reset() {
+        hovered = null;
+        selected = null;
+        confirmed = false;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\selection\CountrySelectionController.java
+=================================================
+
+package fr.example.map.country.selection;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import fr.example.GameContext;
+import fr.example.game.World;
+import fr.example.game.country.CountryRuntime;
+import fr.example.ideology.Ideology;
+import fr.example.ideology.IdeologyService;
+import fr.example.json.CountryJsonLoader;
+import fr.example.map.MapPanel;
+import fr.example.map.country.CountryData;
+
+import java.util.List;
+
+/**
+ * Contrôleur de sélection du pays joueur.
+ *
+ * RÈGLES COS-WM :
+ * - La sélection est GUI-only
+ * - Le CountryRuntime est créé UNE SEULE FOIS
+ * - Le JSON source est injecté AU MOMENT DE LA CRÉATION
+ */
+public final class CountrySelectionController {
+
+    private static CountryData selected;
+    private static boolean active;
+
+    private CountrySelectionController() {}
+
+    // =================================================
+    // START
+    // =================================================
+    public static void start(
+            List<CountryData> countries,
+            MapPanel mapPanel
+    ) {
+        selected = null;
+        active = true;
+
+        GuiCountrySelectionController.clear();
+
+        System.out.println("[COUNTRY] Selection mode started");
+    }
+
+    // =================================================
+    // SELECT
+    // =================================================
+    public static void select(CountryData country) {
+
+        if (!active || country == null) return;
+        if (selected == country) return;
+
+        selected = country;
+
+        System.out.println(
+                "[COUNTRY] Selected " + country.getId()
+        );
+
+        GuiCountrySelectionController.update(country);
+    }
+
+    // =================================================
+    // CONFIRM
+    // =================================================
+    public static void confirm() {
+
+        if (!active || selected == null) {
+            System.out.println("[COUNTRY] confirm ignored");
+            return;
+        }
+
+        // 🔒 verrou immédiat
+        active = false;
+
+        World world = GameContext.getWorld();
+
+        CountryRuntime runtime =
+                world.getCountry(selected.getId());
+
+        if (runtime == null) {
+
+            Ideology ideology =
+                    new IdeologyService().getDefaultIdeology();
+
+            if (ideology == null) {
+                throw new IllegalStateException(
+                        "No ideology available for " + selected.getId()
+                );
+            }
+
+            // 🔥 JSON SOURCE — OBLIGATOIRE POUR CRI
+            JsonNode countryJson =
+                    CountryJsonLoader.load(selected.getId());
+
+            runtime = new CountryRuntime(
+                    selected,
+                    ideology,
+                    countryJson
+            );
+
+            world.addCountry(runtime);
+        }
+
+        GameContext.setPlayerCountry(runtime);
+
+        System.out.println(
+                "[COUNTRY] Player country = " + runtime.getId()
+        );
+    }
+
+    // =================================================
+    // GETTERS
+    // =================================================
+    public static boolean isActive() {
+        return active;
+    }
+
+    public static CountryData getSelected() {
+        return selected;
+    }
+
+    public static boolean hasSelectedCountry() {
+        return selected != null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\selection\CountrySelectionProvider.java
+=================================================
+
+package fr.example.map.country.selection;
+
+import fr.example.map.country.CountryData;
+
+import java.util.List;
+
+public interface CountrySelectionProvider {
+
+    /**
+     * Lance l'écran de sélection de pays
+     * Retourne le pays sélectionné UNE FOIS CONFIRMÉ
+     */
+    CountryData select(List<CountryData> countries);
+}
+
+
+=================================================
+FILE : fr\example\map\country\selection\CountrySelectionState.java
+=================================================
+
+package fr.example.map.country.selection;
+
+import fr.example.map.country.CountryData;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class CountrySelectionState {
+
+    private final Map<String, CountryData> countries = new HashMap<>();
+
+    private CountryData selected;
+    private boolean confirmed;
+
+    public CountrySelectionState(List<CountryData> list) {
+        for (CountryData c : list) {
+            countries.put(c.getId(), c);
+        }
+    }
+
+    public CountryData getCountry(String id) {
+        return countries.get(id);
+    }
+
+    public void select(CountryData country) {
+        this.selected = country;
+    }
+
+    public CountryData getSelected() {
+        return selected;
+    }
+
+    public void confirm() {
+        confirmed = true;
+    }
+
+    public boolean isConfirmed() {
+        return confirmed;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\selection\GuiCountrySelectionController.java
+=================================================
+
+package fr.example.map.country.selection;
+
+import fr.example.characters.CharacterRegistry;
+import fr.example.conditions.ConditionContext;
+import fr.example.gui.GuiContext;
+import fr.example.characters.CharacterData;
+import fr.example.map.country.CountryData;
+
+/**
+ * Injection des informations du pays sélectionné
+ * dans le GUI.
+ *
+ * ⚠️ NE TOUCHE PAS AU GAMESTATE
+ * ⚠️ NE CRÉE RIEN
+ * ⚠️ NE RÉSOUT RIEN
+ */
+public final class GuiCountrySelectionController {
+
+    private static final String GENERIC_PRESIDENT =
+            "textures/portraits/generic_president.png";
+    private static final String GENERIC_PM =
+            "textures/portraits/generic_pm.png";
+
+    private GuiCountrySelectionController() {}
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    public static void update(CountryData c) {
+
+        if (c == null) {
+            clear();
+            return;
+        }
+
+        System.out.println(
+                "[GUI] Country UI update " + c.getId()
+        );
+
+        // =========================
+        // COUNTRY CORE
+        // =========================
+        set("country_id", c.getId());
+        set("country_name", c.getName());
+        set("country_flag", c.getFlagPath());
+
+        // =========================
+        // CHARACTERS (RUNTIME)
+        // =========================
+        applyRole(
+                c.getId(),
+                "president",
+                "character_president_name",
+                "character_president_portrait",
+                GENERIC_PRESIDENT
+        );
+
+        applyRole(
+                c.getId(),
+                "pm",
+                "character_pm_name",
+                "character_pm_portrait",
+                GENERIC_PM
+        );
+
+        // =========================
+        // CONDITIONS
+        // =========================
+        ConditionContext ctx = GuiContext.getConditionContext();
+        ctx.setCountryId(c.getId());
+        ctx.setRulingParty(c.getRulingParty());
+    }
+
+    // =================================================
+    // CLEAR
+    // =================================================
+    public static void clear() {
+
+        set("country_id", "DRP_None");
+        set("country_name", "Aucun pays");
+        set("country_flag", "textures/flags/DRP_None.png");
+
+        set("character_president_name", "");
+        set("character_president_portrait", GENERIC_PRESIDENT);
+
+        set("character_pm_name", "");
+        set("character_pm_portrait", GENERIC_PM);
+
+        ConditionContext ctx = GuiContext.getConditionContext();
+        ctx.setCountryId(null);
+        ctx.setRulingParty(null);
+    }
+
+    // =================================================
+    // HELPERS
+    // =================================================
+    private static void set(String key, String value) {
+        GuiContext.set(key, value != null ? value : "");
+    }
+
+    private static void applyRole(
+            String countryId,
+            String role,
+            String nameKey,
+            String portraitKey,
+            String fallbackPortrait
+    ) {
+        CharacterData c =
+                CharacterRegistry.getSingleForRole(
+                        countryId,
+                        role
+                );
+
+        set(nameKey, c != null ? c.getName() : "");
+        set(
+                portraitKey,
+                (c != null && c.getPortraitTexture() != null)
+                        ? c.getPortraitTexture()
+                        : fallbackPortrait
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\selection\MapCountrySelectionListener.java
+=================================================
+
+package fr.example.map.country.selection;
+
+import fr.example.diplomacy.CountryClickListener;
+import fr.example.diplomacy.CountryClickResult;
+import fr.example.map.State;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import org.lwjgl.glfw.GLFW;
+
+public class MapCountrySelectionListener
+        implements CountryClickListener {
+
+    @Override
+    public void onCountryClicked(
+            CountryClickResult result,
+            int button
+    ) {
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (result == null) return;
+
+        State state = result.getState();
+        if (state == null) return;
+
+        String ownerId = state.getOwner();
+        if (ownerId == null || ownerId.isBlank()) return;
+
+        CountryData country =
+                CountryService.getById(ownerId);
+
+        if (country == null) return;
+
+        CountrySelectionController.select(country);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\HighlightRenderer.java
+=================================================
+
+// =======================================================
+// CC — HighlightRenderer (nettoyage : retire le carré rouge debug)
+// =======================================================
+package fr.example.map;
+
+import java.util.List;
+
+import static org.lwjgl.opengl.GL11.*;
+
+public final class HighlightRenderer {
+
+    private HighlightRenderer() {}
+
+    private static float time = 0f;
+
+    public static void renderGlint(
+            List<int[]> statePixels,
+            List<int[]> cantonBorderPixels
+    ) {
+        if ((statePixels == null || statePixels.isEmpty())
+                && (cantonBorderPixels == null || cantonBorderPixels.isEmpty())) {
+            return;
+        }
+
+        time += 0.05f;
+
+        float alpha =
+                (float) ((Math.sin(time) + 1.0) * 0.25f + 0.1f);
+
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        // GLINT BLANC — ÉTAT
+        if (statePixels != null && !statePixels.isEmpty()) {
+            glColor4f(1f, 1f, 1f, alpha);
+
+            glBegin(GL_QUADS);
+            for (int[] p : statePixels) {
+                float x = p[0];
+                float y = p[1];
+
+                glVertex2f(x,     y);
+                glVertex2f(x + 1, y);
+                glVertex2f(x + 1, y + 1);
+                glVertex2f(x,     y + 1);
+            }
+            glEnd();
+        }
+
+        // GLINT OR — BORDURES DE CANTON (CONTINU si getCantonBorderPixels est OK)
+        if (cantonBorderPixels != null && !cantonBorderPixels.isEmpty()) {
+            glColor4f(1f, 0.85f, 0.2f, alpha);
+
+            glBegin(GL_QUADS);
+            for (int[] p : cantonBorderPixels) {
+                float x = p[0];
+                float y = p[1];
+
+                glVertex2f(x,     y);
+                glVertex2f(x + 1, y);
+                glVertex2f(x + 1, y + 1);
+                glVertex2f(x,     y + 1);
+            }
+            glEnd();
+        }
+
+        // reset
+        glColor4f(1f, 1f, 1f, 1f);
+        glDisable(GL_BLEND);
+        glEnable(GL_TEXTURE_2D);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\MapInputController.java
+=================================================
+
+package fr.example.map;
+
+import fr.example.gui.GuiManager;
+import fr.example.input.MapClickSystem;
+import fr.example.input.MapDragSystem;
+import fr.example.input.MapZoomSystem;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Contrôleur d'input MAP.
+ *
+ * RÈGLES COS WM :
+ * - AUCUNE interaction MAP si la souris est sur une zone GUI active
+ * - PRESS = intention
+ * - RELEASE = décision finale
+ * - Revalidation GUI obligatoire
+ *
+ * FIX CRITIQUE :
+ * - On convertit WINDOW -> FRAMEBUFFER (HiDPI)
+ * - Ensuite on appelle isMouseOverGuiFramebuffer (PAS isMouseOverGui(window,...))
+ *   sinon on double-convertit et la GUI ne bloque plus la map => "double clic"
+ */
+public final class MapInputController {
+
+    private final MapClickSystem clickSystem;
+    private final MapDragSystem dragSystem;
+    private final MapZoomSystem zoomSystem;
+
+    // =========================
+    // ÉTAT
+    // =========================
+    private boolean pressStarted = false;
+    private boolean mapCandidate = false;
+
+    private long pressWindow;
+
+    public MapInputController(MapPanel panel) {
+        this.clickSystem = new MapClickSystem(panel);
+        this.dragSystem  = new MapDragSystem(panel);
+        this.zoomSystem  = new MapZoomSystem(panel);
+    }
+
+    // =================================================
+    // GLFW COORDS -> FRAMEBUFFER COORDS (HiDPI)
+    // =================================================
+    private static double[] toFramebufferCoords(long window, double x, double y) {
+
+        int[] ww = new int[1];
+        int[] wh = new int[1];
+        int[] fw = new int[1];
+        int[] fh = new int[1];
+
+        GLFW.glfwGetWindowSize(window, ww, wh);
+        GLFW.glfwGetFramebufferSize(window, fw, fh);
+
+        int winW = Math.max(1, ww[0]);
+        int winH = Math.max(1, wh[0]);
+        int fbW  = Math.max(1, fw[0]);
+        int fbH  = Math.max(1, fh[0]);
+
+        double sx = x * (fbW / (double) winW);
+        double sy = y * (fbH / (double) winH);
+
+        return new double[]{sx, sy};
+    }
+
+    // =================================================
+    // CALLBACK GLFW — PRESS / RELEASE
+    // =================================================
+    public void onMouseButton(
+            int button,
+            int action,
+            double x,
+            double y,
+            long window
+    ) {
+        if (window == 0) return;
+
+        // ✅ conversion coords pour cohérence GUI/map
+        double[] fb = toFramebufferCoords(window, x, y);
+        double mx = fb[0];
+        double my = fb[1];
+
+        // =========================
+        // PRESS → intention seulement
+        // =========================
+        if (action == GLFW.GLFW_PRESS) {
+
+            pressStarted = true;
+            mapCandidate = false;
+            pressWindow = window;
+
+            // ✅ IMPORTANT : mx/my SONT DÉJÀ en framebuffer coords
+            boolean overGui = GuiManager.isMouseOverGuiFramebuffer(mx, my);
+
+            // 🔒 souris sur GUI => MAP BLOQUÉE (gauche + droite)
+            if (overGui) {
+                dragSystem.cancel();
+                return;
+            }
+
+            // ✅ MAP candidate
+            mapCandidate = true;
+            clickSystem.onPress(button, mx, my, window);
+            dragSystem.onPress(button, mx, my);
+            return;
+        }
+
+        // =========================
+        // RELEASE → décision finale
+        // =========================
+        if (action == GLFW.GLFW_RELEASE) {
+
+            if (!pressStarted) return;
+            pressStarted = false;
+
+            // ✅ IMPORTANT : framebuffer check
+            boolean overGuiNow = GuiManager.isMouseOverGuiFramebuffer(mx, my);
+
+            // 🔒 release sur GUI => annulation
+            if (overGuiNow) {
+                dragSystem.cancel();
+                mapCandidate = false;
+                return;
+            }
+
+            // ✅ MAP confirmée
+            if (mapCandidate) {
+                clickSystem.onRelease(button, mx, my, window);
+                dragSystem.onRelease(button);
+            }
+
+            mapCandidate = false;
+        }
+    }
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    public void update(long window) {
+
+        if (!mapCandidate) return;
+        if (window == 0) return;
+
+        double[] mx = new double[1];
+        double[] my = new double[1];
+        GLFW.glfwGetCursorPos(window, mx, my);
+
+        double[] fb = toFramebufferCoords(window, mx[0], my[0]);
+        double fx = fb[0];
+        double fy = fb[1];
+
+        // 🔒 si on passe sur GUI pendant un press/drag => cancel immédiat
+        if (GuiManager.isMouseOverGuiFramebuffer(fx, fy)) {
+            dragSystem.cancel();
+            mapCandidate = false;
+            return;
+        }
+
+        clickSystem.update();
+    }
+
+    // =================================================
+    // MOVE
+    // =================================================
+    public void onMouseMove(double x, double y, long window) {
+
+        if (!mapCandidate) return;
+        if (window == 0) return;
+
+        double[] fb = toFramebufferCoords(window, x, y);
+        double mx = fb[0];
+        double my = fb[1];
+
+        // 🔒 entrer dans GUI => stop map
+        if (GuiManager.isMouseOverGuiFramebuffer(mx, my)) {
+            dragSystem.cancel();
+            mapCandidate = false;
+            return;
+        }
+
+        dragSystem.onMove(mx, my);
+    }
+
+    // =================================================
+    // SCROLL
+    // =================================================
+    public void onScroll(
+            double yOffset,
+            long window,
+            double mouseX,
+            double mouseY
+    ) {
+        if (window == 0) return;
+
+        double[] fb = toFramebufferCoords(window, mouseX, mouseY);
+        double mx = fb[0];
+        double my = fb[1];
+
+        // 🔒 GUI bloque l’input zoom si souris sur GUI
+        if (GuiManager.isMouseOverGuiFramebuffer(mx, my)) {
+            return;
+        }
+
+        zoomSystem.onScroll(yOffset);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\MapPanel.java
+=================================================
+
+// file: src/main/java/fr/example/map/MapPanel.java
+package fr.example.map;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.GameContext;
+import fr.example.GameState;
+import fr.example.GameStateManager;
+import fr.example.buildings.construction.ConstructionMode;
+import fr.example.buildings.construction.ConstructionPipelineService;
+import fr.example.diplomacy.DiplomacyUIController;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.territories.TerritoriesGuiController;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import fr.example.map.country.selection.CountrySelectionController;
+import fr.example.map.mappanelgroup.MapCamera;
+import fr.example.map.mappanelgroup.MapGlintSystem;
+import fr.example.map.mappanelgroup.MapViewport;
+import fr.example.map.ui.StateInfoController;
+import fr.example.territories.TerritoriesService;
+import fr.example.territories.TerritorySelection;
+import fr.example.ui.BitmapText;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+
+import static org.lwjgl.opengl.GL11.*;
+
+public final class MapPanel {
+
+    private static final String BASE_MAP =
+            "resources_ldn/map/base_map.png";
+
+    private static final String CANTON_BMP =
+            "resources_ldn/map/cantons/cantons.bmp";
+
+    private static final String CANTONS_CSV_A =
+            "resources_ldn/map/cantons/cantons.csv";
+    private static final String CANTONS_CSV_B =
+            "resources_ldn/map/cantons.csv";
+
+    private static final String HIGHWAY_JSON =
+            "resources_ldn/map/cantons/highway.json";
+    private static final String RAILWAY_JSON =
+            "resources_ldn/map/cantons/railway.json";
+    private static final String SUBWAY_JSON =
+            "resources_ldn/map/cantons/subway.json";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final int baseTextureId;
+    private final int textureId;
+
+    // ✅ overlay links (pixel-perfect)
+    private final int linksTextureId;
+    private BufferedImage linksOverlay;
+
+    // ✅ overlay build mode (optimisé)
+    private final int buildModeOverlayTexId;
+    private final BufferedImage buildModeOverlay;
+    private final int[] buildPix; // direct int[] backing
+
+    // ✅ overlay territories selection (LSHIFT)
+    private final int territoriesSelectionTexId;
+    private final BufferedImage territoriesSelectionOverlay;
+    private final int[] selectionPix;
+
+    private final StateMapRenderer renderer;
+
+    // ✅ pour update partiel
+    private final Map<String, State> states;
+    private final Map<Integer, Integer> rgbToCantonId;
+    private final Map<String, Integer> ownerColors;
+
+    private final MapViewport viewport;
+    private final MapCamera camera = new MapCamera();
+    private final MapGlintSystem glintSystem;
+
+    private State hoveredState;
+    private Integer hoveredCanton;
+
+    private long currentWindow;
+
+    // =================================================
+    // LINKS
+    // =================================================
+    private final Map<Integer, int[]> cantonCenters; // cantonId -> {cx, cy}
+
+    private final List<List<Integer>> highwayPaths;
+    private final List<List<Integer>> railwayPaths;
+    private final List<List<Integer>> subwayPaths;
+
+    private final Map<Integer, fr.example.map.cantons.CantonType> cantonTypes;
+    private final boolean[][] walkable;
+
+    private static final int COLOR_HIGHWAY = 0xFF8C8C8C;
+    private static final int COLOR_RAILWAY = 0xFF8C5226;
+    private static final int COLOR_SUBWAY  = 0xFFCCC5B5;
+
+    private static final byte BIT_HIGHWAY = 1;
+    private static final byte BIT_RAILWAY = 2;
+    private static final byte BIT_SUBWAY  = 4;
+
+    private static final int OVERLAP_PENALTY = 60;
+
+    // =================================================
+    // BUILD MODE COLORS
+    // - ocean => transparent
+    // - autre pays => gris
+    // - à nous => vert
+    // - queued => bleu
+    // =================================================
+    private static final int OVL_GREEN = 0x5500FF00;
+    private static final int OVL_BLUE  = 0x550000FF;
+    private static final int OVL_GRAY  = 0x55999999;
+
+    // =================================================
+    // TERRITORIES LSHIFT SELECTION COLOR (bleu clair)
+    // =================================================
+    private static final int OVL_SELECT = 0x5544CCFF;
+
+    // =================================================
+    // CANTON RASTER CACHE (runs + bbox)
+    // =================================================
+    private static final class Run {
+        final int y;
+        final int x0;
+        final int x1; // inclusive
+        Run(int y, int x0, int x1) { this.y = y; this.x0 = x0; this.x1 = x1; }
+    }
+    private static final class Rect {
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        void add(int x, int y) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+        boolean valid() { return minX <= maxX && minY <= maxY; }
+        int w() { return maxX - minX + 1; }
+        int h() { return maxY - minY + 1; }
+    }
+
+    private final Map<Integer, List<Run>> cantonRuns = new HashMap<>();
+    private final Map<Integer, Rect> cantonBounds = new HashMap<>();
+
+    // =================================================
+    // UPLOAD SCRATCH (évite allocateDirect à chaque clic)
+    // =================================================
+    private ByteBuffer scratch = BufferUtils.createByteBuffer(1024 * 1024);
+
+    private void ensureScratch(int bytes) {
+        if (scratch == null || scratch.capacity() < bytes) {
+            scratch = BufferUtils.createByteBuffer(Math.max(bytes, 1024 * 1024));
+        }
+        scratch.clear();
+        scratch.limit(bytes);
+    }
+
+    public MapPanel(
+            BufferedImage politicalMap,
+            StateMapRenderer renderer,
+            Map<String, State> states,
+            Map<Integer, Integer> rgbToCantonId,
+            Map<String, Integer> ownerColors
+    ) {
+        this.renderer = renderer;
+        this.states = states;
+        TerritoriesService.bindStatesMap(states);
+        this.rgbToCantonId = rgbToCantonId;
+        this.ownerColors = ownerColors;
+
+        try {
+            BufferedImage baseMap =
+                    ImageIO.read(new File(BASE_MAP));
+
+            this.viewport = new MapViewport(
+                    baseMap.getWidth(),
+                    baseMap.getHeight()
+            );
+
+            this.baseTextureId = uploadTexture(baseMap);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to load base_map.png", e);
+        }
+
+        this.textureId = uploadTexture(politicalMap);
+        this.glintSystem = new MapGlintSystem(renderer);
+
+        this.cantonTypes = loadCantonTypesFromCsv();
+        this.cantonCenters = computeCantonCenters();
+
+        this.highwayPaths = loadPathsOnlySafeFiltered(HIGHWAY_JSON);
+        this.railwayPaths = loadPathsOnlySafeFiltered(RAILWAY_JSON);
+        this.subwayPaths  = loadPathsOnlySafeFiltered(SUBWAY_JSON);
+
+        filterOceanCantonsInPaths(this.highwayPaths);
+        filterOceanCantonsInPaths(this.railwayPaths);
+        filterOceanCantonsInPaths(this.subwayPaths);
+
+        this.walkable = buildWalkableMask();
+
+        this.linksOverlay = buildLinksOverlay();
+        this.linksTextureId = uploadTexture(this.linksOverlay);
+
+        // =============================================
+        // BUILD MODE OVERLAY (optimisé)
+        // =============================================
+        buildCantonRunsAndBounds();
+
+        this.buildModeOverlay = new BufferedImage(
+                renderer.getMapWidth(),
+                renderer.getMapHeight(),
+                BufferedImage.TYPE_INT_ARGB
+        );
+        this.buildPix = ((DataBufferInt) buildModeOverlay.getRaster().getDataBuffer()).getData();
+        Arrays.fill(buildPix, 0x00000000);
+        this.buildModeOverlayTexId = uploadTexture(this.buildModeOverlay);
+
+        // =============================================
+        // TERRITORIES SELECTION OVERLAY (LSHIFT)
+        // =============================================
+        this.territoriesSelectionOverlay = new BufferedImage(
+                renderer.getMapWidth(),
+                renderer.getMapHeight(),
+                BufferedImage.TYPE_INT_ARGB
+        );
+        this.selectionPix = ((DataBufferInt) territoriesSelectionOverlay.getRaster().getDataBuffer()).getData();
+        Arrays.fill(selectionPix, 0x00000000);
+        this.territoriesSelectionTexId = uploadTexture(this.territoriesSelectionOverlay);
+
+        TerritorySelection.forceDirty();
+    }
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    public void update(long window) {
+
+        currentWindow = window;
+        viewport.update(window);
+
+        double[] mx = new double[1];
+        double[] my = new double[1];
+        GLFW.glfwGetCursorPos(window, mx, my);
+
+        float[] world = viewport.windowToWorld(
+                mx[0], my[0],
+                camera.getCamX(),
+                camera.getCamY(),
+                camera.getZoom()
+        );
+
+        if (world == null) {
+            hoveredState = null;
+            hoveredCanton = null;
+            return;
+        }
+
+        int wx = (int) world[0];
+        int wy = (int) world[1];
+
+        if (wx < 0 || wy < 0
+                || wx >= renderer.getMapWidth()
+                || wy >= renderer.getMapHeight()) {
+
+            hoveredState = null;
+            hoveredCanton = null;
+            return;
+        }
+
+        hoveredState = renderer.getStateAtPixel(wx, wy);
+        hoveredCanton = renderer.getCantonAtPixel(wx, wy);
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    public void render(long window) {
+
+        // =================================================
+        // ✅ political dirty — consume plusieurs invalidations par frame
+        // + support "__TOPO__" (split/merge)
+        // =================================================
+        for (int iter = 0; iter < 64; iter++) {
+
+            String dirty = MapRenderInvalidation.consumePoliticalDirtyStateId();
+            if (dirty == null) break;
+
+            if ("__TOPO__".equals(dirty) || "__ALL__".equals(dirty)) {
+                rebuildPoliticalTexture();
+                continue;
+            }
+
+            State s = states.get(dirty);
+            StateMapRenderer.DirtyRect r =
+                    renderer.updateOwnerForState(s, ownerColors);
+
+            if (r != null) {
+                updateTextureRectFast(
+                        textureId,
+                        renderer.getPoliticalMap(),
+                        r.x(), r.y(), r.w(), r.h()
+                );
+            } else {
+                rebuildPoliticalTexture();
+            }
+        }
+
+        // ✅ links overlay dirty (highway/railway/subway)
+        if (MapRenderInvalidation.consumeLinksDirty()) {
+            this.linksOverlay = buildLinksOverlay();
+            updateTextureFullFast(linksTextureId, linksOverlay);
+        }
+
+        // ✅ build-mode overlay : rebuilt seulement enter/exit
+        if (ConstructionMode.consumeBaseDirty()) {
+            rebuildBuildModeOverlayBase();
+            updateTextureFullFast(buildModeOverlayTexId, buildModeOverlay);
+        }
+
+        // ✅ territories selection overlay : rebuilt sur dirty selection
+        if (TerritorySelection.consumeDirty()) {
+            rebuildTerritoriesSelectionOverlay();
+            updateTextureFullFast(territoriesSelectionTexId, territoriesSelectionOverlay);
+        }
+
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        viewport.update(window);
+
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(
+                0,
+                viewport.getScreenWidth(),
+                viewport.getScreenHeight(),
+                0,
+                -1,
+                1
+        );
+
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+
+        glPushMatrix();
+
+        glTranslatef(
+                -camera.getCamX() * camera.getZoom(),
+                -camera.getCamY() * camera.getZoom(),
+                0
+        );
+        glScalef(camera.getZoom(), camera.getZoom(), 1f);
+
+        float w = renderer.getMapWidth();
+        float h = renderer.getMapHeight();
+
+        glEnable(GL_TEXTURE_2D);
+
+        // base
+        glDisable(GL_BLEND);
+        glBindTexture(GL_TEXTURE_2D, baseTextureId);
+        drawQuad(w, h);
+
+        // political
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glBindTexture(GL_TEXTURE_2D, textureId);
+        drawQuad(w, h);
+
+        // links
+        glBindTexture(GL_TEXTURE_2D, linksTextureId);
+        drawQuad(w, h);
+
+        // build overlay (transparent ok)
+        glBindTexture(GL_TEXTURE_2D, buildModeOverlayTexId);
+        drawQuad(w, h);
+
+        // territories selection overlay (bleu clair)
+        glBindTexture(GL_TEXTURE_2D, territoriesSelectionTexId);
+        drawQuad(w, h);
+
+        glDisable(GL_BLEND);
+
+        // glint
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glintSystem.render(camera.getZoom());
+        glDisable(GL_BLEND);
+
+        glPopMatrix();
+
+        renderConstructionCounts();
+    }
+
+    private void rebuildPoliticalTexture() {
+        try {
+            BufferedImage img = renderer.renderStates(states, rgbToCantonId, ownerColors);
+            updateTextureFullFast(textureId, img);
+            System.out.println("[MAP][POLITICAL] full refresh");
+        } catch (Exception e) {
+            System.err.println("[MAP][POLITICAL] refresh failed: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private void drawQuad(float w, float h) {
+        glBegin(GL_QUADS);
+        glTexCoord2f(0, 0); glVertex2f(0, 0);
+        glTexCoord2f(1, 0); glVertex2f(w, 0);
+        glTexCoord2f(1, 1); glVertex2f(w, h);
+        glTexCoord2f(0, 1); glVertex2f(0, h);
+        glEnd();
+    }
+
+    // =================================================
+    // MAP ACTIONS
+    // =================================================
+    public void onLeftPress(double x, double y) { camera.startDrag(x, y); }
+    public void onLeftRelease(double x, double y) { camera.stopDrag(); }
+    public void dragCamera(double x, double y) { camera.drag(x, y); }
+
+    /**
+     * ✅ FIX: un SEUL bloc ConstructionMode.isActive() (plus de double code).
+     */
+    public void onLeftClick(double x, double y) {
+
+        if (hoveredState == null) return;
+
+        // =================================================
+        // TERRITORIES : LSHIFT + LEFT CLICK => toggle sélection canton (bleu clair)
+        // =================================================
+        if (isTerritoriesScreenActive()) {
+            if (hoveredState.isOcean()) return;
+            if (hoveredCanton == null) return;
+
+            boolean shift =
+                    (currentWindow != 0)
+                            && GLFW.glfwGetKey(currentWindow, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS;
+
+            if (shift) {
+                boolean nowSelected = TerritorySelection.toggle(hoveredCanton);
+                setCantonSelectedOverlayFast(hoveredCanton, nowSelected);
+
+                try { TerritoriesGuiController.update(); } catch (Throwable ignored) {}
+                return;
+            }
+        }
+
+        // =================================================
+        // BUILD MODE CLICK :
+        // - si link selected => clic A puis clic B => create link
+        // - sinon => +1 chantier sur canton
+        // =================================================
+        if (ConstructionMode.isActive()) {
+
+            if (hoveredState.isOcean()) return;
+            if (hoveredCanton == null) return;
+
+            CountryRuntime pc = GameContext.getPlayerCountryOrNull();
+            String playerId = (pc != null && pc.getData() != null) ? pc.getData().getId() : null;
+
+            if (playerId != null && !playerId.isBlank()) {
+                String owner = hoveredState.getOwner();
+                if (owner == null || !owner.equals(playerId)) return;
+            }
+
+            // ✅ link-building : A puis B
+            if (ConstructionMode.isLinkSelected()) {
+                ConstructionMode.onLinkClick(hoveredCanton);
+                return;
+            }
+
+            // ✅ normal building queue
+            boolean ok = ConstructionMode.queueAddIfPossible(hoveredCanton, 1);
+            if (!ok) return;
+
+            // ✅ pipeline seulement si ajout OK
+            ConstructionPipelineService.onQueueChanged(
+                    GameContext.getPlayerCountryOrNull(),
+                    hoveredCanton
+            );
+
+            paintCantonColor(hoveredCanton, OVL_BLUE);
+            uploadBuildOverlayRectForCanton(hoveredCanton);
+
+            return;
+        }
+
+        // =================================================
+        // NORMAL CLICK
+        // =================================================
+        glintSystem.setGlint(hoveredState, hoveredCanton);
+
+        if (GameStateManager.get() == GameState.COUNTRY_SELECTION) {
+            CountryData c = CountryService.getById(hoveredState.getOwner());
+            if (c != null) CountrySelectionController.select(c);
+        }
+    }
+
+    /** ✅ une seule méthode onRightClick(double,double) */
+    public void onRightClick(double x, double y) {
+
+        // =================================================
+        // TERRITORIES MERGE : si merge armé => clic droit sur état cible
+        // =================================================
+        if (isTerritoriesScreenActive() && TerritoriesGuiController.isMergeArmed()) {
+            if (hoveredState == null) return;
+            if (hoveredState.isOcean()) return;
+
+            TerritoriesService.mergeSelectionIntoState(hoveredState.getId());
+            TerritoriesGuiController.onMergeDone();
+            return;
+        }
+
+        // =================================================
+        // BUILD MODE CLICK : RIGHT = -1 chantier sur ce canton
+        // (pas de comportement right-click pour link-building ici)
+        // =================================================
+        if (ConstructionMode.isActive()) {
+
+            if (hoveredState == null) return;
+            if (hoveredState.isOcean()) return;
+            if (hoveredCanton == null) return;
+
+            if (ConstructionMode.isLinkSelected()) {
+                // optionnel: reset A si tu veux
+                // (ou ignorer)
+                return;
+            }
+
+            CountryRuntime pc = GameContext.getPlayerCountryOrNull();
+            String playerId = (pc != null && pc.getData() != null) ? pc.getData().getId() : null;
+
+            if (playerId != null && !playerId.isBlank()) {
+                String owner = hoveredState.getOwner();
+                if (owner == null || !owner.equals(playerId)) return;
+            }
+
+            int cur = ConstructionMode.getQueuedCount(hoveredCanton);
+            if (cur <= 0) return;
+
+            ConstructionMode.queueRemove(hoveredCanton, 1);
+            int next = ConstructionMode.getQueuedCount(hoveredCanton);
+
+            if (next > 0) paintCantonColor(hoveredCanton, OVL_BLUE);
+            else paintCantonColor(hoveredCanton, OVL_GREEN);
+
+            uploadBuildOverlayRectForCanton(hoveredCanton);
+            return;
+        }
+
+        // normal : diplomatie
+        if (hoveredState == null) return;
+        DiplomacyUIController.open(hoveredState.getOwner());
+    }
+
+    public void onLeftDoubleClick(double x, double y) {
+
+        if (ConstructionMode.isActive()) return;
+
+        if (hoveredState == null) return;
+        if (hoveredState.isOcean()) return;
+
+        if (GameStateManager.get() == GameState.COUNTRY_SELECTION) return;
+
+        GuiContext.set("state_overlay_state", hoveredState.getId());
+        StateInfoController.update(hoveredState);
+
+        GuiContext.triggerButton("open.state_info_overlay");
+        GuiManager.open("state_info_overlay");
+    }
+
+    public void zoom(double yOffset) { camera.zoomScroll(currentWindow, yOffset, viewport); }
+
+    public State getHoveredState() { return hoveredState; }
+    public Integer getHoveredCanton() { return hoveredCanton; }
+    public MapCamera getCamera() { return camera; }
+
+    // =================================================
+    // "+N" COUNTS (screen space)
+    // =================================================
+    private void renderConstructionCounts() {
+
+        if (!ConstructionMode.isActive()) return;
+        if (ConstructionMode.isLinkSelected()) return; // pas de +N en mode liens
+
+        Set<Integer> queued = ConstructionMode.getQueuedCantonsView();
+        if (queued == null || queued.isEmpty()) return;
+
+        float z = camera.getZoom();
+        if (z <= 0f) return;
+
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+
+        for (Integer c : queued) {
+            if (c == null || c <= 0) continue;
+
+            int n = ConstructionMode.getQueuedCount(c);
+            if (n <= 0) continue;
+
+            int[] center = cantonCenters.get(c);
+            if (center == null) continue;
+
+            float sx = (center[0] - camera.getCamX()) * z;
+            float sy = (center[1] - camera.getCamY()) * z;
+
+            int x = Math.round(sx + 6);
+            int y = Math.round(sy - 6);
+
+            BitmapText.drawText("+" + n, x, y, 14);
+        }
+
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GL11.glDisable(GL11.GL_BLEND);
+    }
+
+    // =================================================
+    // TERRITORIES SELECTION OVERLAY
+    // =================================================
+    private boolean isTerritoriesScreenActive() {
+        String cur = GuiManager.getCurrentScreenId();
+        return cur != null && "territories".equalsIgnoreCase(cur);
+    }
+
+    private void setCantonSelectedOverlayFast(int cantonId, boolean selected) {
+        List<Run> runs = cantonRuns.get(cantonId);
+        if (runs == null || runs.isEmpty()) return;
+
+        int w = renderer.getMapWidth();
+        int argb = selected ? OVL_SELECT : 0x00000000;
+
+        for (Run r : runs) {
+            int idx = r.y * w + r.x0;
+            int end = r.y * w + r.x1;
+            for (int i = idx; i <= end; i++) {
+                selectionPix[i] = argb;
+            }
+        }
+
+        uploadSelectionOverlayRectForCanton(cantonId);
+    }
+
+    private void rebuildTerritoriesSelectionOverlay() {
+
+        Arrays.fill(selectionPix, 0x00000000);
+
+        Set<Integer> sel = TerritorySelection.getSelectedView();
+        if (sel == null || sel.isEmpty()) return;
+
+        int w = renderer.getMapWidth();
+
+        for (Integer cantonId : sel) {
+            if (cantonId == null || cantonId <= 0) continue;
+
+            List<Run> runs = cantonRuns.get(cantonId);
+            if (runs == null || runs.isEmpty()) continue;
+
+            for (Run r : runs) {
+                int idx = r.y * w + r.x0;
+                int end = r.y * w + r.x1;
+                for (int i = idx; i <= end; i++) {
+                    selectionPix[i] = OVL_SELECT;
+                }
+            }
+        }
+    }
+
+    private void uploadSelectionOverlayRectForCanton(int cantonId) {
+        Rect b = cantonBounds.get(cantonId);
+        if (b == null || !b.valid()) return;
+
+        updateTextureRectFast(
+                territoriesSelectionTexId,
+                territoriesSelectionOverlay,
+                b.minX, b.minY,
+                b.w(), b.h()
+        );
+    }
+
+    // =================================================
+    // BUILD MODE OVERLAY (OPTIMISÉ)
+    // =================================================
+    private void buildCantonRunsAndBounds() {
+        cantonRuns.clear();
+        cantonBounds.clear();
+
+        try {
+            BufferedImage img = ImageIO.read(new File(CANTON_BMP));
+            int w = img.getWidth();
+            int h = img.getHeight();
+
+            for (int y = 0; y < h; y++) {
+                int runStartX = -1;
+                int runCanton = -1;
+
+                for (int x = 0; x < w; x++) {
+                    int rgb = img.getRGB(x, y) & 0xFFFFFF;
+                    Integer cid = rgbToCantonId.get(rgb);
+                    int c = (cid == null ? -1 : cid);
+
+                    if (c != runCanton) {
+                        if (runCanton > 0 && runStartX != -1) {
+                            cantonRuns.computeIfAbsent(runCanton, k -> new ArrayList<>())
+                                    .add(new Run(y, runStartX, x - 1));
+                        }
+                        runCanton = c;
+                        runStartX = (c > 0) ? x : -1;
+                    }
+
+                    if (c > 0) {
+                        Rect r = cantonBounds.computeIfAbsent(c, k -> new Rect());
+                        r.add(x, y);
+                    }
+                }
+
+                if (runCanton > 0 && runStartX != -1) {
+                    cantonRuns.computeIfAbsent(runCanton, k -> new ArrayList<>())
+                            .add(new Run(y, runStartX, w - 1));
+                }
+            }
+
+            System.out.println("[BUILD][MODE] cantonRuns=" + cantonRuns.size() + " bounds=" + cantonBounds.size());
+
+        } catch (Exception e) {
+            System.err.println("[BUILD][MODE] buildCantonRuns failed: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private void rebuildBuildModeOverlayBase() {
+
+        int w = renderer.getMapWidth();
+        int h = renderer.getMapHeight();
+
+        Arrays.fill(buildPix, 0x00000000);
+
+        if (!ConstructionMode.isActive()) return;
+
+        CountryRuntime pc = GameContext.getPlayerCountryOrNull();
+        String playerId = (pc != null && pc.getData() != null) ? pc.getData().getId() : null;
+
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+
+                State s = renderer.getStateAtPixel(x, y);
+                if (s == null) continue;
+
+                if (s.isOcean()) continue;
+                if (walkable != null && !walkable[y][x]) continue;
+
+                if (playerId != null && !playerId.isBlank()) {
+                    String owner = s.getOwner();
+                    if (owner == null || !owner.equals(playerId)) {
+                        buildPix[row + x] = OVL_GRAY;
+                        continue;
+                    }
+                }
+
+                buildPix[row + x] = OVL_GREEN;
+            }
+        }
+
+        // queued cantons => bleu (sauf link-mode)
+        if (!ConstructionMode.isLinkSelected()) {
+            for (Integer c : ConstructionMode.getQueuedCantonsView()) {
+                paintCantonColor(c, OVL_BLUE);
+            }
+        }
+
+        System.out.println("[BUILD][MODE] base overlay rebuilt");
+    }
+
+    private void paintCantonColor(Integer cantonId, int argb) {
+        if (cantonId == null || cantonId <= 0) return;
+        List<Run> runs = cantonRuns.get(cantonId);
+        if (runs == null || runs.isEmpty()) return;
+
+        for (Run r : runs) {
+            int idx = r.y * renderer.getMapWidth() + r.x0;
+            int end = r.y * renderer.getMapWidth() + r.x1;
+            for (int i = idx; i <= end; i++) {
+                if (buildPix[i] != 0x00000000) buildPix[i] = argb;
+            }
+        }
+    }
+
+    private void uploadBuildOverlayRectForCanton(int cantonId) {
+        Rect b = cantonBounds.get(cantonId);
+        if (b == null || !b.valid()) return;
+
+        updateTextureRectFast(
+                buildModeOverlayTexId,
+                buildModeOverlay,
+                b.minX, b.minY,
+                b.w(), b.h()
+        );
+    }
+
+    // =================================================
+    // LINKS OVERLAY — separated lanes + overlap penalty
+    // =================================================
+    private BufferedImage buildLinksOverlay() {
+
+        int w = renderer.getMapWidth();
+        int h = renderer.getMapHeight();
+
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        if (cantonCenters.isEmpty()) return img;
+
+        byte[][] occ = new byte[h][w];
+
+        drawNetworkPathsStrictSeparated(img, occ, highwayPaths, COLOR_HIGHWAY, "HIGHWAY", BIT_HIGHWAY, 0);
+        drawNetworkPathsStrictSeparated(img, occ, railwayPaths, COLOR_RAILWAY, "RAILWAY", BIT_RAILWAY, +2);
+        drawNetworkPathsStrictSeparated(img, occ, subwayPaths,  COLOR_SUBWAY,  "SUBWAY",  BIT_SUBWAY,  -2);
+
+        System.out.println("[CANTON][LINKS] overlay built");
+        return img;
+    }
+
+    private void drawNetworkPathsStrictSeparated(
+            BufferedImage img,
+            byte[][] occ,
+            List<List<Integer>> paths,
+            int argb,
+            String tag,
+            byte netBit,
+            int laneOffsetPx
+    ) {
+        if (paths == null || paths.isEmpty()) {
+            System.out.println("[CANTON][LINKS][" + tag + "] no paths");
+            return;
+        }
+
+        int segments = 0;
+        int drawnSegments = 0;
+
+        for (List<Integer> path : paths) {
+            if (path == null || path.size() < 2) continue;
+
+            for (int i = 0; i < path.size() - 1; i++) {
+
+                Integer ca = path.get(i);
+                Integer cb = path.get(i + 1);
+                if (ca == null || cb == null) continue;
+                if (Objects.equals(ca, cb)) continue;
+
+                int[] A = cantonCenters.get(ca);
+                int[] B = cantonCenters.get(cb);
+                if (A == null || B == null) continue;
+
+                segments++;
+
+                int ax = A[0], ay = A[1];
+                int bx = B[0], by = B[1];
+
+                float dx = bx - ax;
+                float dy = by - ay;
+                float len = (float) Math.sqrt(dx * dx + dy * dy);
+                if (len < 1f) continue;
+
+                float px = -dy / len;
+                float py =  dx / len;
+
+                int prefAx = Math.round(ax + px * laneOffsetPx);
+                int prefAy = Math.round(ay + py * laneOffsetPx);
+                int prefBx = Math.round(bx + px * laneOffsetPx);
+                int prefBy = Math.round(by + py * laneOffsetPx);
+
+                int[] SA = snapToCantonPixel(prefAx, prefAy, ca, 64);
+                int[] SB = snapToCantonPixel(prefBx, prefBy, cb, 64);
+                if (SA == null || SB == null) continue;
+
+                boolean ok = drawAvoidOcean4NWithinCantonPairSeparated(
+                        img, occ,
+                        SA[0], SA[1],
+                        SB[0], SB[1],
+                        argb,
+                        ca, cb,
+                        netBit
+                );
+
+                if (ok) drawnSegments++;
+            }
+        }
+
+        System.out.println("[CANTON][LINKS][" + tag + "] segments=" + segments + " drawn=" + drawnSegments);
+    }
+
+    private int[] snapToCantonPixel(int x, int y, int cantonId, int maxRadius) {
+        int w = renderer.getMapWidth();
+        int h = renderer.getMapHeight();
+
+        x = Math.max(0, Math.min(w - 1, x));
+        y = Math.max(0, Math.min(h - 1, y));
+
+        Integer c0 = renderer.getCantonAtPixel(x, y);
+        if (c0 != null && c0 == cantonId && walkable[y][x]) {
+            return new int[]{x, y};
+        }
+
+        for (int r = 1; r <= maxRadius; r++) {
+            int minX = Math.max(0, x - r);
+            int maxX = Math.min(w - 1, x + r);
+            int minY = Math.max(0, y - r);
+            int maxY = Math.min(h - 1, y + r);
+
+            for (int xx = minX; xx <= maxX; xx++) {
+                int yy1 = minY;
+                if (walkable[yy1][xx]) {
+                    Integer c = renderer.getCantonAtPixel(xx, yy1);
+                    if (c != null && c == cantonId) return new int[]{xx, yy1};
+                }
+                int yy2 = maxY;
+                if (yy2 != yy1 && walkable[yy2][xx]) {
+                    Integer c = renderer.getCantonAtPixel(xx, yy2);
+                    if (c != null && c == cantonId) return new int[]{xx, yy2};
+                }
+            }
+
+            for (int yy = minY; yy <= maxY; yy++) {
+                int xx1 = minX;
+                if (walkable[yy][xx1]) {
+                    Integer c = renderer.getCantonAtPixel(xx1, yy);
+                    if (c != null && c == cantonId) return new int[]{xx1, yy};
+                }
+                int xx2 = maxX;
+                if (walkable[yy][xx2]) {
+                    Integer c = renderer.getCantonAtPixel(xx2, yy);
+                    if (c != null && c == cantonId) return new int[]{xx2, yy};
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private boolean drawAvoidOcean4NWithinCantonPairSeparated(
+            BufferedImage img,
+            byte[][] occ,
+            int x0, int y0,
+            int x1, int y1,
+            int argb,
+            int ca,
+            int cb,
+            byte netBit
+    ) {
+        if (walkable == null) return false;
+
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        x0 = Math.max(0, Math.min(w - 1, x0));
+        y0 = Math.max(0, Math.min(h - 1, y0));
+        x1 = Math.max(0, Math.min(w - 1, x1));
+        y1 = Math.max(0, Math.min(h - 1, y1));
+
+        if (!walkable[y0][x0] || !walkable[y1][x1]) return false;
+
+        Integer cStart = renderer.getCantonAtPixel(x0, y0);
+        Integer cEnd   = renderer.getCantonAtPixel(x1, y1);
+        if (cStart == null || cEnd == null) return false;
+        if (!(cStart == ca || cStart == cb)) return false;
+        if (!(cEnd == ca || cEnd == cb)) return false;
+
+        int pad = 96;
+        int minX = Math.max(0, Math.min(x0, x1) - pad);
+        int maxX = Math.min(w - 1, Math.max(x0, x1) + pad);
+        int minY = Math.max(0, Math.min(y0, y1) - pad);
+        int maxY = Math.min(h - 1, Math.max(y0, y1) + pad);
+
+        int bw = maxX - minX + 1;
+        int bh = maxY - minY + 1;
+
+        int sx = x0 - minX, sy = y0 - minY;
+        int tx = x1 - minX, ty = y1 - minY;
+
+        int size = bw * bh;
+        int INF = 1_000_000_000;
+
+        int[] g = new int[size];
+        int[] prev = new int[size];
+        Arrays.fill(g, INF);
+        Arrays.fill(prev, -1);
+
+        int[] cantonCache = new int[size];
+        Arrays.fill(cantonCache, -2);
+
+        PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingInt(n -> n.f));
+
+        int sIdx = sy * bw + sx;
+        g[sIdx] = 0;
+        pq.add(new Node(sx, sy, hManhattan(sx, sy, tx, ty)));
+
+        int[] DX = {1, -1, 0, 0};
+        int[] DY = {0, 0, 1, -1};
+
+        int found = -1;
+
+        while (!pq.isEmpty()) {
+            Node cur = pq.poll();
+            int cx = cur.x;
+            int cy = cur.y;
+            int cIdx = cy * bw + cx;
+
+            if (cx == tx && cy == ty) {
+                found = cIdx;
+                break;
+            }
+
+            int base = g[cIdx];
+            if (base == INF) continue;
+
+            for (int k = 0; k < 4; k++) {
+                int nx = cx + DX[k];
+                int ny = cy + DY[k];
+                if (nx < 0 || ny < 0 || nx >= bw || ny >= bh) continue;
+
+                int wx = nx + minX;
+                int wy = ny + minY;
+                if (!walkable[wy][wx]) continue;
+
+                int nIdx = ny * bw + nx;
+
+                int cc = cantonCache[nIdx];
+                if (cc == -2) {
+                    Integer c = renderer.getCantonAtPixel(wx, wy);
+                    cc = (c == null) ? -1 : c;
+                    cantonCache[nIdx] = cc;
+                }
+                if (!(cc == ca || cc == cb)) continue;
+
+                int penalty = 0;
+                byte o = occ[wy][wx];
+                if (o != 0 && (o & netBit) == 0) {
+                    penalty = OVERLAP_PENALTY;
+                }
+
+                int ng = base + 1 + penalty;
+
+                if (ng < g[nIdx]) {
+                    g[nIdx] = ng;
+                    prev[nIdx] = cIdx;
+                    int f = ng + hManhattan(nx, ny, tx, ty);
+                    pq.add(new Node(nx, ny, f));
+                }
+            }
+        }
+
+        if (found < 0) return false;
+
+        int idx = found;
+        while (idx != -1) {
+            int cx = idx % bw;
+            int cy = idx / bw;
+            int wx = cx + minX;
+            int wy = cy + minY;
+
+            img.setRGB(wx, wy, argb);
+            occ[wy][wx] |= netBit;
+
+            idx = prev[idx];
+        }
+
+        return true;
+    }
+
+    private int hManhattan(int x0, int y0, int x1, int y1) {
+        return Math.abs(x1 - x0) + Math.abs(y1 - y0);
+    }
+
+    private static final class Node {
+        final int x;
+        final int y;
+        final int f;
+        Node(int x, int y, int f) {
+            this.x = x;
+            this.y = y;
+            this.f = f;
+        }
+    }
+
+    // =================================================
+    // WALKABLE MASK
+    // =================================================
+    private boolean[][] buildWalkableMask() {
+
+        int w = renderer.getMapWidth();
+        int h = renderer.getMapHeight();
+
+        boolean[][] m = new boolean[h][w];
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+
+                State s = renderer.getStateAtPixel(x, y);
+                if (s != null && s.isOcean()) {
+                    m[y][x] = false;
+                    continue;
+                }
+
+                Integer canton = renderer.getCantonAtPixel(x, y);
+                if (canton != null && cantonTypes != null && !cantonTypes.isEmpty()) {
+                    fr.example.map.cantons.CantonType t = cantonTypes.get(canton);
+                    if (t != null && t.isOcean()) {
+                        m[y][x] = false;
+                        continue;
+                    }
+                }
+
+                m[y][x] = true;
+            }
+        }
+
+        System.out.println("[CANTON][LINKS] walkable mask built " + w + "x" + h);
+        return m;
+    }
+
+    // =================================================
+    // CENTERS
+    // =================================================
+    private Map<Integer, int[]> computeCantonCenters() {
+
+        Map<Integer, long[]> acc = new HashMap<>();
+
+        try {
+            BufferedImage img = ImageIO.read(new File(CANTON_BMP));
+            int w = img.getWidth();
+            int h = img.getHeight();
+
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int rgb = img.getRGB(x, y) & 0xFFFFFF;
+                    Integer cantonId = rgbToCantonId.get(rgb);
+                    if (cantonId == null) continue;
+
+                    long[] a = acc.computeIfAbsent(cantonId, k -> new long[3]);
+                    a[0] += x;
+                    a[1] += y;
+                    a[2] += 1;
+                }
+            }
+
+        } catch (Exception e) {
+            System.err.println("[CANTON][CENTERS] Failed: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        Map<Integer, int[]> out = new HashMap<>();
+        for (var e : acc.entrySet()) {
+            long[] v = e.getValue();
+            if (v[2] <= 0) continue;
+            out.put(e.getKey(), new int[]{
+                    (int) (v[0] / v[2]),
+                    (int) (v[1] / v[2])
+            });
+        }
+
+        System.out.println("[CANTON][CENTERS] computed=" + out.size());
+        return out;
+    }
+
+    // =================================================
+    // LINKS LOAD
+    // =================================================
+    private List<List<Integer>> loadPathsOnlySafeFiltered(String path) {
+
+        File f = new File(path);
+        if (!f.exists()) {
+            System.out.println("[CANTON][LINKS] Missing: " + path);
+            return Collections.emptyList();
+        }
+
+        try {
+            JsonNode root = JSON.readTree(f);
+            if (root == null || root.isNull()) return Collections.emptyList();
+
+            JsonNode paths = root.get("paths");
+            if (paths == null || !paths.isArray()) {
+                System.err.println("[CANTON][LINKS] Invalid file (missing paths[]): " + path);
+                return Collections.emptyList();
+            }
+
+            List<List<Integer>> out = new ArrayList<>();
+
+            for (JsonNode arr : paths) {
+                if (arr == null || !arr.isArray() || arr.size() < 2) continue;
+
+                List<Integer> p = new ArrayList<>(arr.size());
+                for (JsonNode n : arr) {
+                    if (n == null) continue;
+                    int v = n.asInt(-1);
+                    if (v > 0) p.add(v);
+                }
+
+                if (p.size() >= 2) out.add(p);
+            }
+
+            System.out.println("[CANTON][LINKS] " + path + " paths=" + out.size());
+            return out;
+
+        } catch (Exception e) {
+            System.err.println("[CANTON][LINKS] Failed load: " + path);
+            e.printStackTrace();
+            return Collections.emptyList();
+        }
+    }
+
+    private void filterOceanCantonsInPaths(List<List<Integer>> paths) {
+        if (paths == null || paths.isEmpty()) return;
+        if (cantonTypes == null || cantonTypes.isEmpty()) return;
+
+        for (List<Integer> p : paths) {
+            if (p == null) continue;
+            p.removeIf(id -> isOceanCanton(id, cantonTypes));
+        }
+        paths.removeIf(p -> p == null || p.size() < 2);
+    }
+
+    private boolean isOceanCanton(int id, Map<Integer, fr.example.map.cantons.CantonType> types) {
+        fr.example.map.cantons.CantonType t = types.get(id);
+        return t != null && t.isOcean();
+    }
+
+    // =================================================
+    // CANTON TYPES FROM CSV (col6 = type)
+    // =================================================
+    private Map<Integer, fr.example.map.cantons.CantonType> loadCantonTypesFromCsv() {
+
+        Path pA = Paths.get(CANTONS_CSV_A);
+        Path pB = Paths.get(CANTONS_CSV_B);
+        Path p = java.nio.file.Files.exists(pA) ? pA : pB;
+
+        Map<Integer, fr.example.map.cantons.CantonType> out = new HashMap<>();
+
+        if (p == null || !java.nio.file.Files.exists(p)) {
+            System.err.println("[CANTON][TYPE] cantons.csv missing -> default LAND");
+            return out;
+        }
+
+        try {
+            List<String> lines = java.nio.file.Files.readAllLines(p, StandardCharsets.UTF_8);
+            for (String line : lines) {
+                if (line == null) continue;
+                String t = line.trim();
+                if (t.isEmpty() || t.startsWith("#") || t.startsWith("//")) continue;
+
+                String low = t.toLowerCase(Locale.ROOT);
+                if (low.startsWith("id_du_canton") || low.startsWith("id;") || low.startsWith("id_canton")) {
+                    continue;
+                }
+
+                String[] parts = t.split(";");
+                if (parts.length < 1) continue;
+
+                Integer id = null;
+                try { id = Integer.parseInt(parts[0].trim()); } catch (Exception ignored) {}
+
+                if (id == null) continue;
+
+                String typeStr = (parts.length >= 6) ? parts[5].trim() : "land";
+                out.put(id, fr.example.map.cantons.CantonType.fromString(typeStr));
+            }
+        } catch (Exception e) {
+            System.err.println("[CANTON][TYPE] read csv failed: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        System.out.println("[CANTON][TYPE] loaded=" + out.size());
+        return out;
+    }
+
+    // =================================================
+    // TEXTURES (FAST PATH via int[])
+    // =================================================
+    private int uploadTexture(BufferedImage img) {
+
+        int tex = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, tex);
+
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        int[] src = img.getRaster().getDataBuffer() instanceof DataBufferInt
+                ? ((DataBufferInt) img.getRaster().getDataBuffer()).getData()
+                : null;
+
+        int bytes = w * h * 4;
+        ensureScratch(bytes);
+
+        if (src != null) {
+            for (int argb : src) {
+                scratch.put((byte) ((argb >> 16) & 0xFF));
+                scratch.put((byte) ((argb >> 8)  & 0xFF));
+                scratch.put((byte) ( argb        & 0xFF));
+                scratch.put((byte) ((argb >> 24) & 0xFF));
+            }
+        } else {
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int argb = img.getRGB(x, y);
+                    scratch.put((byte) ((argb >> 16) & 0xFF));
+                    scratch.put((byte) ((argb >> 8)  & 0xFF));
+                    scratch.put((byte) ( argb        & 0xFF));
+                    scratch.put((byte) ((argb >> 24) & 0xFF));
+                }
+            }
+        }
+
+        scratch.flip();
+
+        glTexImage2D(
+                GL_TEXTURE_2D, 0, GL_RGBA,
+                w, h,
+                0, GL_RGBA, GL_UNSIGNED_BYTE, scratch
+        );
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        return tex;
+    }
+
+    private void updateTextureFullFast(int tex, BufferedImage img) {
+
+        glBindTexture(GL_TEXTURE_2D, tex);
+
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        int[] src = img.getRaster().getDataBuffer() instanceof DataBufferInt
+                ? ((DataBufferInt) img.getRaster().getDataBuffer()).getData()
+                : null;
+
+        int bytes = w * h * 4;
+        ensureScratch(bytes);
+
+        if (src != null) {
+            for (int argb : src) {
+                scratch.put((byte) ((argb >> 16) & 0xFF));
+                scratch.put((byte) ((argb >> 8)  & 0xFF));
+                scratch.put((byte) ( argb        & 0xFF));
+                scratch.put((byte) ((argb >> 24) & 0xFF));
+            }
+        } else {
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int argb = img.getRGB(x, y);
+                    scratch.put((byte) ((argb >> 16) & 0xFF));
+                    scratch.put((byte) ((argb >> 8)  & 0xFF));
+                    scratch.put((byte) ( argb        & 0xFF));
+                    scratch.put((byte) ((argb >> 24) & 0xFF));
+                }
+            }
+        }
+
+        scratch.flip();
+
+        glTexSubImage2D(
+                GL_TEXTURE_2D, 0,
+                0, 0,
+                w, h,
+                GL_RGBA, GL_UNSIGNED_BYTE,
+                scratch
+        );
+    }
+
+    private void updateTextureRectFast(int tex, BufferedImage img, int rx, int ry, int rw, int rh) {
+
+        glBindTexture(GL_TEXTURE_2D, tex);
+
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        if (rw <= 0 || rh <= 0) return;
+        if (rx < 0 || ry < 0 || rx + rw > w || ry + rh > h) return;
+
+        int[] src = img.getRaster().getDataBuffer() instanceof DataBufferInt
+                ? ((DataBufferInt) img.getRaster().getDataBuffer()).getData()
+                : null;
+
+        int bytes = rw * rh * 4;
+        ensureScratch(bytes);
+
+        if (src != null) {
+            for (int y = 0; y < rh; y++) {
+                int base = (ry + y) * w + rx;
+                for (int x = 0; x < rw; x++) {
+                    int argb = src[base + x];
+                    scratch.put((byte) ((argb >> 16) & 0xFF));
+                    scratch.put((byte) ((argb >> 8)  & 0xFF));
+                    scratch.put((byte) ( argb        & 0xFF));
+                    scratch.put((byte) ((argb >> 24) & 0xFF));
+                }
+            }
+        } else {
+            for (int y = 0; y < rh; y++) {
+                for (int x = 0; x < rw; x++) {
+                    int argb = img.getRGB(rx + x, ry + y);
+                    scratch.put((byte) ((argb >> 16) & 0xFF));
+                    scratch.put((byte) ((argb >> 8)  & 0xFF));
+                    scratch.put((byte) ( argb        & 0xFF));
+                    scratch.put((byte) ((argb >> 24) & 0xFF));
+                }
+            }
+        }
+
+        scratch.flip();
+
+        glTexSubImage2D(
+                GL_TEXTURE_2D, 0,
+                rx, ry,
+                rw, rh,
+                GL_RGBA, GL_UNSIGNED_BYTE,
+                scratch
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\MapCamera.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+import org.lwjgl.glfw.GLFW;
+
+public final class MapCamera {
+
+    private float camX = 0f;
+    private float camY = 0f;
+    private float zoom = 1f;
+
+    private static final float MIN_ZOOM = 0.5f;
+    private static final float MAX_ZOOM = 6f;
+
+    private double lastX;
+    private double lastY;
+    private boolean dragging;
+
+    // =========================
+    // DRAG
+    // =========================
+    public void startDrag(double x, double y) {
+        lastX = x;
+        lastY = y;
+        dragging = true;
+    }
+
+    public void drag(double x, double y) {
+        if (!dragging) return;
+
+        camX -= (x - lastX) / zoom;
+        camY -= (y - lastY) / zoom;
+
+        lastX = x;
+        lastY = y;
+    }
+
+    public void stopDrag() {
+        dragging = false;
+    }
+
+    // =========================
+    // ZOOM CENTRÉ SOURIS (GLFW)
+    // =========================
+    public void zoomAt(
+            float factor,
+            float mouseX,
+            float mouseY,
+            MapViewport viewport
+    ) {
+        float newZoom = clamp(zoom * factor, MIN_ZOOM, MAX_ZOOM);
+        if (newZoom == zoom) return;
+
+        float worldX = mouseX / zoom + camX;
+        float worldY = mouseY / zoom + camY;
+
+        camX = worldX - mouseX / newZoom;
+        camY = worldY - mouseY / newZoom;
+
+        zoom = newZoom;
+    }
+
+    public void zoomScroll(
+            long window,
+            double yOffset,
+            MapViewport viewport
+    ) {
+        double[] mx = new double[1];
+        double[] my = new double[1];
+        GLFW.glfwGetCursorPos(window, mx, my);
+
+        zoomAt(
+                yOffset > 0 ? 1.1f : 0.9f,
+                (float) mx[0],
+                (float) my[0],
+                viewport
+        );
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+    public float getCamX() { return camX; }
+    public float getCamY() { return camY; }
+    public float getZoom() { return zoom; }
+
+    private float clamp(float v, float min, float max) {
+        return Math.max(min, Math.min(max, v));
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\MapCoordinateHelper.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+public final class MapCoordinateHelper {
+
+    private MapCoordinateHelper() {}
+
+    public static float[] windowToWorld(
+            int fbW, int fbH,
+            int mapW, int mapH,
+            float camX, float camY, float zoom,
+            double mx, double my
+    ) {
+        float worldX =
+                ((float) mx / fbW) * mapW / zoom + camX;
+        float worldY =
+                ((float) my / fbH) * mapH / zoom + camY;
+
+        if (worldX < 0 || worldY < 0
+                || worldX >= mapW || worldY >= mapH) {
+            return null;
+        }
+
+        return new float[]{worldX, worldY};
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\MapGlintSystem.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+import fr.example.map.State;
+import fr.example.map.StateMapRenderer;
+
+import java.util.List;
+
+import static org.lwjgl.opengl.GL11.*;
+
+public final class MapGlintSystem {
+
+    private final StateMapRenderer renderer;
+
+    private State state;
+    private Integer canton;
+
+    private float time = 0f;
+
+    public MapGlintSystem(StateMapRenderer renderer) {
+        this.renderer = renderer;
+    }
+
+    // =================================================
+    // API
+    // =================================================
+    public void setGlint(State state, Integer canton) {
+        this.state = state;
+        this.canton = canton;
+    }
+
+    public void clear() {
+        state = null;
+        canton = null;
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    public void render(float zoom) {
+
+        if (state == null) return;
+
+        time += 0.05f;
+        float alpha =
+                (float) ((Math.sin(time) + 1.0) * 0.25f + 0.15f);
+
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        // =========================
+        // GLINT BLANC — SURFACE ÉTAT
+        // =========================
+        drawPixels(
+                state.getHoverPixels(),
+                1f, 1f, 1f,
+                alpha
+        );
+
+        // =========================
+        // GLINT JAUNE — CONTOUR CANTON
+        // =========================
+        if (canton != null) {
+            drawPixels(
+                    renderer.getCantonBorderPixels(canton),
+                    1f, 0.85f, 0.25f,
+                    0.9f
+            );
+        }
+
+        glDisable(GL_BLEND);
+        glEnable(GL_TEXTURE_2D);
+    }
+
+    // =================================================
+    // DRAW PIXELS (ZOOM SAFE)
+    // =================================================
+    private void drawPixels(
+            List<int[]> pixels,
+            float r, float g, float b, float a
+    ) {
+        if (pixels == null || pixels.isEmpty()) return;
+
+        glColor4f(r, g, b, a);
+
+        glBegin(GL_QUADS);
+        for (int[] p : pixels) {
+            float x = p[0];
+            float y = p[1];
+
+            glVertex2f(x,     y);
+            glVertex2f(x + 1, y);
+            glVertex2f(x + 1, y + 1);
+            glVertex2f(x,     y + 1);
+        }
+        glEnd();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\MapHoverSystem.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiTooltip;
+import fr.example.map.State;
+import fr.example.map.StateMapRenderer;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import fr.example.translations.TranslationManager;
+import org.lwjgl.glfw.GLFW;
+
+public final class MapHoverSystem {
+
+    private State hoveredState;
+    private Integer hoveredCanton;
+
+    public void update(
+            long window,
+            StateMapRenderer renderer,
+            MapCamera camera,
+            int mapW,
+            int mapH
+    ) {
+        if (GuiContext.isMouseConsumed()) {
+            hoveredState = null;
+            hoveredCanton = null;
+            GuiTooltip.hide();
+            return;
+        }
+
+        double[] mx = new double[1];
+        double[] my = new double[1];
+        GLFW.glfwGetCursorPos(window, mx, my);
+
+        int[] fbW = new int[1];
+        int[] fbH = new int[1];
+        GLFW.glfwGetFramebufferSize(window, fbW, fbH);
+
+        float[] world = MapCoordinateHelper.windowToWorld(
+                fbW[0], fbH[0],
+                mapW, mapH,
+                camera.getCamX(),
+                camera.getCamY(),
+                camera.getZoom(),
+                mx[0], my[0]
+        );
+
+        if (world == null) {
+            hoveredState = null;
+            hoveredCanton = null;
+            GuiTooltip.hide();
+            return;
+        }
+
+        int wx = (int) world[0];
+        int wy = (int) world[1];
+
+        hoveredState = renderer.getStateAtPixel(wx, wy);
+        hoveredCanton = renderer.getCantonAtPixel(wx, wy);
+
+        if (hoveredState == null || hoveredCanton == null) {
+            GuiTooltip.hide();
+            return;
+        }
+
+        CountryData owner =
+                CountryService.getById(hoveredState.getOwner());
+
+        String ownerName = (owner != null ? owner.getName() : null);
+        if (ownerName == null || ownerName.isBlank()) {
+            ownerName = hoveredState.getOwner(); // "RUA", "WAN", etc.
+        }
+
+        // ✅ traduction auto des IDs (RUA -> Ruami, party_liberal -> Liberal Party, etc.)
+        ownerName = TranslationManager.trAuto(ownerName);
+
+        GuiTooltip.show(
+                (int) mx[0] + 12,
+                (int) my[0] + 12,
+                "State: " + hoveredState.getId()
+                        + "\nOwner: "
+                        + ownerName
+        );
+    }
+
+    public State getHoveredState() {
+        return hoveredState;
+    }
+
+    public Integer getHoveredCanton() {
+        return hoveredCanton;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\MapRenderSystem.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+import static org.lwjgl.opengl.GL11.*;
+
+public final class MapRenderSystem {
+
+    public void renderMap(
+            int textureId,
+            int mapW,
+            int mapH,
+            MapCamera camera
+    ) {
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, textureId);
+
+        glPushMatrix();
+        glScalef(camera.getZoom(), camera.getZoom(), 1f);
+        glTranslatef(-camera.getCamX(), -camera.getCamY(), 0f);
+
+        glBegin(GL_QUADS);
+        glTexCoord2f(0, 0); glVertex2f(0, 0);
+        glTexCoord2f(1, 0); glVertex2f(mapW, 0);
+        glTexCoord2f(1, 1); glVertex2f(mapW, mapH);
+        glTexCoord2f(0, 1); glVertex2f(0, mapH);
+        glEnd();
+
+        glPopMatrix();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\MapViewport.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+import org.lwjgl.glfw.GLFW;
+
+public final class MapViewport {
+
+    private int screenWidth;
+    private int screenHeight;
+
+    public MapViewport(int ignoredW, int ignoredH) {
+        // compat API — volontairement ignoré
+    }
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    public void update(long window) {
+
+        int[] w = new int[1];
+        int[] h = new int[1];
+        GLFW.glfwGetFramebufferSize(window, w, h);
+
+        screenWidth  = w[0];
+        screenHeight = h[0];
+    }
+
+    // =================================================
+    // GLFW → WORLD (CAMÉRA)
+    // =================================================
+    public float[] windowToWorld(
+            double mx,
+            double my,
+            float camX,
+            float camY,
+            float zoom
+    ) {
+        float worldX = (float) mx / zoom + camX;
+        float worldY = (float) my / zoom + camY;
+
+        return new float[]{worldX, worldY};
+    }
+
+    // =================================================
+    // GETTERS
+    // =================================================
+    public int getScreenWidth()  { return screenWidth; }
+    public int getScreenHeight() { return screenHeight; }
+}
+
+
+=================================================
+FILE : fr\example\map\mappanelgroup\TextureUploadHelper.java
+=================================================
+
+package fr.example.map.mappanelgroup;
+
+import java.awt.image.BufferedImage;
+import java.nio.ByteBuffer;
+
+import static org.lwjgl.opengl.GL11.*;
+
+public final class TextureUploadHelper {
+
+    private TextureUploadHelper() {}
+
+    public static int upload(BufferedImage img) {
+
+        int tex = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, tex);
+
+        ByteBuffer buffer = ByteBuffer.allocateDirect(
+                img.getWidth() * img.getHeight() * 4
+        );
+
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                int argb = img.getRGB(x, y);
+                buffer.put((byte) ((argb >> 16) & 0xFF));
+                buffer.put((byte) ((argb >> 8) & 0xFF));
+                buffer.put((byte) (argb & 0xFF));
+                buffer.put((byte) ((argb >> 24) & 0xFF));
+            }
+        }
+        buffer.flip();
+
+        glTexImage2D(
+                GL_TEXTURE_2D,
+                0,
+                GL_RGBA,
+                img.getWidth(),
+                img.getHeight(),
+                0,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                buffer
+        );
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        return tex;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\MapRenderInvalidation.java
+=================================================
+
+// file: src/main/java/fr/example/map/MapRenderInvalidation.java
+package fr.example.map;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * MapRenderInvalidation — COS WM
+ *
+ * Convention :
+ * - "__ALL__"  => full refresh (recolor only / safe)
+ * - "__TOPO__" => topology changed (cantons moved between states) => must rebuild mapping + borders
+ * - sinon      => stateId (partiel)
+ *
+ * + LINKS :
+ * - dirtyLinks => rebuild overlay des liens (highway/railway/subway)
+ *
+ * ⚠️ IMPORTANT :
+ * - TOPO est plus fort que ALL, et ALL plus fort que states.
+ */
+public final class MapRenderInvalidation {
+
+    private static final String ALL  = "__ALL__";
+    private static final String TOPO = "__TOPO__";
+
+    // full refresh prioritaire
+    private static volatile boolean dirtyAll = false;
+
+    // ✅ topology changed (split/merge)
+    private static volatile boolean dirtyTopology = false;
+
+    // ✅ links overlay dirty (highway/railway/subway)
+    private static volatile boolean dirtyLinks = false;
+
+    // states dirty (ordre stable)
+    private static final Set<String> dirtyStates = new LinkedHashSet<>();
+
+    // queue de consommation
+    private static final Deque<String> consumeQueue = new ArrayDeque<>();
+
+    private MapRenderInvalidation() {}
+
+    // =================================================
+    // API
+    // =================================================
+
+    public static void invalidatePolitical() {
+        invalidatePolitical(null);
+    }
+
+    public static void invalidatePolitical(String stateId) {
+        if (stateId == null || stateId.isBlank()) {
+            invalidateAllPolitical();
+        } else {
+            invalidateStatePolitical(stateId);
+        }
+    }
+
+    /** Full refresh (safe). */
+    public static void invalidateAllPolitical() {
+        dirtyAll = true;
+        synchronized (dirtyStates) {
+            dirtyStates.clear();
+            consumeQueue.clear();
+        }
+    }
+
+    /** ✅ Topology refresh (split/merge). */
+    public static void invalidateTopology() {
+        dirtyTopology = true;
+
+        // TOPO écrase tout
+        dirtyAll = false;
+        synchronized (dirtyStates) {
+            dirtyStates.clear();
+            consumeQueue.clear();
+        }
+    }
+
+    /** Partiel (recolor state). */
+    public static void invalidateStatePolitical(String stateId) {
+        if (stateId == null) return;
+        String id = stateId.trim();
+        if (id.isEmpty()) return;
+
+        // TOPO/ALL écrasent
+        if (dirtyTopology || dirtyAll) return;
+
+        synchronized (dirtyStates) {
+            dirtyStates.add(id);
+        }
+    }
+
+    // =================================================
+    // LINKS API (NOUVEAU)
+    // =================================================
+    public static void invalidateLinks() {
+        dirtyLinks = true;
+    }
+
+    public static boolean consumeLinksDirty() {
+        boolean d = dirtyLinks;
+        dirtyLinks = false;
+        return d;
+    }
+
+    // =================================================
+    // ALIAS COMPAT
+    // =================================================
+    public static void markPoliticalDirty() {
+        invalidateAllPolitical();
+    }
+
+    public static void markPoliticalDirty(String stateId) {
+        invalidatePolitical(stateId);
+    }
+
+    // =================================================
+    // CONSUME
+    // =================================================
+
+    public static String consumePoliticalDirtyStateId() {
+
+        // ✅ TOPO prioritaire
+        if (dirtyTopology) {
+            dirtyTopology = false;
+            return TOPO;
+        }
+
+        // ALL ensuite
+        if (dirtyAll) {
+            dirtyAll = false;
+            return ALL;
+        }
+
+        synchronized (dirtyStates) {
+
+            if (consumeQueue.isEmpty() && !dirtyStates.isEmpty()) {
+                for (String s : dirtyStates) consumeQueue.addLast(s);
+                dirtyStates.clear();
+            }
+
+            return consumeQueue.isEmpty() ? null : consumeQueue.removeFirst();
+        }
+    }
+
+    public static boolean hasDirty() {
+        if (dirtyTopology || dirtyAll || dirtyLinks) return true;
+        synchronized (dirtyStates) {
+            return !dirtyStates.isEmpty() || !consumeQueue.isEmpty();
+        }
+    }
+
+    public static int pendingStatesCount() {
+        synchronized (dirtyStates) {
+            return dirtyStates.size() + consumeQueue.size();
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\overlay\ConstructionOverlayRenderer.java
+=================================================
+
+package fr.example.map.overlay;
+
+import fr.example.buildings.construction.ConstructionMode;
+import fr.example.buildings.construction.ConstructionRules;
+import fr.example.map.CantonPixelsProvider;
+
+import java.util.List;
+
+import static org.lwjgl.opengl.GL11.*;
+
+/**
+ * Overlay construction :
+ * - Vert : constructible
+ * - Bleu : chantier
+ * - Gris : pas à nous
+ * - Rouge : non constructible
+ */
+public final class ConstructionOverlayRenderer {
+
+    private ConstructionOverlayRenderer() {}
+
+    public static void render() {
+
+        if (!ConstructionMode.isActive()) return;
+
+        // on rend sur une liste de cantons "visibles"
+        // -> pour l’instant: provider te renvoie tous ceux que tu veux afficher
+        List<String> cantonIds = CantonPixelsProvider.getAllCantonIdsForOverlay();
+        if (cantonIds == null || cantonIds.isEmpty()) return;
+
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        for (String cid : cantonIds) {
+
+            ConstructionRules.TileColor color = ConstructionRules.classifyCanton(cid);
+            float[] rgba = rgba(color);
+
+            List<int[]> pixels = CantonPixelsProvider.getFillPixels(cid);
+            if (pixels == null || pixels.isEmpty()) continue;
+
+            glColor4f(rgba[0], rgba[1], rgba[2], rgba[3]);
+
+            glBegin(GL_QUADS);
+            for (int[] p : pixels) {
+                if (p == null || p.length < 2) continue;
+                int x = p[0];
+                int y = p[1];
+
+                glVertex2f(x, y);
+                glVertex2f(x + 1, y);
+                glVertex2f(x + 1, y + 1);
+                glVertex2f(x, y + 1);
+            }
+            glEnd();
+        }
+
+        glDisable(GL_BLEND);
+        glColor4f(1f, 1f, 1f, 1f);
+    }
+
+    private static float[] rgba(ConstructionRules.TileColor c) {
+        // alpha léger pour voir la carte dessous
+        return switch (c) {
+            case GREEN -> new float[]{0.2f, 0.9f, 0.2f, 0.35f};
+            case BLUE  -> new float[]{0.2f, 0.4f, 0.9f, 0.35f};
+            case GRAY  -> new float[]{0.4f, 0.4f, 0.4f, 0.35f};
+            case RED   -> new float[]{0.9f, 0.2f, 0.2f, 0.35f};
+        };
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\OwnerColorLoader.java
+=================================================
+
+package fr.example.map;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class OwnerColorLoader {
+
+    private static final int DEFAULT_COLOR = 0xFF969696;
+
+    public static Map<String, Integer> loadOwners(
+            Map<String, State> states
+    ) throws Exception {
+
+        Map<String, Integer> colors = new HashMap<>();
+
+        for (State st : states.values()) {
+
+            String owner = st.getOwner();
+
+            if (colors.containsKey(owner)) continue;
+
+            if ("NONE".equals(owner)) {
+                colors.put(owner, DEFAULT_COLOR);
+                continue;
+            }
+
+            Country c = CountryLoader.loadCountry(owner);
+
+            int rgb = Integer.parseInt(
+                    c.getHexa().substring(1),
+                    16
+            );
+            colors.put(owner, 0xFF000000 | rgb);
+        }
+
+        return colors;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\State.java
+=================================================
+
+// file: src/main/java/fr/example/map/State.java
+package fr.example.map;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import fr.example.map.cantons.CantonDistributionService;
+
+import javax.swing.*;
+import java.util.*;
+
+/**
+ * 🔥 State (DATA-DRIVEN, SAFE)
+ *
+ * + population_type (pourcentages) :
+ *   - retraités / handicapés / employés / sans-emploi / enfants
+ *   - normalisé sur 100% de la population du state.
+ */
+public class State {
+
+    // =================================================
+    // RULES
+    // =================================================
+    private static final int SLOTS_PER_CANTON = 5;
+
+    // =========================
+    // CORE (JSON)
+    // =========================
+    private String id;
+    private String owner;
+    private List<Integer> cantons = new ArrayList<>();
+    private String type = "land";
+
+    // =========================
+    // CLAIMS (JSON) ✅
+    // =========================
+    @JsonProperty("legitimate_claim")
+    private List<String> legitimateClaim = new ArrayList<>();
+
+    @JsonProperty("fragile_claim")
+    private List<String> fragileClaim = new ArrayList<>();
+
+    // =========================
+    // SOCIO-ÉCONOMIE (JSON)
+    // =========================
+    private long population = 0;
+    private long manpower = 0;
+
+    /**
+     * ✅ population_type = pourcentages (pas des valeurs absolues)
+     * Exemple JSON:
+     * population_type = { retraités=5, handicapés=10, employés=30, sans-emploi=40, enfants=15 }
+     */
+    @JsonProperty("population_type")
+    private Map<String, Integer> populationType = new LinkedHashMap<>();
+
+    /**
+     * LEGACY JSON (ancien format)
+     * - désormais dérivé via cantons * 5
+     */
+    @JsonProperty("max_slot")
+    private int maxSlot = 0;
+
+    // =========================
+    // LEGACY (JSON) — à supprimer des states à terme
+    // =========================
+    private Map<String, Long> resources = new HashMap<>();
+    private Map<String, Long> buildings = new HashMap<>();
+
+    // =========================
+    // RUNTIME ONLY
+    // =========================
+    @JsonIgnore
+    private ImageIcon ownerFlag;
+
+    @JsonIgnore
+    private final List<int[]> borderPixels = new ArrayList<>();
+
+    @JsonIgnore
+    private final List<int[]> hoverPixels = new ArrayList<>();
+
+    // =================================================
+    // TYPE
+    // =================================================
+    @JsonIgnore
+    public boolean isOcean() {
+        return "ocean".equals(type);
+    }
+
+    // =================================================
+    // HOVER / OUTLINE (CARTE)
+    // =================================================
+    public void addHoverPixel(int x, int y) {
+        hoverPixels.add(new int[]{x, y});
+    }
+
+    public List<int[]> getHoverPixels() {
+        return hoverPixels;
+    }
+
+    public void addBorderPixel(int x, int y) {
+        borderPixels.add(new int[]{x, y});
+    }
+
+    public List<int[]> getBorderPixels() {
+        return borderPixels;
+    }
+
+    // =================================================
+    // GETTERS CORE
+    // =================================================
+    public String getId() { return id; }
+    public String getOwner() { return owner; }
+    public List<Integer> getCantons() { return cantons == null ? Collections.emptyList() : cantons; }
+    public String getType() { return type; }
+    public ImageIcon getOwnerFlag() { return ownerFlag; }
+
+    // =================================================
+    // ✅ CLAIMS GETTERS
+    // =================================================
+    @JsonProperty("legitimate_claim")
+    public List<String> getLegitimateClaim() {
+        return legitimateClaim == null ? Collections.emptyList() : legitimateClaim;
+    }
+
+    @JsonProperty("fragile_claim")
+    public List<String> getFragileClaim() {
+        return fragileClaim == null ? Collections.emptyList() : fragileClaim;
+    }
+
+    // =================================================
+    // SETTERS CORE
+    // =================================================
+    public void setId(String id) { this.id = id; }
+    public void setOwner(String owner) { this.owner = owner; }
+    public void setCantons(List<Integer> cantons) { this.cantons = (cantons != null) ? cantons : new ArrayList<>(); }
+    public void setType(String type) { this.type = (type != null) ? type : "land"; }
+    public void setOwnerFlag(ImageIcon ownerFlag) { this.ownerFlag = ownerFlag; }
+
+    // =================================================
+    // ✅ CLAIMS SETTERS
+    // =================================================
+    @JsonProperty("legitimate_claim")
+    public void setLegitimateClaim(List<String> claims) {
+        this.legitimateClaim = (claims != null) ? new ArrayList<>(claims) : new ArrayList<>();
+    }
+
+    @JsonProperty("fragile_claim")
+    public void setFragileClaim(List<String> claims) {
+        this.fragileClaim = (claims != null) ? new ArrayList<>(claims) : new ArrayList<>();
+    }
+
+    // =================================================
+    // POPULATION / MANPOWER (SAFE)
+    // =================================================
+    public long getPopulation() { return isOcean() ? 0 : population; }
+    public void setPopulation(long population) { this.population = Math.max(0, population); }
+
+    public long getManpower() { return isOcean() ? 0 : manpower; }
+    public void setManpower(long manpower) { this.manpower = Math.max(0, manpower); }
+
+    // =================================================
+    // ✅ POPULATION TYPES (percent -> absolute)
+    // =================================================
+
+    @JsonProperty("population_type")
+    public Map<String, Integer> getPopulationType() {
+        return (populationType == null) ? Collections.emptyMap() : populationType;
+    }
+
+    @JsonProperty("population_type")
+    public void setPopulation_type(Map<String, Integer> populationType) {
+        this.populationType = (populationType != null) ? new LinkedHashMap<>(populationType) : new LinkedHashMap<>();
+    }
+
+    /**
+     * Retourne des effectifs absolus par type (somme = population).
+     * Clés CANONIQUES:
+     * - retired, disabled, employed, unemployed, children
+     */
+    @JsonIgnore
+    public Map<String, Long> getPopulationTypesNormalized() {
+
+        if (isOcean()) return Collections.emptyMap();
+
+        long pop = Math.max(0, getPopulation());
+        Map<String, Integer> raw = getPopulationType();
+
+        // canon -> percent
+        Map<String, Integer> p = new LinkedHashMap<>();
+        p.put("retired", 0);
+        p.put("disabled", 0);
+        p.put("employed", 0);
+        p.put("unemployed", 0);
+        p.put("children", 0);
+
+        if (raw != null) {
+            for (var e : raw.entrySet()) {
+                if (e == null) continue;
+                String k = (e.getKey() == null) ? "" : e.getKey();
+                int v = (e.getValue() == null) ? 0 : Math.max(0, e.getValue());
+                String canon = canonPopKey(k);
+                if (canon != null) {
+                    p.put(canon, p.getOrDefault(canon, 0) + v);
+                }
+            }
+        }
+
+        int sum = 0;
+        for (int v : p.values()) sum += Math.max(0, v);
+
+        // si rien, on met tout en "unemployed" par défaut (safe)
+        if (sum <= 0) {
+            Map<String, Long> out = new LinkedHashMap<>();
+            out.put("retired", 0L);
+            out.put("disabled", 0L);
+            out.put("employed", 0L);
+            out.put("children", 0L);
+            out.put("unemployed", pop);
+            return out;
+        }
+
+        // conversion en absolu (round) + correction pour que somme == pop
+        Map<String, Long> out = new LinkedHashMap<>();
+        long allocated = 0;
+
+        // ordre stable
+        String[] order = {"retired", "disabled", "employed", "children", "unemployed"};
+        for (int i = 0; i < order.length; i++) {
+            String k = order[i];
+            int perc = p.getOrDefault(k, 0);
+
+            long count;
+            if (i == order.length - 1) {
+                // dernier = remainder => somme parfaite
+                count = Math.max(0, pop - allocated);
+            } else {
+                double r = (double) perc / (double) sum;
+                count = Math.round(pop * r);
+                if (count < 0) count = 0;
+                allocated += count;
+                if (allocated > pop) {
+                    // clamp
+                    long overflow = allocated - pop;
+                    count = Math.max(0, count - overflow);
+                    allocated = pop;
+                }
+            }
+
+            out.put(k, count);
+        }
+
+        return out;
+    }
+
+    @JsonIgnore
+    public long getPopulationCount(String canonicalKey) {
+        Map<String, Long> m = getPopulationTypesNormalized();
+        return m.getOrDefault(canonicalKey, 0L);
+    }
+
+    private static String canonPopKey(String raw) {
+        if (raw == null) return null;
+        String k = normalize(raw);
+
+        // retraités
+        if (k.equals("retraites") || k.equals("retraites") || k.equals("retired") || k.equals("retraite") || k.equals("retraité") || k.equals("retraités")) {
+            return "retired";
+        }
+
+        // handicapés
+        if (k.equals("handicapes") || k.equals("handicape") || k.equals("disabled") || k.equals("handicapés") || k.equals("handicapé")) {
+            return "disabled";
+        }
+
+        // employés
+        if (k.equals("employes") || k.equals("employe") || k.equals("employed") || k.equals("employés") || k.equals("employé")) {
+            return "employed";
+        }
+
+        // sans-emploi
+        if (k.equals("sans-emploi") || k.equals("sans_emploi") || k.equals("sansemploi") || k.equals("unemployed") || k.equals("chomage") || k.equals("chomeurs") || k.equals("chomeur")) {
+            return "unemployed";
+        }
+
+        // enfants
+        if (k.equals("enfants") || k.equals("enfant") || k.equals("children") || k.equals("kids")) {
+            return "children";
+        }
+
+        return null;
+    }
+
+    private static String normalize(String s) {
+        s = s.trim().toLowerCase(Locale.ROOT);
+
+        // remove accents (simple)
+        s = s.replace('é', 'e').replace('è', 'e').replace('ê', 'e').replace('ë', 'e');
+        s = s.replace('à', 'a').replace('â', 'a').replace('ä', 'a');
+        s = s.replace('î', 'i').replace('ï', 'i');
+        s = s.replace('ô', 'o').replace('ö', 'o');
+        s = s.replace('ù', 'u').replace('û', 'u').replace('ü', 'u');
+        s = s.replace('ç', 'c');
+
+        // normalize separators
+        s = s.replace(" ", "");
+        return s;
+    }
+
+    // =================================================
+    // ✅ MAX SLOT (SAFE) — RÈGLE CANTONS*5
+    // =================================================
+    public int getMaxSlot() {
+        if (isOcean()) return 0;
+
+        int cantonCount = getCantons().size();
+        if (cantonCount > 0) {
+            return cantonCount * SLOTS_PER_CANTON;
+        }
+        return Math.max(0, maxSlot);
+    }
+
+    public void setMaxSlot(int maxSlot) {
+        this.maxSlot = Math.max(0, maxSlot);
+    }
+
+    // =================================================
+    // CENTRE GÉOMÉTRIQUE (CARTE)
+    // =================================================
+    @JsonIgnore
+    public int getCenterX() {
+        if (hoverPixels.isEmpty()) return 0;
+        long sum = 0;
+        for (int[] p : hoverPixels) sum += p[0];
+        return (int) (sum / hoverPixels.size());
+    }
+
+    @JsonIgnore
+    public int getCenterY() {
+        if (hoverPixels.isEmpty()) return 0;
+        long sum = 0;
+        for (int[] p : hoverPixels) sum += p[1];
+        return (int) (sum / hoverPixels.size());
+    }
+
+    // =================================================
+    // RESSOURCES (SAFE) — MIGRATION CANTONS
+    // =================================================
+    public long getResource(String id) {
+        if (isOcean()) return 0;
+
+        if (resources != null && !resources.isEmpty()) {
+            return Math.max(0L, resources.getOrDefault(id, 0L));
+        }
+
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateResourceForState(this, id);
+        }
+
+        return 0;
+    }
+
+    public void setResource(String id, long value) {
+        if (resources == null) resources = new HashMap<>();
+        resources.put(id, Math.max(0, value));
+    }
+
+    public Map<String, Long> getResources() {
+        if (isOcean()) return Collections.emptyMap();
+
+        if (resources != null && !resources.isEmpty()) return resources;
+
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateResourcesForState(this);
+        }
+
+        return Collections.emptyMap();
+    }
+
+    // =================================================
+    // BÂTIMENTS (SAFE) — MIGRATION CANTONS
+    // =================================================
+    public long getBuilding(String id) {
+        if (isOcean()) return 0;
+
+        if (buildings != null && !buildings.isEmpty()) {
+            return Math.max(0L, buildings.getOrDefault(id, 0L));
+        }
+
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateBuildingForState(this, id);
+        }
+
+        return 0;
+    }
+
+    public void setBuilding(String id, long value) {
+        if (buildings == null) buildings = new HashMap<>();
+        buildings.put(id, Math.max(0, value));
+    }
+
+    public Map<String, Long> getBuildings() {
+        if (isOcean()) return Collections.emptyMap();
+
+        if (buildings != null && !buildings.isEmpty()) return buildings;
+
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateBuildingsForState(this);
+        }
+
+        return Collections.emptyMap();
+    }
+
+    // =========================
+// ✅ COMPAT ALIASES (ancienne API attendue)
+// =========================
+
+    /**
+     * Alias compat si du code appelle setPopulationTypePercentages(...)
+     * Attendu: map de pourcentages (pas absolu).
+     *
+     * Ex: { "retraités":10, "enfants":10, "sans-emploi":80 }
+     */
+    public void setPopulationTypePercentages(Map<String, Integer> percents) {
+        setPopulation_type(percents);
+    }
+
+    /** Alias compat getter (si besoin) */
+    public Map<String, Integer> getPopulationTypePercentages() {
+        return getPopulationType();
+    }
+
+    /** Alias compat: setPopulationType(...) */
+    public void setPopulationType(Map<String, Integer> percents) {
+        setPopulation_type(percents);
+    }
+
+    /** Alias compat: getPopulationType(...) */
+    public Map<String, Integer> getPopulationTypeRaw() {
+        return getPopulationType();
+    }
+
+    /**
+     * ✅ Alias compat demandé par du code existant.
+     * Retourne les pourcentages "population_type" de façon safe :
+     * - jamais null
+     * - ocean => empty
+     */
+    public Map<String, Integer> getPopulationTypePercentagesSafe() {
+        if (isOcean()) return java.util.Collections.emptyMap();
+        return getPopulationType(); // déjà safe (emptyMap si null)
+    }
+
+
+
+    @JsonIgnore
+    public long getTotalBuildings() {
+        if (isOcean()) return 0;
+        Map<String, Long> b = getBuildings();
+        if (b == null || b.isEmpty()) return 0;
+        return b.values().stream().mapToLong(v -> Math.max(0L, v)).sum();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\StateData.java
+=================================================
+
+package fr.example.map;
+
+import java.util.Collections;
+import java.util.Map;
+
+public class StateData {
+
+    private final String id;
+    private final String type;
+
+    private final int maxSlot;
+    private final int population;
+
+    private final Map<String, Integer> buildings;
+
+    public StateData(
+            String id,
+            String type,
+            int maxSlot,
+            int population,
+            Map<String, Integer> buildings
+    ) {
+        this.id = id;
+        this.type = type;
+
+        this.maxSlot = maxSlot;
+        this.population = population;
+
+        this.buildings = buildings != null
+                ? buildings
+                : Collections.emptyMap();
+    }
+
+    // =========================
+    // TYPE
+    // =========================
+
+    public boolean isOcean() {
+        return "ocean".equals(type);
+    }
+
+    // =========================
+    // DONNÉES SOCIO-ÉCO (SAFE)
+    // =========================
+
+    public int getMaxSlot() {
+        return isOcean() ? 0 : maxSlot;
+    }
+
+    public int getPopulation() {
+        return isOcean() ? 0 : population;
+    }
+
+    public int getBuildingCount() {
+        if (isOcean()) return 0;
+
+        return buildings.values()
+                .stream()
+                .mapToInt(Integer::intValue)
+                .sum();
+    }
+
+    public Map<String, Integer> getBuildings() {
+        return isOcean()
+                ? Collections.emptyMap()
+                : buildings;
+    }
+
+    // =========================
+    // DEBUG
+    // =========================
+
+    public String getId() {
+        return id;
+    }
+
+    public String getType() {
+        return type;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\StateLoader.java
+=================================================
+
+package fr.example.map;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.map.country.CountryData;
+
+import javax.swing.*;
+import java.io.File;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Chargeur des States (robuste, rétro-compatible).
+ *
+ * Garanties :
+ *  - Ne casse pas les anciens JSON
+ *  - Ignore les champs inconnus
+ *  - N’utilise PAS max_slot / population pour les oceans
+ *  - Compatible outils + runtime
+ */
+public final class StateLoader {
+
+    private static final String STATES_DIR =
+            "resources_ldn/map/states/";
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(
+                    DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+                    false
+            );
+
+    private StateLoader() {}
+
+    // =================================================
+    // API PUBLIQUE (inchangée)
+    // =================================================
+
+    /** Version sans drapeaux (outils internes) */
+    public static Map<String, State> loadAllStates() throws Exception {
+        return loadAllStates(Collections.emptyMap());
+    }
+
+    /** Version principale avec drapeaux */
+    public static Map<String, State> loadAllStates(
+            Map<String, CountryData> countries
+    ) throws Exception {
+
+        Map<String, State> states = new LinkedHashMap<>();
+
+        File folder = new File(STATES_DIR);
+        File[] files = folder.listFiles(
+                (d, n) -> n.endsWith(".json")
+        );
+
+        if (files == null) {
+            return states;
+        }
+
+        for (File file : files) {
+            State state = loadSingleState(file, countries);
+            if (state != null) {
+                states.put(state.getId(), state);
+            }
+        }
+
+        return states;
+    }
+
+    // =================================================
+    // CHARGEMENT UNITAIRE (DEFENSIF)
+    // =================================================
+
+    private static State loadSingleState(
+            File file,
+            Map<String, CountryData> countries
+    ) {
+
+        try {
+            // -------------------------
+            // Lecture JSON brute
+            // -------------------------
+            JsonNode root = MAPPER.readTree(file);
+
+            String type = root.path("type").asText("land");
+
+            // -------------------------
+            // Désérialisation State
+            // -------------------------
+            State state = MAPPER.treeToValue(root, State.class);
+
+            // -------------------------
+            // Sécurité ocean
+            // -------------------------
+            if ("ocean".equals(type)) {
+                sanitizeOceanState(state);
+            }
+
+            // -------------------------
+            // Drapeau propriétaire
+            // -------------------------
+            if (countries != null && state.getOwner() != null) {
+                CountryData cd = countries.get(state.getOwner());
+                if (cd != null) {
+                    ImageIcon flag = cd.getFlagIcon();
+                    state.setOwnerFlag(flag);
+                }
+            }
+
+            return state;
+
+        } catch (Exception e) {
+            System.err.println(
+                    "❌ Erreur chargement state : " + file.getName()
+            );
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    // =================================================
+    // PROTECTION MÉTIER
+    // =================================================
+
+    /**
+     * Garantit qu’un state ocean ne transporte
+     * aucune donnée socio-économique exploitable.
+     */
+    private static void sanitizeOceanState(State state) {
+
+        // Ces setters doivent exister OU être no-op
+        // S’ils n’existent pas → aucun impact
+        try {
+            state.setMaxSlot(0);
+        } catch (Exception ignored) {}
+
+        try {
+            state.setPopulation(0);
+        } catch (Exception ignored) {}
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\StateMapRenderer.java
+=================================================
+
+// =======================================================
+// CC 2/4 — StateMapRenderer (inchangé sauf appel borders)
+// =======================================================
+package fr.example.map;
+
+import fr.example.map.staterenderer.StateBordersRenderer;
+import fr.example.map.staterenderer.StateColorRenderer;
+
+import java.awt.image.BufferedImage;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class StateMapRenderer {
+
+    private static final int DEFAULT_COLOR = 0xFF777777;
+
+    private BufferedImage politicalMap;
+
+    private final StateColorRenderer colorRenderer =
+            new StateColorRenderer();
+    private final StateBordersRenderer bordersRenderer =
+            new StateBordersRenderer();
+
+    public BufferedImage renderStates(
+            Map<String, State> states,
+            Map<Integer, Integer> rgbToCantonId,
+            Map<String, Integer> ownerColors
+    ) throws Exception {
+
+        politicalMap = colorRenderer.render(
+                states,
+                rgbToCantonId,
+                ownerColors
+        );
+
+        // ✅ CONTINUOUS state borders
+        bordersRenderer.render(
+                politicalMap,
+                colorRenderer
+        );
+
+        return politicalMap;
+    }
+
+    public State getStateAtPixel(int x, int y) {
+        return colorRenderer.getStateAt(x, y);
+    }
+
+    public Integer getCantonAtPixel(int x, int y) {
+        return colorRenderer.getCantonAt(x, y);
+    }
+
+    public java.util.List<int[]> getCantonBorderPixels(int canton) {
+        return bordersRenderer.getCantonBorderPixels(canton);
+    }
+
+    public int getMapWidth() {
+        return politicalMap != null ? politicalMap.getWidth() : 0;
+    }
+
+    public int getMapHeight() {
+        return politicalMap != null ? politicalMap.getHeight() : 0;
+    }
+
+    public BufferedImage getPoliticalMap() {
+        return politicalMap;
+    }
+
+    public DirtyRect updateOwnerForState(State state, Map<String, Integer> ownerColors) {
+
+        if (politicalMap == null || state == null || state.isOcean()) return null;
+
+        int color = ownerColors.getOrDefault(state.getOwner(), DEFAULT_COLOR) | 0xFF000000;
+
+        Set<Long> border = new HashSet<>();
+        List<int[]> borders = state.getBorderPixels();
+        if (borders != null) {
+            for (int[] p : borders) {
+                if (p == null || p.length < 2) continue;
+                border.add(pack(p[0], p[1]));
+            }
+        }
+
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+
+        Map<Integer, List<int[]>> cantonPixels = colorRenderer.getCantonPixels();
+        for (Integer canton : state.getCantons()) {
+            List<int[]> pix = cantonPixels.get(canton);
+            if (pix == null) continue;
+
+            for (int[] p : pix) {
+                if (p == null || p.length < 2) continue;
+                int x = p[0];
+                int y = p[1];
+
+                if (border.contains(pack(x, y))) continue;
+
+                politicalMap.setRGB(x, y, color);
+
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            }
+        }
+
+        if (minX == Integer.MAX_VALUE) return null;
+
+        return new DirtyRect(minX, minY, (maxX - minX + 1), (maxY - minY + 1));
+    }
+
+    private static long pack(int x, int y) {
+        return (((long) x) << 32) ^ (y & 0xffffffffL);
+    }
+
+    public record DirtyRect(int x, int y, int w, int h) {}
+}
+
+
+=================================================
+FILE : fr\example\map\staterenderer\StateBordersRenderer.java
+=================================================
+
+// =======================================================
+// CC — StateBordersRenderer (fix canton border pixels continus)
+// - cantonBorderPixels doit être continu => test 4-voisins
+// =======================================================
+package fr.example.map.staterenderer;
+
+import fr.example.map.State;
+
+import java.awt.image.BufferedImage;
+import java.util.*;
+
+public final class StateBordersRenderer {
+
+    private static final int BORDER_COLOR = 0xFF000000;
+
+    private final Map<Integer, List<int[]>> cantonBorderPixels = new HashMap<>();
+
+    public void render(
+            BufferedImage politicalMap,
+            StateColorRenderer color
+    ) {
+
+        cantonBorderPixels.clear();
+
+        Map<Integer, List<int[]>> cantonPixels =
+                color.getCantonPixels();
+
+        for (Map.Entry<Integer, List<int[]>> e : cantonPixels.entrySet()) {
+            int canton = e.getKey();
+            List<int[]> pixels = e.getValue();
+
+            List<int[]> borders = new ArrayList<>();
+            for (int[] p : pixels) {
+                if (p == null || p.length < 2) continue;
+                if (isCantonBorder4N(color, p[0], p[1], canton)) {
+                    borders.add(p);
+                }
+            }
+            cantonBorderPixels.put(canton, borders);
+        }
+
+        drawStateBordersContinuous(politicalMap, color);
+    }
+
+    // =================================================
+    // ✅ CANTON BORDER DETECTION — 4-VOISINS (CONTINU)
+    // =================================================
+    private boolean isCantonBorder4N(
+            StateColorRenderer color,
+            int x, int y, int canton
+    ) {
+        // si un des 4 voisins n'est pas le même canton => pixel border
+        return !Objects.equals(color.getCantonAt(x + 1, y), canton)
+                || !Objects.equals(color.getCantonAt(x - 1, y), canton)
+                || !Objects.equals(color.getCantonAt(x, y + 1), canton)
+                || !Objects.equals(color.getCantonAt(x, y - 1), canton);
+    }
+
+    // =================================================
+    // FRONTIÈRES ÉTAT/ÉTAT CONTINUES (ton fix)
+    // =================================================
+    private void drawStateBordersContinuous(
+            BufferedImage map,
+            StateColorRenderer color
+    ) {
+        int w = map.getWidth();
+        int h = map.getHeight();
+
+        for (int y = 0; y < h - 1; y++) {
+            for (int x = 0; x < w - 1; x++) {
+
+                State a = color.getStateAt(x, y);
+                if (a == null) continue;
+
+                State right = color.getStateAt(x + 1, y);
+                State down  = color.getStateAt(x, y + 1);
+
+                if (right != null && a != right) {
+                    if (!isOcean(a) || !isOcean(right)) {
+                        a.addBorderPixel(x, y);
+                        map.setRGB(x, y, BORDER_COLOR);
+                    }
+                }
+
+                if (down != null && a != down) {
+                    if (!isOcean(a) || !isOcean(down)) {
+                        a.addBorderPixel(x, y);
+                        map.setRGB(x, y, BORDER_COLOR);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isOcean(State state) {
+        return state != null
+                && "ocean".equalsIgnoreCase(state.getType());
+    }
+
+    public List<int[]> getCantonBorderPixels(int canton) {
+        return cantonBorderPixels.get(canton);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\staterenderer\StateColorRenderer.java
+=================================================
+
+// =======================================================
+// CC 3/4 — StateColorRenderer (tel quel)
+// =======================================================
+package fr.example.map.staterenderer;
+
+import fr.example.map.State;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.*;
+
+public final class StateColorRenderer {
+
+    private static final String CANTON_BMP =
+            "resources_ldn/map/cantons/cantons.bmp";
+
+    private static final int DEFAULT_COLOR = 0xFF777777;
+    private static final int TRANSPARENT   = 0x00000000;
+
+    private BufferedImage cantonImg;
+
+    private Map<Integer, Integer> rgbToCantonId;
+    private final Map<Integer, State> cantonToState = new HashMap<>();
+    private final Map<Integer, List<int[]>> cantonPixels = new HashMap<>();
+
+    public BufferedImage render(
+            Map<String, State> states,
+            Map<Integer, Integer> rgbToCantonId,
+            Map<String, Integer> ownerColors
+    ) throws Exception {
+
+        this.rgbToCantonId = rgbToCantonId;
+        cantonToState.clear();
+        cantonPixels.clear();
+
+        for (State state : states.values()) {
+            state.getHoverPixels().clear();
+            state.getBorderPixels().clear();
+            for (Integer canton : state.getCantons()) {
+                cantonToState.put(canton, state);
+            }
+        }
+
+        cantonImg = ImageIO.read(new File(CANTON_BMP));
+        int w = cantonImg.getWidth();
+        int h = cantonImg.getHeight();
+
+        BufferedImage politicalMap =
+                new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+
+                int rgb = cantonImg.getRGB(x, y) & 0xFFFFFF;
+                Integer canton = rgbToCantonId.get(rgb);
+                State state = canton != null
+                        ? cantonToState.get(canton)
+                        : null;
+
+                if (state == null) {
+                    politicalMap.setRGB(x, y, TRANSPARENT);
+                    continue;
+                }
+
+                cantonPixels
+                        .computeIfAbsent(canton, k -> new ArrayList<>())
+                        .add(new int[]{x, y});
+
+                state.addHoverPixel(x, y);
+
+                if (isOcean(state)) {
+                    politicalMap.setRGB(x, y, TRANSPARENT);
+                } else {
+                    int color = ownerColors.getOrDefault(
+                            state.getOwner(),
+                            DEFAULT_COLOR
+                    ) | 0xFF000000;
+
+                    politicalMap.setRGB(x, y, color);
+                }
+            }
+        }
+
+        return politicalMap;
+    }
+
+    private boolean isOcean(State state) {
+        return state != null
+                && "ocean".equalsIgnoreCase(state.getType());
+    }
+
+    public BufferedImage getCantonImage() {
+        return cantonImg;
+    }
+
+    public Map<Integer, List<int[]>> getCantonPixels() {
+        return cantonPixels;
+    }
+
+    public State getStateAt(int x, int y) {
+        if (cantonImg == null) return null;
+        if (x < 0 || y < 0
+                || x >= cantonImg.getWidth()
+                || y >= cantonImg.getHeight())
+            return null;
+
+        int rgb = cantonImg.getRGB(x, y) & 0xFFFFFF;
+        Integer canton = rgbToCantonId.get(rgb);
+        return canton != null ? cantonToState.get(canton) : null;
+    }
+
+    public Integer getCantonAt(int x, int y) {
+
+        if (cantonImg == null
+                || x < 0 || y < 0
+                || x >= cantonImg.getWidth()
+                || y >= cantonImg.getHeight()) {
+            return null;
+        }
+
+        int rgb = cantonImg.getRGB(x, y) & 0xFFFFFF;
+        return rgbToCantonId.get(rgb);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\StateWriter.java
+=================================================
+
+package fr.example.map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.File;
+import java.nio.file.Path;
+
+public class StateWriter {
+
+    private static final String STATE_FOLDER = "resources_ldn/map/states";
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    public static void saveState(State st) throws Exception {
+
+        ObjectNode obj = mapper.createObjectNode();
+        obj.put("id", st.getId());
+        obj.put("owner", st.getOwner());
+        obj.put("type", st.getType());
+
+        ArrayNode arr = mapper.createArrayNode();
+        for (int c : st.getCantons()) {
+            arr.add(c);
+        }
+        obj.set("cantons", arr);
+
+        Path path = Path.of(STATE_FOLDER, st.getId() + ".json");
+
+        mapper.writerWithDefaultPrettyPrinter()
+                .writeValue(new File(path.toFile().getPath()), obj);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\CantonCsvLoader.java
+=================================================
+
+package fr.example.map.ui;
+
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.util.HashMap;
+import java.util.Map;
+
+public class CantonCsvLoader {
+
+    private static final String PATH = "resources_ldn/map/cantons/cantons.csv";
+
+    public static Map<Integer, Integer> load() throws Exception {
+
+        Map<Integer, Integer> map = new HashMap<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(PATH))) {
+            br.readLine(); // header
+
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] p = line.split(";");
+
+                int cantonId = Integer.parseInt(p[0]);
+                int r = Integer.parseInt(p[1]);
+                int g = Integer.parseInt(p[2]);
+                int b = Integer.parseInt(p[3]);
+
+                int rgb = (r << 16) | (g << 8) | b;
+                map.put(rgb, cantonId);
+            }
+        }
+
+        return map;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\MapStateClickListener.java
+=================================================
+
+package fr.example.map.ui;
+
+import fr.example.diplomacy.CountryClickListener;
+import fr.example.diplomacy.CountryClickResult;
+import fr.example.gui.GuiManager;
+import fr.example.map.State;
+
+/**
+ * Listener carte pour la sélection d’un État (territoires).
+ */
+public class MapStateClickListener
+        implements CountryClickListener {
+
+    private final StateSelectionController controller;
+
+    public MapStateClickListener(
+            StateSelectionController controller
+    ) {
+        this.controller = controller;
+    }
+
+    @Override
+    public void onCountryClicked(
+            CountryClickResult result,
+            int cantonId
+    ) {
+
+        if (result == null) return;
+
+        State state = result.getState();
+        if (state == null) return;
+
+        controller.onStateSelected(state);
+
+        // ouverture GUI territoires
+        GuiManager.open("territories");
+
+        // cantonId volontairement ignoré pour l’instant
+        // (sera utile plus tard pour divisions / bâtiments)
+    }
+}
+
+

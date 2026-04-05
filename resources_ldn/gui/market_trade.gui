@@ -1,0 +1,102 @@
+gui "market_trade" {
+
+  blocks_input = true
+
+  picture "bg" {
+    source = "textures/gui/background.png"
+    x = 0
+    y = 157
+    width = 600
+    height = 1000
+  }
+
+  # LEFT NAV (Market)
+  button "nav.market" {
+    x = 10
+    y = 170
+    width = 120
+    height = 36
+    background = "textures/gui/button.png"
+    action = "open.market"
+  }
+
+  # TOP NAV (Trade)
+  button "nav.market_trade" {
+    x = 200
+    y = 170
+    width = 200
+    height = 36
+    background = "textures/gui/button.png"
+    action = "open.market_trade"
+  }
+
+  text "title" {
+    x = 20
+    y = 210
+    value = "MARCHÉ - PAYS"
+    size = 22
+  }
+
+  list "countries" {
+    x = 40
+    y = 260
+    width = 520
+    height = 820
+
+    # ✅ binding scroll (pixels)
+    scroll_y = "market.trade.countries.scrollY"
+
+    # ✅ GRID: 2 pays par ligne
+    maxXslot = 2
+    slot_width = 254
+    slot_spacing_x = 12
+
+    slot_height = 90
+    slot_spacing_y = 10
+    count = "@market.trade.countries.count"
+
+    block {
+      picture "flag" {
+        x = 8
+        y = 10
+        width = 44
+        height = 44
+        source = "@market.trade.countries.@i.flag"
+      }
+
+      text "name" {
+        x = 60
+        y = 10
+        value = "@market.trade.countries.@i.name"
+        size = 16
+      }
+
+      text "states" {
+        x = 60
+        y = 34
+        value = "États: @market.trade.countries.@i.state_count"
+        size = 14
+      }
+
+      button "select.@i" {
+        x = 8
+        y = 58
+        width = 238
+        height = 28
+        background = "textures/gui/button.png"
+        action = "market_trade.select_country.@i"
+      }
+    }
+  }
+
+  # ✅ Scrollbar visible
+  scrollbar "countries_scroll" {
+    x = 565
+    y = 260
+    width = 12
+    height = 820
+
+    bind = "market.trade.countries.scrollY"
+    target = "countries"
+  }
+}

@@ -1,0 +1,9 @@
+category = lalabal {
+    icon = "textures/icons/decisions/politics.png"
+    visible = {
+        #has_country_flag = unlocked_politics
+    }
+    allow = {
+        #stability > 40
+    }
+}

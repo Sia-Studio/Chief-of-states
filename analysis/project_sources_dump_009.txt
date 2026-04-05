@@ -1,0 +1,4271 @@
+=================================================
+FILE : fr\example\map\ui\StateInfoController.java
+=================================================
+
+// file: src/main/java/fr/example/map/ui/StateInfoController.java
+package fr.example.map.ui;
+
+import fr.example.GameContext;
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.buildings.construction.ConstructionMode;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.map.State;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import fr.example.translations.TranslationManager;
+
+import java.lang.reflect.Method;
+import java.util.*;
+
+public final class StateInfoController {
+
+    private static final String FLAG_FALLBACK_PREFIX = "textures/flags/DRP_";
+    private static final String FLAG_FALLBACK_SUFFIX = ".png";
+
+    private static final String UNKNOWN_ICON = "textures/icons/unknown.png";
+
+    private static State lastState = null;
+
+    private StateInfoController() {}
+
+    public static State getLastState() { return lastState; }
+
+    public static void clear() {
+
+        lastState = null;
+
+        GuiContext.set("state_has_state", "0");
+
+        GuiContext.set("state_id", "");
+        GuiContext.set("state_is_owner", "false");
+
+        GuiContext.set("state_name", "");
+        GuiContext.set("state_population", "0");
+        GuiContext.set("state_max_slot", "0");
+
+        GuiContext.set("state_pop_retired", "0");
+        GuiContext.set("state_pop_disabled", "0");
+        GuiContext.set("state_pop_employed", "0");
+        GuiContext.set("state_pop_unemployed", "0");
+        GuiContext.set("state_pop_children", "0");
+
+        GuiContext.set("state_buildings_total", "0");
+        GuiContext.set("state_buildings_queued_total", "0");
+
+        GuiContext.set("state_buildings.count", "0");
+
+        GuiContext.set("state_owner_id", "");
+        GuiContext.set("state_owner_tag", "");
+        GuiContext.set("state_owner_flag", "");
+        GuiContext.set("state_owner_name", "");
+
+        GuiContext.set("state.legitimate_claims.count", "0");
+        GuiContext.set("state.fragile_claims.count", "0");
+
+        GuiContext.set("state_retrocede_visible", "false");
+    }
+
+    public static void update(State state) {
+
+        if (state == null || state.isOcean()) {
+            clear();
+            return;
+        }
+
+        lastState = state;
+
+        GuiContext.set("state_has_state", "1");
+        GuiContext.set("state_id", safe(state.getId()));
+
+        GuiContext.set("state_name", safe(state.getId()));
+        GuiContext.set("state_population", String.valueOf(state.getPopulation()));
+        GuiContext.set("state_max_slot", String.valueOf(state.getMaxSlot()));
+
+        // =================================================
+        // OWNER
+        // =================================================
+        String ownerId = state.getOwner();
+
+        GuiContext.set("state_owner_id", safe(ownerId));
+        GuiContext.set("state_owner_tag", safe(ownerId));
+        GuiContext.set("state_owner_flag", resolveFlagPath(ownerId));
+        GuiContext.set("state_owner_name", resolveCountryDisplayName(ownerId));
+
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        boolean isOwner = player != null
+                && player.getId() != null
+                && ownerId != null
+                && player.getId().equalsIgnoreCase(ownerId);
+
+        GuiContext.set("state_is_owner", isOwner ? "true" : "false");
+        GuiContext.set("state_retrocede_visible", isOwner ? "true" : "false");
+
+        // =================================================
+        // CLAIMS
+        // =================================================
+        injectClaims("state.legitimate_claims", state.getLegitimateClaim());
+        injectClaims("state.fragile_claims", state.getFragileClaim());
+
+        // =================================================
+        // POP TYPES SAFE
+        // =================================================
+        injectPopTypesSafe(state);
+
+        // =================================================
+        // BUILDINGS TOTAL BUILT
+        // =================================================
+        Map<String, Long> builtMap = state.getBuildings();
+        if (builtMap == null) builtMap = Collections.emptyMap();
+
+        long builtTotal = 0L;
+        for (long v : builtMap.values()) builtTotal += Math.max(0L, v);
+
+        GuiContext.set("state_buildings_total", String.valueOf(builtTotal));
+
+        // =================================================
+        // BUILDINGS QUEUED (cantons du state) via snapshotQueue()
+        // =================================================
+        Map<String, Long> queuedByBuilding = computeQueuedByBuildingForState(state);
+
+        long queuedTotal = 0L;
+        for (long v : queuedByBuilding.values()) queuedTotal += Math.max(0L, v);
+
+        GuiContext.set("state_buildings_queued_total", String.valueOf(queuedTotal));
+
+        // =================================================
+        // ✅ BUILDINGS LIST = TOUS LES DEFS (même à 0)
+        // =================================================
+        List<BuildingDef> defs = BuildingService.getAllDefs();
+        if (defs == null) defs = Collections.emptyList();
+
+        defs.removeIf(Objects::isNull);
+        defs.sort(Comparator.comparing(d -> {
+            String id = (d == null || d.getId() == null) ? "" : d.getId();
+            return id;
+        }, String.CASE_INSENSITIVE_ORDER));
+
+        GuiContext.set("state_buildings.count", String.valueOf(defs.size()));
+
+        for (int i = 0; i < defs.size(); i++) {
+
+            BuildingDef def = defs.get(i);
+            if (def == null) continue;
+
+            String bid = safe(def.getId());
+
+            long built = Math.max(0L, state.getBuilding(bid));
+            long queued = Math.max(0L, queuedByBuilding.getOrDefault(bid, 0L));
+
+            GuiContext.set("state_buildings." + i + ".id", bid);
+
+            // ✅ name via BuildingService (localisation), fallback = def.getName(), fallback = bid
+            String name = BuildingService.getDisplayName(bid);
+            if (name == null || name.isBlank()) {
+                name = (def.getName() != null && !def.getName().isBlank()) ? def.getName() : bid;
+            }
+            GuiContext.set("state_buildings." + i + ".name", name);
+
+            String icon = (def.getIcon() != null && !def.getIcon().isBlank())
+                    ? def.getIcon()
+                    : ("textures/icons/buildings/" + bid + ".png");
+            if (icon.isBlank()) icon = UNKNOWN_ICON;
+
+            GuiContext.set("state_buildings." + i + ".icon", icon);
+            GuiContext.set("state_buildings." + i + ".built", String.valueOf(built));
+            GuiContext.set("state_buildings." + i + ".queued", String.valueOf(queued));
+        }
+    }
+
+    // =================================================
+    // QUEUE HELPER (snapshotQueue)
+    // =================================================
+    private static Map<String, Long> computeQueuedByBuildingForState(State state) {
+
+        if (state == null) return Collections.emptyMap();
+
+        List<Integer> cantons = state.getCantons();
+        if (cantons == null || cantons.isEmpty()) return Collections.emptyMap();
+
+        Set<Integer> cantonSet = new HashSet<>(cantons);
+        Map<String, Long> out = new HashMap<>();
+
+        Map<Integer, Map<String, Integer>> q = ConstructionMode.snapshotQueue();
+        if (q == null || q.isEmpty()) return out;
+
+        for (var e : q.entrySet()) {
+            Integer cantonId = e.getKey();
+            if (cantonId == null || cantonId <= 0) continue;
+            if (!cantonSet.contains(cantonId)) continue;
+
+            Map<String, Integer> per = e.getValue();
+            if (per == null || per.isEmpty()) continue;
+
+            for (var b : per.entrySet()) {
+                String bid = (b.getKey() == null) ? "" : b.getKey().trim();
+                if (bid.isBlank()) continue;
+
+                long add = (b.getValue() == null) ? 0L : Math.max(0L, b.getValue());
+                if (add <= 0) continue;
+
+                out.put(bid, out.getOrDefault(bid, 0L) + add);
+            }
+        }
+
+        return out;
+    }
+
+    // =================================================
+    // POP TYPES SAFE
+    // =================================================
+    @SuppressWarnings("unchecked")
+    private static void injectPopTypesSafe(State state) {
+
+        long pop = Math.max(0L, state.getPopulation());
+
+        long retired = 0, disabled = 0, employed = 0, unemployed = 0, children = 0;
+
+        try {
+            Method m = state.getClass().getMethod("getPopulationTypePercentagesSafe");
+            Object o = m.invoke(state);
+
+            if (o instanceof Map<?, ?> raw) {
+                Map<String, Integer> pct = new HashMap<>();
+                for (var en : raw.entrySet()) {
+                    if (en.getKey() == null) continue;
+                    String k = en.getKey().toString();
+                    int v = 0;
+                    if (en.getValue() instanceof Number n) v = n.intValue();
+                    pct.put(k, v);
+                }
+
+                int sum = 0;
+                for (int v : pct.values()) sum += Math.max(0, v);
+                if (sum <= 0) sum = 100;
+
+                retired    = (pop * Math.max(0, pct.getOrDefault("retraites", pct.getOrDefault("retraités", 0)))) / sum;
+                disabled   = (pop * Math.max(0, pct.getOrDefault("handicapes", pct.getOrDefault("handicapés", 0)))) / sum;
+                employed   = (pop * Math.max(0, pct.getOrDefault("employes", pct.getOrDefault("employés", 0)))) / sum;
+                unemployed = (pop * Math.max(0, pct.getOrDefault("sans-emploi", pct.getOrDefault("sans_emploi", 0)))) / sum;
+                children   = (pop * Math.max(0, pct.getOrDefault("enfants", 0))) / sum;
+            }
+
+        } catch (Exception ignored) {
+            // pas encore implémenté -> 0 OK
+        }
+
+        GuiContext.set("state_pop_retired", String.valueOf(retired));
+        GuiContext.set("state_pop_disabled", String.valueOf(disabled));
+        GuiContext.set("state_pop_employed", String.valueOf(employed));
+        GuiContext.set("state_pop_unemployed", String.valueOf(unemployed));
+        GuiContext.set("state_pop_children", String.valueOf(children));
+    }
+
+    // =================================================
+    // CLAIMS
+    // =================================================
+    private static void injectClaims(String baseKey, List<String> claimIds) {
+
+        if (claimIds == null || claimIds.isEmpty()) {
+            GuiContext.set(baseKey + ".count", "0");
+            return;
+        }
+
+        LinkedHashSet<String> uniq = new LinkedHashSet<>();
+        for (String c : claimIds) {
+            if (c != null && !c.isBlank()) uniq.add(c.trim());
+        }
+
+        List<String> list = new ArrayList<>(uniq);
+
+        GuiContext.set(baseKey + ".count", String.valueOf(list.size()));
+
+        for (int i = 0; i < list.size(); i++) {
+            String cid = list.get(i);
+
+            GuiContext.set(baseKey + "." + i + ".id", cid);
+            GuiContext.set(baseKey + "." + i + ".flag", resolveFlagPath(cid));
+            GuiContext.set(baseKey + "." + i + ".name", resolveCountryDisplayName(cid));
+        }
+    }
+
+    private static String resolveCountryDisplayName(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) return "";
+
+        String key = "country." + countryId;
+        String tr = tryTranslate(key);
+        if (tr != null && !tr.isBlank() && !tr.equals(key)) return tr;
+
+        CountryData cd = CountryService.getById(countryId);
+        if (cd != null && cd.getName() != null && !cd.getName().isBlank()) return cd.getName();
+
+        return countryId;
+    }
+
+    private static String tryTranslate(String key) {
+        if (key == null || key.isBlank()) return null;
+
+        try {
+            for (String m : new String[]{"tr", "translate", "t", "get"}) {
+                try {
+                    Method mm = TranslationManager.class.getMethod(m, String.class);
+                    Object out = mm.invoke(null, key);
+                    if (out instanceof String s) return s;
+                } catch (NoSuchMethodException ignored) {}
+            }
+        } catch (Exception ignored) {}
+
+        return null;
+    }
+
+    private static String resolveFlagPath(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) return "";
+
+        CountryData data = CountryService.getById(countryId);
+        if (data != null && data.getFlagPath() != null && !data.getFlagPath().isBlank()) {
+            return data.getFlagPath();
+        }
+
+        return FLAG_FALLBACK_PREFIX + countryId + FLAG_FALLBACK_SUFFIX;
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\StateInfoPanel.java
+=================================================
+
+package fr.example.map.ui;
+
+import fr.example.map.State;
+import fr.example.ui.NanoVGRenderer;
+
+public final class StateInfoPanel {
+
+    private StateInfoPanel() {}
+
+    public static void render(
+            float mouseX,
+            float mouseY,
+            State state,
+            Integer cantonId,
+            int screenWidth,
+            int screenHeight
+    ) {
+        if (state == null) return;
+
+        float w = 260;
+        float h = 100;
+
+        // =========================
+        // POSITION : À GAUCHE DE LA SOURIS
+        // =========================
+        float x = mouseX - w - 12;
+        float y = mouseY + 8;
+
+        // Clamp écran
+        if (x < 10) x = mouseX + 12;
+        if (y + h > screenHeight - 10)
+            y = screenHeight - h - 10;
+
+        // =========================
+        // PANEL
+        // =========================
+        NanoVGRenderer.drawPanel(x, y, w, h, 0.75f);
+
+        NanoVGRenderer.drawText(
+                x + 10, y + 18,
+                "State: " + state.getId(), 16
+        );
+        NanoVGRenderer.drawText(
+                x + 10, y + 38,
+                "Owner: " + state.getOwner(), 14
+        );
+        NanoVGRenderer.drawText(
+                x + 10, y + 58,
+                "Type: " + state.getType(), 14
+        );
+        NanoVGRenderer.drawText(
+                x + 10, y + 78,
+                "Canton: " + cantonId, 14
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\StateOverlayController.java
+=================================================
+
+package fr.example.map.ui;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+
+public final class StateOverlayController {
+
+    private StateOverlayController() {}
+
+    public static void update() {
+
+        // ✅ 1) déclenchement "virtuel" (MapPanel / MapClickSystem)
+        boolean triggeredByVirtualButton =
+                GuiContext.isButtonClicked("open.state_info_overlay");
+
+        // ✅ 2) déclenchement string (safe) : MapPanel peut faire GuiContext.set(...)
+        boolean triggeredByFlag =
+                "true".equalsIgnoreCase(GuiContext.get("open.state_info_overlay"));
+
+        if (!triggeredByVirtualButton && !triggeredByFlag) {
+            return;
+        }
+
+        // reset flag si utilisé
+        if (triggeredByFlag) {
+            GuiContext.set("open.state_info_overlay", "false");
+        }
+
+        // (optionnel) état déjà sélectionné
+        String stateId = GuiContext.get("state_overlay_state");
+        if (stateId != null) {
+            GuiContext.set("selected_state_id", stateId);
+        }
+
+        GuiManager.open("state_info_overlay");
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\StateSelectionController.java
+=================================================
+
+package fr.example.map.ui;
+
+import fr.example.buildings.BuildingService;
+import fr.example.gui.GuiContext;
+import fr.example.map.State;
+import fr.example.map.cantons.CantonDistributionService;
+
+import java.util.Map;
+
+public class StateSelectionController {
+
+    private final BuildingService buildingService;
+
+    public StateSelectionController(BuildingService buildingService) {
+        this.buildingService = buildingService;
+    }
+
+    public void onStateSelected(State state) {
+
+        if (state == null) return;
+
+        // =========================
+        // IDENTITÉ ÉTAT
+        // =========================
+        GuiContext.set("state_id", state.getId());
+
+        // =========================
+        // DÉMOGRAPHIE (reste au niveau state)
+        // =========================
+        GuiContext.set("population", String.valueOf(state.getPopulation()));
+        GuiContext.set("manpower", String.valueOf(state.getManpower()));
+
+        // =========================
+        // ✅ RESSOURCES / BÂTIMENTS : AGRÉGÉS SUR LES CANTONS DU STATE
+        // =========================
+        Map<String, Long> res =
+                CantonDistributionService.aggregateResourcesForState(state);
+
+        Map<String, Long> bld =
+                CantonDistributionService.aggregateBuildingsForState(state);
+
+        // =========================
+        // RESSOURCES (tu gardes tes clés GUI existantes)
+        // =========================
+        GuiContext.set("coal",  String.valueOf(res.getOrDefault("coal", 0L)));
+        GuiContext.set("steel", String.valueOf(res.getOrDefault("steel", 0L)));
+        GuiContext.set("oil",   String.valueOf(res.getOrDefault("oil", 0L)));
+
+        // =========================
+        // BÂTIMENTS (mêmes clés GUI)
+        // =========================
+        GuiContext.set("steel_mill", String.valueOf(bld.getOrDefault("steel_mill", 0L)));
+        GuiContext.set("barracks",   String.valueOf(bld.getOrDefault("barracks", 0L)));
+
+        // =========================
+        // MANQUANTS (TEXTE) : version Map (cantons)
+        // =========================
+        GuiContext.set(
+                "missing_buildings",
+                buildingService.getMissingAsText(bld)
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\TerritoryController.java
+=================================================
+
+package fr.example.map.ui;
+
+import fr.example.buildings.BuildingService;
+import fr.example.gui.GuiContext;
+import fr.example.map.State;
+
+import java.util.List;
+
+public class TerritoryController {
+
+    private final List<State> states;
+    private final String playerCountryId;
+    private final BuildingService buildingService;
+
+    private final int maxHorizontalSlot;
+    private final int maxVerticalSlot;
+
+    private boolean active = false;
+    private int scrollIndex = 0;
+
+    // =================================================
+    // CONSTRUCTOR OFFICIEL
+    // =================================================
+    public TerritoryController(
+            List<State> states,
+            String playerCountryId,
+            BuildingService buildingService,
+            int maxHorizontalSlot,
+            int maxVerticalSlot
+    ) {
+        this.states = states;
+        this.playerCountryId = playerCountryId;
+        this.buildingService = buildingService;
+        this.maxHorizontalSlot = maxHorizontalSlot;
+        this.maxVerticalSlot = maxVerticalSlot;
+    }
+
+    // =================================================
+    // STATE
+    // =================================================
+    public void open() {
+        active = true;
+    }
+
+    public void close() {
+        active = false;
+        scrollIndex = 0;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    // =================================================
+    // SCROLL
+    // =================================================
+    public void scrollUp() {
+        scrollIndex = Math.max(0, scrollIndex - 1);
+    }
+
+    public void scrollDown() {
+        int max =
+                Math.max(0, states.size() - maxVerticalSlot);
+        scrollIndex = Math.min(max, scrollIndex + 1);
+    }
+
+    // =================================================
+    // GUI FEED
+    // =================================================
+    public void renderToGui() {
+        if (!active) return;
+
+        int index = 0;
+
+        for (int i = scrollIndex;
+             i < states.size() && index < maxVerticalSlot;
+             i++) {
+
+            State state = states.get(i);
+
+            if (state == null) continue;
+            if (state.getOwner() == null) continue;
+
+            if (!state.getOwner().equals(playerCountryId)) {
+                continue;
+            }
+
+            GuiContext.set(
+                    "state_" + index + "_id",
+                    state.getId()
+            );
+
+            GuiContext.set(
+                    "state_" + index + "_population",
+                    String.valueOf(state.getPopulation())
+            );
+
+            // ✅ BuildingService prend maintenant une Map<String,Long>
+            GuiContext.set(
+                    "state_" + index + "_buildings",
+                    buildingService.getBuildingsAsText(state.getBuildings())
+            );
+
+            index++;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\ui\UiActionControllers.java
+=================================================
+
+package fr.example.map.ui;
+
+import fr.example.army.ui.ArmyUIController;
+import fr.example.diplomacy.DiplomacyGuiActionDispatcher;
+
+public final class UiActionControllers {
+
+    public static void updateAll() {
+        StateOverlayController.update();
+        DiplomacyGuiActionDispatcher.update();
+        ArmyUIController.update();
+        // future: LawsUIController.update();
+    }
+}
+
+
+
+=================================================
+FILE : fr\example\ministry\MinistryCabinet.java
+=================================================
+
+package fr.example.ministry;
+
+import fr.example.characters.CharacterData;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Cabinet = tous les ministères d’un pays (1 slot par ministère).
+ */
+public final class MinistryCabinet {
+
+    private final EnumMap<MinistryType, MinistrySlot> slots =
+            new EnumMap<>(MinistryType.class);
+
+    public MinistryCabinet() {
+        for (MinistryType t : MinistryType.values()) {
+            slots.put(t, new MinistrySlot(t));
+        }
+    }
+
+    public MinistrySlot getSlot(MinistryType type) {
+        return slots.get(type);
+    }
+
+    public Map<MinistryType, MinistrySlot> getAllSlotsView() {
+        return Collections.unmodifiableMap(slots);
+    }
+
+    public boolean isOccupied(MinistryType type) {
+        MinistrySlot s = slots.get(type);
+        return s != null && !s.isEmpty();
+    }
+
+    public MinistryType findMinistryOf(CharacterData advisor) {
+        if (advisor == null) return null;
+        for (Map.Entry<MinistryType, MinistrySlot> e : slots.entrySet()) {
+            if (e.getValue().getAdvisor() == advisor) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    public void clearAdvisor(CharacterData advisor) {
+        MinistryType t = findMinistryOf(advisor);
+        if (t != null) slots.get(t).clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\ministry\MinistryService.java
+=================================================
+
+package fr.example.ministry;
+
+import fr.example.characters.CharacterData;
+import fr.example.game.country.CountryRuntime;
+
+public final class MinistryService {
+
+    private MinistryService() {}
+
+    public static MinistryCabinet getCabinet(CountryRuntime country) {
+        MinistryCabinet cabinet = country.getMinistryCabinet();
+        if (cabinet == null) {
+            cabinet = new MinistryCabinet();
+            country.setMinistryCabinet(cabinet);
+        }
+        return cabinet;
+    }
+
+    public static void assign(
+            CountryRuntime country,
+            MinistryType ministry,
+            CharacterData advisor
+    ) {
+        if (country == null || ministry == null || advisor == null) return;
+
+        MinistryCabinet cabinet = getCabinet(country);
+
+        // retire old occupant modifiers
+        CharacterData old = cabinet.getSlot(ministry).getAdvisor();
+        if (old != null) {
+            MinistryTraitModifierService.onClear(country, ministry, old);
+        }
+
+        // ensure 1 advisor only in one ministry
+        cabinet.clearAdvisor(advisor);
+
+        // set
+        cabinet.getSlot(ministry).setAdvisor(advisor);
+
+        // ✅ DEBUG : prouve que le perso a bien des traits
+        System.out.println("[MINISTRY][ASSIGN][DEBUG] advisor="
+                + advisor.getId() + " traits=" + advisor.getTraits());
+
+        // apply new
+        MinistryTraitModifierService.onAssign(country, ministry, advisor);
+    }
+
+    public static void clear(
+            CountryRuntime country,
+            MinistryType ministry
+    ) {
+        if (country == null || ministry == null) return;
+
+        MinistryCabinet cabinet = getCabinet(country);
+
+        CharacterData old = cabinet.getSlot(ministry).getAdvisor();
+        if (old != null) {
+            MinistryTraitModifierService.onClear(country, ministry, old);
+        }
+
+        cabinet.getSlot(ministry).clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\ministry\MinistrySlot.java
+=================================================
+
+package fr.example.ministry;
+
+import fr.example.characters.CharacterData;
+
+/**
+ * Un slot de ministère : soit vide, soit occupé par un advisor.
+ */
+public final class MinistrySlot {
+
+    private final MinistryType type;
+    private CharacterData advisor; // null => vide
+
+    public MinistrySlot(MinistryType type) {
+        this.type = type;
+    }
+
+    public MinistryType getType() {
+        return type;
+    }
+
+    public boolean isEmpty() {
+        return advisor == null;
+    }
+
+    public CharacterData getAdvisor() {
+        return advisor;
+    }
+
+    public void setAdvisor(CharacterData advisor) {
+        this.advisor = advisor;
+    }
+
+    public void clear() {
+        this.advisor = null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\ministry\MinistryTraitModifierService.java
+=================================================
+
+package fr.example.ministry;
+
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.game.country.CountryRuntime;
+import fr.example.modifier.*;
+import fr.example.traits.TraitDefinition;
+import fr.example.traits.TraitModifierKey;
+import fr.example.traits.TraitRegistry;
+
+import java.lang.reflect.Method;
+import java.util.*;
+
+public final class MinistryTraitModifierService {
+
+    private MinistryTraitModifierService() {}
+
+    public static void onAssign(
+            CountryRuntime country,
+            MinistryType ministry,
+            fr.example.characters.CharacterData advisor
+    ) {
+        if (country == null || ministry == null || advisor == null) return;
+
+        // ✅ DEBUG : prouve que les traits sont bien chargés
+        System.out.println("[MINISTRY][TRAITS][DEBUG] registry_size="
+                + TraitRegistry.snapshot().size());
+
+        ModifierContainer container = country.getModifiers();
+
+        // clean (si replace)
+        removeForAdvisorMinistry(container, advisor, ministry);
+
+        List<String> traitIds = getTraitsIds(advisor);
+
+        for (String traitId : traitIds) {
+
+            TraitDefinition trait = TraitRegistry.get(traitId);
+
+            // ✅ DEBUG : prouve qu'un trait est introuvable (typo / non chargé)
+            if (trait == null) {
+                System.out.println("[MINISTRY][TRAITS][MISS] traitId=" + traitId);
+                continue;
+            }
+
+            Map<TraitModifierKey, Double> eff =
+                    trait.getModifiersForMinistry(ministry);
+
+            if (eff.isEmpty()) continue;
+
+            // id stable pour removeById
+            String modifierId = buildModifierId(advisor, ministry, traitId);
+
+            ModifierDefinition def = new ModifierDefinition(modifierId);
+
+            for (Map.Entry<TraitModifierKey, Double> e : eff.entrySet()) {
+
+                TraitModifierKey k = e.getKey();
+                double v = e.getValue();
+
+                // Déclare le mode ADD/MUL pour cette key
+                ModifierKeyRegistry.register(k.getBaseKey(), k.getMode());
+
+                // Ajoute effect sur la key canonique
+                def.addEffect(k.getBaseKey(), v);
+            }
+
+            ModifierDatabase.register(def);
+            ModifierApplier.applyPermanent(container, modifierId);
+
+            System.out.println("[MINISTRY][TRAITS][APPLY] " + modifierId + " effects=" + eff.size());
+        }
+
+        // ✅ DEBUG : prouve ce qui est vraiment dans le container
+        System.out.println("[MINISTRY][TRAITS][DEBUG] container_size=" + container.getAll().size());
+        for (ModifierInstance mi : container.getAll()) {
+            System.out.println("  - " + mi.getId() + " key=" + mi.getKey() + " value=" + mi.getValue());
+        }
+    }
+
+    public static void onClear(
+            CountryRuntime country,
+            MinistryType ministry,
+            fr.example.characters.CharacterData advisor
+    ) {
+        if (country == null || ministry == null || advisor == null) return;
+        removeForAdvisorMinistry(country.getModifiers(), advisor, ministry);
+    }
+
+    private static void removeForAdvisorMinistry(
+            ModifierContainer container,
+            fr.example.characters.CharacterData advisor,
+            MinistryType ministry
+    ) {
+        if (container == null || advisor == null || ministry == null) return;
+
+        for (String traitId : getTraitsIds(advisor)) {
+            container.removeById(buildModifierId(advisor, ministry, traitId));
+        }
+    }
+
+    private static String buildModifierId(
+            fr.example.characters.CharacterData advisor,
+            MinistryType ministry,
+            String traitId
+    ) {
+        return "ministry_trait." + safeAdvisorId(advisor) + "." + ministry.name() + "." + traitId;
+    }
+
+    private static String safeAdvisorId(fr.example.characters.CharacterData advisor) {
+        try {
+            Method m = advisor.getClass().getMethod("getId");
+            Object v = m.invoke(advisor);
+            if (v != null) return v.toString();
+        } catch (Exception ignored) {}
+        return advisor.toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> getTraitsIds(fr.example.characters.CharacterData advisor) {
+
+        try {
+            Method m = advisor.getClass().getMethod("getTraits");
+            Object v = m.invoke(advisor);
+            if (v instanceof List<?>) return (List<String>) v;
+        } catch (Exception ignored) {}
+
+        try {
+            Method m = advisor.getClass().getMethod("getTraitIds");
+            Object v = m.invoke(advisor);
+            if (v instanceof List<?>) return (List<String>) v;
+        } catch (Exception ignored) {}
+
+        return Collections.emptyList();
+    }
+}
+
+
+=================================================
+FILE : fr\example\ministry\MinistryType.java
+=================================================
+
+package fr.example.ministry;
+
+/**
+ * Ministries — COS WM
+ *
+ * Enum names are English identifiers (no translation/mapping stored here).
+ */
+public enum MinistryType {
+    EDUCATION,
+    WAR,
+    ECONOMY,
+    INTERIOR,
+    FOREIGN_AFFAIRS,
+    RESEARCH,
+    HEALTH,
+    HOUSING,
+    TRADE,
+    INDUSTRY,
+    JUSTICE,
+    AGRICULTURE
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierApplier.java
+=================================================
+
+package fr.example.modifier;
+
+import fr.example.economy.modifier.ModifierContainer;
+
+import java.util.Map;
+
+public final class ModifierApplier {
+
+    private ModifierApplier() {}
+
+    public static void applyPermanent(ModifierContainer container, String modifierId) {
+        applyTimed(container, modifierId, ModifierDurationUnit.PERMANENT, -1);
+    }
+
+    public static void applyTimed(
+            ModifierContainer container,
+            String modifierId,
+            ModifierDurationUnit unit,
+            int amount
+    ) {
+        if (container == null) return;
+        if (modifierId == null || modifierId.isBlank()) return;
+
+        ModifierDefinition def = ModifierDatabase.get(modifierId);
+        if (def == null) {
+            System.out.println("[MODIFIER][APPLY][SKIP] unknown def id=" + modifierId);
+            return;
+        }
+
+        for (Map.Entry<String, Double> e : def.getEffects().entrySet()) {
+            String key = e.getKey();
+            double value = e.getValue();
+
+            ModifierInstance inst =
+                    (unit == ModifierDurationUnit.PERMANENT)
+                            ? ModifierInstance.permanent(modifierId, key, value)
+                            : ModifierInstance.timed(modifierId, key, value, unit, amount);
+
+            container.add(inst);
+        }
+
+        System.out.println("[MODIFIER][APPLY] id=" + modifierId + " unit=" + unit + " amount=" + amount + " effects=" + def.getEffects().size());
+    }
+
+    // Helpers demandés
+    public static void applyMinuted(ModifierContainer c, String id, int minutes) {
+        applyTimed(c, id, ModifierDurationUnit.MINUTED, minutes);
+    }
+
+    public static void applyHourly(ModifierContainer c, String id, int hours) {
+        applyTimed(c, id, ModifierDurationUnit.HOURLY, hours);
+    }
+
+    public static void applyDaily(ModifierContainer c, String id, int days) {
+        applyTimed(c, id, ModifierDurationUnit.DAILY, days);
+    }
+
+    public static void applyWeekly(ModifierContainer c, String id, int weeks) {
+        applyTimed(c, id, ModifierDurationUnit.WEEKLY, weeks);
+    }
+
+    public static void applyMonthly(ModifierContainer c, String id, int months) {
+        applyTimed(c, id, ModifierDurationUnit.MONTHLY, months);
+    }
+
+    public static void applyYearly(ModifierContainer c, String id, int years) {
+        applyTimed(c, id, ModifierDurationUnit.YEARLY, years);
+    }
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierBootstrap.java
+=================================================
+
+// file: src/main/java/fr/example/modifier/ModifierBootstrap.java
+package fr.example.modifier;
+
+import fr.example.economy.modifier.ModifierKeys;
+
+public final class ModifierBootstrap {
+
+    private ModifierBootstrap() {}
+
+    public static void init() {
+
+        // =========================
+        // ECONOMY
+        // =========================
+        ModifierKeyRegistry.register(ModifierKeys.MONEY_INCOME, ModifierKeyMode.ADD);
+
+        // ratios (+10% => 0.10)
+        ModifierKeyRegistry.register(ModifierKeys.INDUSTRY_OUTPUT, ModifierKeyMode.MUL);
+        ModifierKeyRegistry.register(ModifierKeys.MANPOWER_GAIN, ModifierKeyMode.MUL);
+
+        // =========================
+        // TAXATION (bounds) => ADD (points de %)
+        // =========================
+        ModifierKeyRegistry.register(ModifierKeys.MIN_LOWER_CLASS_TAXES,  ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register(ModifierKeys.MAX_LOWER_CLASS_TAXES,  ModifierKeyMode.ADD);
+
+        ModifierKeyRegistry.register(ModifierKeys.MIN_MIDDLE_CLASS_TAXES, ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register(ModifierKeys.MAX_MIDDLE_CLASS_TAXES, ModifierKeyMode.ADD);
+
+        ModifierKeyRegistry.register(ModifierKeys.MIN_UPPER_CLASS_TAXES,  ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register(ModifierKeys.MAX_UPPER_CLASS_TAXES,  ModifierKeyMode.ADD);
+
+        // =========================
+        // TRADE EXPORT BOUNDS (ratio ou %)
+        // =========================
+        ModifierKeyRegistry.register(ModifierKeys.MIN_EXPORT, ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register(ModifierKeys.MAX_EXPORT, ModifierKeyMode.ADD);
+
+        // =========================
+        // ✅ CUSTOM DUTIES BOUNDS (ratio ou %)
+        // =========================
+        ModifierKeyRegistry.register(ModifierKeys.MIN_CUSTOM_DUTY, ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register(ModifierKeys.MAX_CUSTOM_DUTY, ModifierKeyMode.ADD);
+
+        // =========================
+        // POLITICS (optionnel)
+        // =========================
+        ModifierKeyRegistry.register("stability", ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register("war_support", ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register("legitimacy", ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register("influence", ModifierKeyMode.ADD);
+        ModifierKeyRegistry.register("admin_points", ModifierKeyMode.ADD);
+    }
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierDatabase.java
+=================================================
+
+package fr.example.modifier;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class ModifierDatabase {
+
+    private static final Map<String, ModifierDefinition> DEFINITIONS = new HashMap<>();
+
+    private ModifierDatabase() {}
+
+    public static void register(ModifierDefinition def) {
+        if (def == null || def.getId() == null || def.getId().isBlank()) return;
+        DEFINITIONS.put(def.getId(), def);
+    }
+
+    public static ModifierDefinition get(String id) {
+        return DEFINITIONS.get(id);
+    }
+
+    public static boolean has(String id) {
+        return DEFINITIONS.containsKey(id);
+    }
+
+    public static Map<String, ModifierDefinition> snapshot() {
+        return Collections.unmodifiableMap(DEFINITIONS);
+    }
+
+    public static void clear() {
+        DEFINITIONS.clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierDefinition.java
+=================================================
+
+package fr.example.modifier;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ModifierDefinition {
+
+    private final String id;
+    private final Map<String, Double> effects = new HashMap<>();
+
+    public ModifierDefinition(String id) {
+        this.id = id;
+    }
+
+    public void addEffect(String key, double value) {
+        effects.put(key, value);
+    }
+
+    public Map<String, Double> getEffects() {
+        return Collections.unmodifiableMap(effects);
+    }
+
+    public String getId() {
+        return id;
+    }
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierDurationUnit.java
+=================================================
+
+package fr.example.modifier;
+
+public enum ModifierDurationUnit {
+    MINUTED,
+    HOURLY,
+    DAILY,
+    WEEKLY,
+    MONTHLY,
+    YEARLY,
+    PERMANENT
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierInstance.java
+=================================================
+
+package fr.example.modifier;
+
+public class ModifierInstance {
+
+    private final String id;
+    private final String key;
+    private final double value;
+
+    private final ModifierDurationUnit unit;
+    private int remaining; // nombre d'unités restantes (0 = expiré). Ignoré si PERMANENT.
+
+    private ModifierInstance(String id, String key, double value, ModifierDurationUnit unit, int remaining) {
+        this.id = id;
+        this.key = key;
+        this.value = value;
+        this.unit = unit == null ? ModifierDurationUnit.PERMANENT : unit;
+
+        if (this.unit == ModifierDurationUnit.PERMANENT) {
+            this.remaining = -1;
+        } else {
+            this.remaining = Math.max(0, remaining);
+        }
+    }
+
+    // =================================================
+    // FACTORIES
+    // =================================================
+
+    public static ModifierInstance permanent(String id, String key, double value) {
+        return new ModifierInstance(id, key, value, ModifierDurationUnit.PERMANENT, -1);
+    }
+
+    /** Version générique : timed avec unité + amount */
+    public static ModifierInstance timed(String id, String key, double value, ModifierDurationUnit unit, int amount) {
+        return new ModifierInstance(id, key, value, unit, amount);
+    }
+
+    // ---- helpers demandés ----
+
+    public static ModifierInstance minuted(String id, String key, double value, int minutes) {
+        return timed(id, key, value, ModifierDurationUnit.MINUTED, minutes);
+    }
+
+    public static ModifierInstance hourly(String id, String key, double value, int hours) {
+        return timed(id, key, value, ModifierDurationUnit.HOURLY, hours);
+    }
+
+    public static ModifierInstance daily(String id, String key, double value, int days) {
+        return timed(id, key, value, ModifierDurationUnit.DAILY, days);
+    }
+
+    public static ModifierInstance weekly(String id, String key, double value, int weeks) {
+        return timed(id, key, value, ModifierDurationUnit.WEEKLY, weeks);
+    }
+
+    public static ModifierInstance monthly(String id, String key, double value, int months) {
+        return timed(id, key, value, ModifierDurationUnit.MONTHLY, months);
+    }
+
+    public static ModifierInstance yearly(String id, String key, double value, int years) {
+        return timed(id, key, value, ModifierDurationUnit.YEARLY, years);
+    }
+
+    // =================================================
+    // TICK
+    // =================================================
+
+    /**
+     * Décrémente d'UNE unité (celle du modifier).
+     * -> Doit être appelé UNIQUEMENT quand l'unité s'écoule (minute/hour/day/etc).
+     */
+    public void tickOneUnit() {
+        if (unit == ModifierDurationUnit.PERMANENT) return;
+        if (remaining > 0) remaining--;
+    }
+
+    public boolean expired() {
+        if (unit == ModifierDurationUnit.PERMANENT) return false;
+        return remaining == 0;
+    }
+
+    // =================================================
+    // GETTERS
+    // =================================================
+
+    public String getId() { return id; }
+    public String getKey() { return key; }
+    public double getValue() { return value; }
+
+    public ModifierDurationUnit getUnit() { return unit; }
+
+    /**
+     * -1 si permanent
+     */
+    public int getRemaining() { return remaining; }
+
+    /**
+     * Compat ancienne API :
+     * - permanent => -1
+     * - daily => remaining
+     * - autres unités => 0 (car ce n'est plus des "days")
+     */
+    public int getDays() {
+        if (unit == ModifierDurationUnit.PERMANENT) return -1;
+        if (unit == ModifierDurationUnit.DAILY) return remaining;
+        return 0;
+    }
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierKeyMode.java
+=================================================
+
+package fr.example.modifier;
+
+public enum ModifierKeyMode {
+    /** Bonus plat (ex: +5) */
+    ADD,
+    /** Bonus pourcentage en ratio (ex: 0.10 = +10%) */
+    MUL
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierKeyRegistry.java
+=================================================
+
+package fr.example.modifier;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Déclare le mode de calcul pour chaque key. Fallback: ADD. */
+public final class ModifierKeyRegistry {
+
+    private static final Map<String, ModifierKeyMode> MODES = new HashMap<>();
+
+    private ModifierKeyRegistry() {}
+
+    public static void register(String key, ModifierKeyMode mode) {
+        if (key == null || key.isBlank() || mode == null) return;
+        MODES.put(key, mode);
+    }
+
+    public static ModifierKeyMode getMode(String key) {
+        if (key == null || key.isBlank()) return ModifierKeyMode.ADD;
+        return MODES.getOrDefault(key, ModifierKeyMode.ADD);
+    }
+
+    public static Map<String, ModifierKeyMode> snapshot() {
+        return Collections.unmodifiableMap(MODES);
+    }
+}
+
+
+=================================================
+FILE : fr\example\modifier\ModifierService.java
+=================================================
+
+package fr.example.modifier;
+
+import fr.example.economy.modifier.ModifierContainer;
+
+import java.util.List;
+
+public final class ModifierService {
+
+    private final ModifierContainer container;
+
+    public ModifierService(ModifierContainer container) {
+        this.container = container;
+    }
+
+    public double getAdd(String key) {
+        return accumulate(key, ModifierKeyMode.ADD);
+    }
+
+    public double getMul(String key) {
+        return accumulate(key, ModifierKeyMode.MUL);
+    }
+
+    public double apply(String key, double base) {
+        double add = getAdd(key);
+        double mul = getMul(key);
+        return (base + add) * (1.0 + mul);
+    }
+
+    private double accumulate(String key, ModifierKeyMode expectedMode) {
+        if (container == null) return 0.0;
+        if (key == null || key.isBlank()) return 0.0;
+
+        ModifierKeyMode mode = ModifierKeyRegistry.getMode(key);
+        if (mode != expectedMode) return 0.0;
+
+        List<ModifierInstance> all = container.getAll();
+
+        double sum = 0.0;
+        for (ModifierInstance m : all) {
+            if (key.equals(m.getKey())) {
+                sum += m.getValue();
+            }
+        }
+        return sum;
+    }
+}
+
+
+=================================================
+FILE : fr\example\nationalsituation\NationalSituationContainer.java
+=================================================
+
+package fr.example.nationalsituation;
+
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.modifier.ModifierInstance;
+
+import java.util.*;
+
+/**
+ * NationalSituationContainer — COS WM
+ *
+ * - Stocke les situations actives
+ * - Crée des ModifierInstance et les push dans ModifierContainer
+ * - Remove : via container.getAll().removeIf(...) (pas de container.remove(...) requis)
+ *
+ * IMPORTANT :
+ * - On génère des ids "ns:<situationId>:<key>" pour pouvoir supprimer proprement.
+ */
+public final class NationalSituationContainer {
+
+    private final Map<String, NationalSituationData> active =
+            new LinkedHashMap<>();
+
+    public boolean isActive(String id) {
+        return id != null && active.containsKey(id);
+    }
+
+    public List<NationalSituationData> getActiveList() {
+        return new ArrayList<>(active.values());
+    }
+
+    public void add(NationalSituationData data, ModifierContainer modifierContainer) {
+        if (data == null || data.getId() == null || data.getId().isBlank()) return;
+        if (modifierContainer == null) return;
+
+        String sid = data.getId();
+
+        if (active.containsKey(sid)) {
+            System.out.println("[NATIONAL_SITUATION] Already active: " + sid);
+            return;
+        }
+
+        active.put(sid, data);
+
+        int created = 0;
+
+        if (data.getModifiers() != null) {
+            for (NationalSituationModifier m : data.getModifiers()) {
+
+                if (m == null) continue;
+                if (m.getKey() == null || m.getKey().isBlank()) continue;
+
+                String key = m.getKey();
+                double value = (double) m.getValue();
+
+                // id unique pour pouvoir remove par situation
+                String instId = "ns:" + sid + ":" + key;
+
+                ModifierInstance inst =
+                        (m.getDays() > 0)
+                                ? ModifierInstance.daily(instId, key, value, m.getDays())
+                                : ModifierInstance.permanent(instId, key, value);
+
+                modifierContainer.add(inst);
+                created++;
+            }
+        }
+
+        System.out.println("[NATIONAL_SITUATION] Added: " + sid + " modifiers=" + created);
+    }
+
+    public void remove(String situationId, ModifierContainer modifierContainer) {
+        if (situationId == null || situationId.isBlank()) return;
+        if (modifierContainer == null) return;
+
+        NationalSituationData removed = active.remove(situationId);
+        if (removed == null) return;
+
+        // Retire toutes les instances attachées à cette situation
+        String prefix = "ns:" + situationId + ":";
+
+        List<ModifierInstance> all = modifierContainer.getAll();
+        if (all != null) {
+            all.removeIf(m ->
+                    m != null
+                            && m.getId() != null
+                            && m.getId().startsWith(prefix)
+            );
+        }
+
+        System.out.println("[NATIONAL_SITUATION] Removed: " + situationId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\nationalsituation\NationalSituationData.java
+=================================================
+
+package fr.example.nationalsituation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class NationalSituationData {
+
+    private String id;
+    private String name;
+    private String desc;
+    private String icon;
+
+    private List<NationalSituationModifier> modifiers = new ArrayList<>();
+
+    public NationalSituationData() {}
+
+    public NationalSituationData(
+            String id,
+            String name,
+            String desc,
+            String icon,
+            List<NationalSituationModifier> modifiers
+    ) {
+        this.id = id;
+        this.name = name;
+        this.desc = desc;
+        this.icon = icon;
+        if (modifiers != null) this.modifiers = modifiers;
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public String getDesc() { return desc; }
+    public String getIcon() { return icon; }
+    public List<NationalSituationModifier> getModifiers() { return modifiers; }
+
+    public void setId(String id) { this.id = id; }
+    public void setName(String name) { this.name = name; }
+    public void setDesc(String desc) { this.desc = desc; }
+    public void setIcon(String icon) { this.icon = icon; }
+    public void setModifiers(List<NationalSituationModifier> modifiers) {
+        this.modifiers = (modifiers == null) ? new ArrayList<>() : modifiers;
+    }
+}
+
+
+=================================================
+FILE : fr\example\nationalsituation\NationalSituationModifier.java
+=================================================
+
+package fr.example.nationalsituation;
+
+public final class NationalSituationModifier {
+
+    /** Doit matcher ModifierKeys (ex: MONEY_INCOME, INDUSTRY_OUTPUT, MANPOWER_GAIN...) */
+    private String key;
+
+    /** Valeur du modifier (ex: +0.10f, -0.15f, +2f...) */
+    private float value;
+
+    /** Durée en jours (optionnel). Si <= 0 => permanent tant que la situation est active */
+    private int days;
+
+    public NationalSituationModifier() {}
+
+    public NationalSituationModifier(String key, float value, int days) {
+        this.key = key;
+        this.value = value;
+        this.days = days;
+    }
+
+    public String getKey() { return key; }
+    public float getValue() { return value; }
+    public int getDays() { return days; }
+
+    public void setKey(String key) { this.key = key; }
+    public void setValue(float value) { this.value = value; }
+    public void setDays(int days) { this.days = days; }
+}
+
+
+=================================================
+FILE : fr\example\nationalsituation\NationalSituationRegistry.java
+=================================================
+
+package fr.example.nationalsituation;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+
+public final class NationalSituationRegistry {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "national_situations");
+
+    private static final Map<String, NationalSituationData> byId =
+            new HashMap<>();
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private NationalSituationRegistry() {}
+
+    public static void loadAll() {
+        byId.clear();
+
+        if (!Files.exists(ROOT)) {
+            System.err.println("[NATIONAL_SITUATION] Folder missing: " + ROOT.toAbsolutePath());
+            return;
+        }
+
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(ROOT, "*.json")) {
+
+            int count = 0;
+            for (Path p : ds) {
+                try {
+                    NationalSituationData d =
+                            MAPPER.readValue(p.toFile(), NationalSituationData.class);
+
+                    if (d.getId() == null || d.getId().isBlank()) {
+                        System.err.println("[NATIONAL_SITUATION] Missing id in " + p.getFileName());
+                        continue;
+                    }
+                    byId.put(d.getId(), d);
+                    count++;
+                } catch (Exception e) {
+                    System.err.println("[NATIONAL_SITUATION] Failed to load: " + p.getFileName());
+                    e.printStackTrace();
+                }
+            }
+
+            System.out.println("[NATIONAL_SITUATION] Loaded " + count + " situations");
+
+        } catch (IOException e) {
+            System.err.println("[NATIONAL_SITUATION] Failed to scan folder: " + ROOT.toAbsolutePath());
+            e.printStackTrace();
+        }
+
+        System.out.println("[NATIONAL_SITUATION] ids=" + byId.keySet());
+
+    }
+
+    public static NationalSituationData get(String id) {
+        return byId.get(id);
+    }
+
+    public static Collection<NationalSituationData> all() {
+        return Collections.unmodifiableCollection(byId.values());
+    }
+}
+
+
+=================================================
+FILE : fr\example\nationalsituation\NationalSituationService.java
+=================================================
+
+package fr.example.nationalsituation;
+
+import fr.example.game.country.CountryRuntime;
+
+/**
+ * API simple : add/remove via ID.
+ * Le runtime réel (modifiers) est fait via le container.
+ */
+public final class NationalSituationService {
+
+    private NationalSituationService() {}
+
+    public static void add(CountryRuntime country, String situationId) {
+        if (country == null || situationId == null || situationId.isBlank()) return;
+
+        NationalSituationData data = NationalSituationRegistry.get(situationId);
+        if (data == null) {
+            System.err.println("[NATIONAL_SITUATION] Unknown id: " + situationId);
+            return;
+        }
+
+        country.getNationalSituations()
+                .add(data, country.getModifiers());
+    }
+
+    public static void remove(CountryRuntime country, String situationId) {
+        if (country == null || situationId == null || situationId.isBlank()) return;
+
+        country.getNationalSituations()
+                .remove(situationId, country.getModifiers());
+    }
+}
+
+
+=================================================
+FILE : fr\example\parser\BlockFileParser.java
+=================================================
+
+package fr.example.parser;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+/**
+ * Parser générique de fichiers data-driven à blocs.
+ *
+ * Format supporté :
+ * block_name = {
+ *     key = value
+ *     sub_block = {
+ *         key = value
+ *     }
+ * }
+ */
+public final class BlockFileParser {
+
+    private BlockFileParser() {}
+
+    /**
+     * Parse un fichier en blocs key -> (key/value)
+     */
+    public static Map<String, Map<String, String>> parse(Path file) {
+
+        try {
+            return parseLines(Files.readAllLines(file));
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed parsing file " + file, e
+            );
+        }
+    }
+
+    /**
+     * Parse des lignes en blocs.
+     */
+    public static Map<String, Map<String, String>> parseLines(
+            List<String> lines
+    ) {
+
+        Map<String, Map<String, String>> blocks =
+                new LinkedHashMap<>();
+
+        String currentBlock = null;
+        Map<String, String> currentMap = null;
+
+        Deque<String> blockStack = new ArrayDeque<>();
+
+        for (String raw : lines) {
+
+            String line = raw.trim();
+
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+
+            // =========================
+            // OUVERTURE DE BLOC
+            // =========================
+            if (line.endsWith("{")) {
+
+                String name =
+                        line.substring(0, line.length() - 1)
+                                .replace("=", "")
+                                .trim();
+
+                blockStack.push(name);
+
+                currentBlock = String.join("_", blockStack);
+
+                currentMap = new LinkedHashMap<>();
+                blocks.put(currentBlock, currentMap);
+                continue;
+            }
+
+            // =========================
+            // FERMETURE DE BLOC
+            // =========================
+            if (line.equals("}")) {
+
+                blockStack.pop();
+
+                if (blockStack.isEmpty()) {
+                    currentBlock = null;
+                    currentMap = null;
+                } else {
+                    currentBlock = String.join("_", blockStack);
+                    currentMap = blocks.get(currentBlock);
+                }
+                continue;
+            }
+
+            // =========================
+            // KEY = VALUE
+            // =========================
+            if (currentMap != null && line.contains("=")) {
+
+                String[] kv = line.split("=", 2);
+
+                String key = kv[0].trim();
+                String value = kv[1]
+                        .replace("\"", "")
+                        .trim();
+
+                currentMap.put(key, value);
+            }
+        }
+
+        return blocks;
+    }
+}
+
+
+=================================================
+FILE : fr\example\parties\Party.java
+=================================================
+
+package fr.example.parties;
+
+public final class Party {
+
+    private String id;
+    private String color;
+    private String icon;
+    private String ideology;
+
+    // ✅ nouveau
+    private int position;
+
+    public Party() {}
+
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+
+    public String getColor() { return color; }
+    public void setColor(String color) { this.color = color; }
+
+    public String getIcon() { return icon; }
+    public void setIcon(String icon) { this.icon = icon; }
+
+    public String getIdeology() { return ideology; }
+    public void setIdeology(String ideology) { this.ideology = ideology; }
+
+    // ✅ position
+    public int getPosition() { return position; }
+    public void setPosition(int position) { this.position = position; }
+}
+
+
+=================================================
+FILE : fr\example\parties\PartyLeaderService.java
+=================================================
+
+// file: src/main/java/fr/example/parties/PartyLeaderService.java
+package fr.example.parties;
+
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterRegistry;
+import fr.example.characters.GenericCharacterFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * PartyLeaderService
+ *
+ * Règles :
+ * - si aucun membre du parti n'est recruté dans le pays => créer un leader générique
+ * - si membres existent mais aucun party_leader => leader = premier membre (ordre JSON) recruté
+ */
+public final class PartyLeaderService {
+
+    private PartyLeaderService() {}
+
+    /**
+     * @param countryId id du pays
+     * @param partyId   id du parti
+     * @param cultureId culture du pays (pour générer un générique cohérent), peut être null
+     */
+    public static CharacterData getOrCreateLeader(
+            String countryId,
+            String partyId,
+            String cultureId
+    ) {
+        if (countryId == null || countryId.isBlank()) return null;
+        if (partyId == null || partyId.isBlank()) return null;
+
+        // 1) membres recrutés du pays appartenant à ce parti (ordre insertion = ordre JSON)
+        List<CharacterData> members =
+                getRecruitedMembersOfParty(countryId, partyId);
+
+        // 2) si aucun membre => leader générique
+        if (members.isEmpty()) {
+            CharacterData gen = GenericCharacterFactory.generatePartyLeader(
+                    partyId,
+                    cultureId,
+                    "MALE",
+                    50
+            );
+
+            // IMPORTANT : on register pour ce pays runtime
+            CharacterRegistry.register(countryId, gen);
+            return gen;
+        }
+
+        // 3) si un vrai party_leader existe => le renvoyer (priorité)
+        for (CharacterData c : members) {
+            if (c.getRoles() != null && c.getRoles().contains("party_leader")) {
+                return c;
+            }
+        }
+
+        // 4) sinon => premier membre "marqué dans le json" ET recruté
+        return members.get(0);
+    }
+
+    private static List<CharacterData> getRecruitedMembersOfParty(
+            String countryId,
+            String partyId
+    ) {
+        List<CharacterData> out = new ArrayList<>();
+
+        for (CharacterData c : CharacterRegistry.getForCountry(countryId)) {
+            if (c == null) continue;
+
+            String p = c.getParty();
+            if (p == null || p.isBlank()) continue;
+
+            if (p.equalsIgnoreCase(partyId)) {
+                out.add(c);
+            }
+        }
+
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\parties\PartyLoader.java
+=================================================
+
+package fr.example.parties;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Loader des partis politiques.
+ *
+ * RÈGLES :
+ * - resources_ldn/parties/*.json
+ * - chaque fichier peut contenir :
+ *   - un OBJET (1 parti)
+ *   - un TABLEAU (N partis)
+ *   - un OBJET { "parties": [ ... ] }
+ *
+ * 🔒 La légalité est gérée par Country / PartyContext
+ */
+public final class PartyLoader {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "parties");
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private PartyLoader() {}
+
+    // =================================================
+    // API INTERNE
+    // =================================================
+    private static List<Party> loadAllInternal() {
+
+        List<Party> collected = new ArrayList<>();
+
+        try (var stream = Files.walk(ROOT)) {
+
+            stream
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .forEach(p -> loadFile(p, collected));
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "❌ Failed to load parties", e
+            );
+        }
+
+        return collected;
+    }
+
+    // =================================================
+    // API PRINCIPALE (SIDE-EFFECT)
+    // =================================================
+    public static void loadAll() {
+
+        List<Party> parties = loadAllInternal();
+        PartyRegistry.registerAll(parties);
+
+        System.out.println(
+                "[PARTY] Total loaded parties = " + parties.size()
+        );
+    }
+
+    // =================================================
+    // API LEGACY (RETOUR LISTE)
+    // =================================================
+    public static List<Party> loadAllParties() {
+
+        List<Party> parties = loadAllInternal();
+        PartyRegistry.registerAll(parties);
+        return parties;
+    }
+
+    // =================================================
+    // LOAD FILE
+    // =================================================
+    private static void loadFile(
+            Path file,
+            List<Party> out
+    ) {
+        try (Reader reader = Files.newBufferedReader(file)) {
+
+            JsonNode root = MAPPER.readTree(reader);
+            if (root == null) return;
+
+            // =========================
+            // CAS 1 : { "parties": [ ... ] }
+            // =========================
+            if (root.isObject() && root.has("parties")) {
+
+                JsonNode arr = root.get("parties");
+                if (arr.isArray()) {
+                    for (JsonNode node : arr) {
+                        if (node.isObject()) {
+                            loadSingle(node, file, out);
+                        }
+                    }
+                }
+                return;
+            }
+
+            // =========================
+            // CAS 2 : { ... } = 1 parti
+            // =========================
+            if (root.isObject()) {
+                loadSingle(root, file, out);
+            }
+
+            // =========================
+            // CAS 3 : [ ... ] = N partis
+            // =========================
+            else if (root.isArray()) {
+                for (JsonNode node : root) {
+                    if (node.isObject()) {
+                        loadSingle(node, file, out);
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "❌ Error loading parties file: " + file, e
+            );
+        }
+    }
+
+    // =================================================
+    // LOAD ONE PARTY
+    // =================================================
+    private static void loadSingle(
+            JsonNode node,
+            Path source,
+            List<Party> out
+    ) {
+        try {
+            Party party = MAPPER.treeToValue(node, Party.class);
+
+            if (party == null
+                    || party.getId() == null
+                    || party.getId().isBlank()) {
+
+                System.err.println(
+                        "[PARTY] Skipped party without id in "
+                                + source.getFileName()
+                );
+                return;
+            }
+
+            out.add(party);
+
+            System.out.println(
+                    "[PARTY] Parsed party "
+                            + party.getId()
+                            + " from " + source.getFileName()
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "❌ Failed to parse party in " + source, e
+            );
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\parties\PartyRegistry.java
+=================================================
+
+package fr.example.parties;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class PartyRegistry {
+
+    private static final Map<String, Party> STORE =
+            new ConcurrentHashMap<>();
+
+    private PartyRegistry() {}
+
+    // =========================
+    // INIT
+    // =========================
+    public static void registerAll(Iterable<Party> list) {
+
+        STORE.clear();
+
+        if (list == null) return;
+
+        for (Party p : list) {
+            if (p == null || p.getId() == null) continue;
+            STORE.put(p.getId(), p);
+        }
+    }
+
+    // =========================
+    // QUERY
+    // =========================
+    public static Party get(String id) {
+        if (id == null) return null;
+        return STORE.get(id);
+    }
+
+    public static Collection<Party> getAll() {
+        return STORE.values();
+    }
+
+    public static boolean exists(String id) {
+        return STORE.containsKey(id);
+    }
+
+    // =================================================
+    // ✅ ORDER BY POSITION (stable)
+    // =================================================
+    public static int getPositionSafe(String partyId) {
+        Party p = get(partyId);
+        if (p == null) return 0;
+        try {
+            return p.getPosition();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** Tri : position asc (plus petit = plus à gauche/haut), puis id asc (stable). */
+    public static List<String> sortIdsByPosition(Collection<String> partyIds) {
+
+        List<String> ids = new ArrayList<>();
+        if (partyIds != null) ids.addAll(partyIds);
+
+        ids.sort((a, b) -> {
+            int pa = getPositionSafe(a);
+            int pb = getPositionSafe(b);
+            if (pa != pb) return Integer.compare(pa, pb);
+
+            String sa = (a == null) ? "" : a;
+            String sb = (b == null) ? "" : b;
+            return sa.compareToIgnoreCase(sb);
+        });
+
+        return ids;
+    }
+}
+
+
+=================================================
+FILE : fr\example\parties\PartyService.java
+=================================================
+
+package fr.example.parties;
+
+import java.util.Collection;
+import java.util.List;
+
+public class PartyService {
+
+    public PartyService() {
+        List<Party> loaded = PartyLoader.loadAllParties();
+        PartyRegistry.registerAll(loaded);
+    }
+
+    // =========================
+    // QUERY
+    // =========================
+
+    public Collection<Party> getAll() {
+        return PartyRegistry.getAll();
+    }
+
+    public Party getById(String id) {
+        return PartyRegistry.get(id);
+    }
+}
+
+
+=================================================
+FILE : fr\example\population\EmploymentBootstrap.java
+=================================================
+
+// file: src/main/java/fr/example/population/EmploymentBootstrap.java
+package fr.example.population;
+
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.map.State;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * EmploymentBootstrap — COS WM
+ *
+ * Objectif:
+ * - Au démarrage (IN_GAME), les bâtiments déjà présents doivent être "staffés".
+ * - Donc: convertir une partie des "unemployed" -> "employed" selon les job slots.
+ *
+ * IMPORTANT:
+ * - State stocke population_type en %.
+ * - PopulationService.compute(...) lit ces % (directement ou via normalized).
+ * => On DOIT mettre à jour population_type.
+ */
+public final class EmploymentBootstrap {
+
+    private EmploymentBootstrap() {}
+
+    /**
+     * Remplit l'emploi pour les bâtiments déjà présents.
+     * @param state State DATA (celui du World, pas une copie)
+     */
+    public static void ensureFullEmploymentForExistingBuildings(State state) {
+
+        if (state == null || state.isOcean()) return;
+
+        long pop = Math.max(0L, state.getPopulation());
+        if (pop <= 0L) return;
+
+        // ✅ slots jobs total (cap à pop "actif" dispo)
+        long slots = computeJobSlotsForState(state);
+        if (slots <= 0L) return;
+
+        // ─────────────────────────────────────────────
+        // Lire breakdown actuel (ABSOLU) depuis % existants
+        // ─────────────────────────────────────────────
+        Map<String, Long> abs = state.getPopulationTypesNormalized();
+        long retired   = abs.getOrDefault("retired", 0L);
+        long disabled  = abs.getOrDefault("disabled", 0L);
+        long children  = abs.getOrDefault("children", 0L);
+        long employed  = abs.getOrDefault("employed", 0L);
+        long unemployed= abs.getOrDefault("unemployed", 0L);
+
+        long fixed = retired + disabled + children;
+        long activePool = Math.max(0L, pop - fixed);
+
+        // On peut employer au max activePool.
+        // On veut "staff" les slots => desired employed = min(slots, activePool)
+        long desiredEmployed = Math.min(slots, activePool);
+
+        // Si déjà ok, rien à faire
+        if (employed >= desiredEmployed) return;
+
+        // On convertit depuis unemployed en priorité
+        long need = desiredEmployed - employed;
+        long take = Math.min(need, unemployed);
+
+        employed += take;
+        unemployed -= take;
+
+        // Si pas assez de chômeurs (edge), on force quand même la cohérence:
+        // employed ne dépasse jamais activePool, unemployed = remainder
+        if (employed > activePool) employed = activePool;
+        long newUnemployed = Math.max(0L, activePool - employed);
+
+        // ─────────────────────────────────────────────
+        // Réécrire population_type en % (somme = 100)
+        // ─────────────────────────────────────────────
+        writePopulationTypePercents(
+                state,
+                pop,
+                retired,
+                disabled,
+                children,
+                employed,
+                newUnemployed
+        );
+
+        System.out.println("[EMPLOY][BOOT] " + state.getId()
+                + " slots=" + slots
+                + " pop=" + pop
+                + " employed=" + employed
+                + " unemployed=" + newUnemployed);
+    }
+
+    // =================================================
+    // JOB SLOTS FROM BUILDINGS (state legacy + canton-level aggregation)
+    // =================================================
+    private static long computeJobSlotsForState(State state) {
+
+        // assure defs chargés
+        BuildingService.loadAll();
+
+        Map<String, Long> buildings = safeBuildingsForState(state);
+        if (buildings.isEmpty()) return 0L;
+
+        long total = 0L;
+
+        for (Map.Entry<String, Long> e : buildings.entrySet()) {
+            String buildingId = e.getKey();
+            long level = (e.getValue() == null) ? 0L : Math.max(0L, e.getValue());
+            if (buildingId == null || buildingId.isBlank() || level <= 0) continue;
+
+            BuildingDef def = BuildingService.getDef(buildingId);
+            if (def == null) continue;
+
+            Map<String, Integer> jobs = def.getJobs();
+            if (jobs == null || jobs.isEmpty()) continue;
+
+            for (Map.Entry<String, Integer> je : jobs.entrySet()) {
+                int perLevel = (je.getValue() == null) ? 0 : Math.max(0, je.getValue());
+                if (perLevel <= 0) continue;
+
+                total += (long) perLevel * level;
+            }
+        }
+
+        return Math.max(0L, total);
+    }
+
+    private static Map<String, Long> safeBuildingsForState(State state) {
+
+        // 1) legacy state-level (si présent)
+        try {
+            Map<String, Long> m = state.getBuildings();
+            if (m != null && !m.isEmpty()) return m;
+        } catch (Throwable ignored) {}
+
+        // 2) canton-level aggregation
+        try {
+            // State.getBuildings() fait déjà aggregate via CantonDistributionService
+            // mais si ton impl a un guard "isLoaded()", on tente direct l'aggregate.
+            Class<?> cls = Class.forName("fr.example.map.cantons.CantonDistributionService");
+            var m = cls.getMethod("aggregateBuildingsForState", State.class);
+            Object r = m.invoke(null, state);
+            if (r instanceof Map<?, ?> mm) {
+                Map<String, Long> out = new HashMap<>();
+                for (var e : mm.entrySet()) {
+                    Object k = e.getKey();
+                    Object v = e.getValue();
+                    if (k instanceof String ks) {
+                        long lv = (v instanceof Number n) ? n.longValue() : 0L;
+                        if (lv > 0) out.put(ks, lv);
+                    }
+                }
+                return out;
+            }
+        } catch (Throwable ignored) {}
+
+        return Map.of();
+    }
+
+    // =================================================
+    // WRITE % TO STATE.population_type
+    // =================================================
+    private static void writePopulationTypePercents(
+            State state,
+            long pop,
+            long retired,
+            long disabled,
+            long children,
+            long employed,
+            long unemployed
+    ) {
+        if (pop <= 0L) {
+            state.setPopulation_type(new LinkedHashMap<>());
+            return;
+        }
+
+        // clamp & reconcile
+        long sum = retired + disabled + children + employed + unemployed;
+        if (sum != pop) {
+            // corrige en mettant le delta sur unemployed
+            long delta = pop - sum;
+            unemployed = Math.max(0L, unemployed + delta);
+        }
+
+        // percents arrondis
+        int pRet = pct(retired, pop);
+        int pDis = pct(disabled, pop);
+        int pChi = pct(children, pop);
+        int pEmp = pct(employed, pop);
+
+        int used = pRet + pDis + pChi + pEmp;
+        int pUn = 100 - used;
+        if (pUn < 0) pUn = 0;
+
+        // ✅ canon keys (ton State canonise FR/EN au read)
+        Map<String, Integer> perc = new LinkedHashMap<>();
+        perc.put("retired", pRet);
+        perc.put("disabled", pDis);
+        perc.put("children", pChi);
+        perc.put("employed", pEmp);
+        perc.put("unemployed", pUn);
+
+        state.setPopulation_type(perc);
+    }
+
+    private static int pct(long part, long total) {
+        if (total <= 0L) return 0;
+        double r = (double) part / (double) total;
+        int p = (int) Math.round(r * 100.0);
+        if (p < 0) p = 0;
+        if (p > 100) p = 100;
+        return p;
+    }
+}
+
+
+=================================================
+FILE : fr\example\population\JobEmploymentAllocator.java
+=================================================
+
+// file: src/main/java/fr/example/population/JobEmploymentAllocator.java
+package fr.example.population;
+
+import fr.example.GameContext;
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.game.country.CountryRuntime;
+import fr.example.map.State;
+
+import java.util.*;
+
+public final class JobEmploymentAllocator {
+
+    private JobEmploymentAllocator() {}
+
+    public static final class JobCounts {
+        public final String jobId;
+        public final long slots;
+        public final long filled;
+
+        public JobCounts(String jobId, long slots, long filled) {
+            this.jobId = jobId;
+            this.slots = Math.max(0, slots);
+            this.filled = Math.max(0, filled);
+        }
+    }
+
+    public static List<JobCounts> computeCountryJobs(StateProvider statesProvider) {
+
+        if (statesProvider == null) return List.of();
+
+        CountryRuntime c = GameContext.getPlayerCountryOrNull();
+        if (c == null || c.getData() == null) return List.of();
+
+        String countryId = c.getData().getId();
+        if (countryId == null || countryId.isBlank()) return List.of();
+
+        Collection<State> states = statesProvider.getAllStates();
+        if (states == null || states.isEmpty()) return List.of();
+
+        BuildingService.loadAll();
+
+        // 1) slots par job
+        Map<String, Long> slots = new LinkedHashMap<>();
+        long sumSlots = 0L;
+
+        for (State s : states) {
+            if (s == null || s.isOcean()) continue;
+            if (!countryId.equalsIgnoreCase(s.getOwner())) continue;
+
+            Map<String, Long> buildings = s.getBuildings(); // ✅ agrège canton-level si CantonDistributionService loaded
+            if (buildings == null || buildings.isEmpty()) continue;
+
+            for (Map.Entry<String, Long> e : buildings.entrySet()) {
+                String buildingId = e.getKey();
+                long level = (e.getValue() == null) ? 0L : Math.max(0L, e.getValue());
+                if (buildingId == null || buildingId.isBlank() || level <= 0) continue;
+
+                BuildingDef def = BuildingService.getDef(buildingId);
+                if (def == null) continue;
+
+                Map<String, Integer> jobs = def.getJobs();
+                if (jobs == null || jobs.isEmpty()) continue;
+
+                for (Map.Entry<String, Integer> je : jobs.entrySet()) {
+                    String jobId = je.getKey();
+                    int perLevel = (je.getValue() == null) ? 0 : Math.max(0, je.getValue());
+                    if (jobId == null || jobId.isBlank() || perLevel <= 0) continue;
+
+                    long add = (long) perLevel * level;
+                    slots.put(jobId, slots.getOrDefault(jobId, 0L) + add);
+                    sumSlots += add;
+                }
+            }
+        }
+
+        // 2) total employed du pays (via PopulationService)
+        long totalEmployed = 0L;
+        for (State s : states) {
+            if (s == null || s.isOcean()) continue;
+            if (!countryId.equalsIgnoreCase(s.getOwner())) continue;
+
+            PopulationBreakdown b = PopulationService.compute(s);
+            totalEmployed += b.get(PopulationActivity.EMPLOYED);
+        }
+
+        if (sumSlots <= 0L) return toList(slots, Collections.emptyMap());
+
+        long filledTotal = Math.min(totalEmployed, sumSlots);
+
+        // 3) distribution proportionnelle
+        Map<String, Long> filled = new LinkedHashMap<>();
+        long used = 0L;
+
+        for (Map.Entry<String, Long> e : slots.entrySet()) {
+            String jobId = e.getKey();
+            long s = e.getValue();
+
+            long f = (s <= 0) ? 0L : Math.round((filledTotal * (double) s) / (double) sumSlots);
+            if (f > s) f = s;
+
+            filled.put(jobId, f);
+            used += f;
+        }
+
+        // 4) correction arrondi
+        long delta = filledTotal - used;
+        if (delta != 0) {
+            List<String> keys = new ArrayList<>(slots.keySet());
+            int guard = 0;
+
+            while (delta != 0 && guard++ < 100000) {
+                boolean changed = false;
+
+                for (String k : keys) {
+                    long s = slots.getOrDefault(k, 0L);
+                    long f = filled.getOrDefault(k, 0L);
+
+                    if (delta > 0) {
+                        if (f < s) { filled.put(k, f + 1); delta--; changed = true; }
+                    } else {
+                        if (f > 0) { filled.put(k, f - 1); delta++; changed = true; }
+                    }
+
+                    if (delta == 0) break;
+                }
+
+                if (!changed) break;
+            }
+        }
+
+        return toList(slots, filled);
+    }
+
+    private static List<JobCounts> toList(Map<String, Long> slots, Map<String, Long> filled) {
+        List<JobCounts> out = new ArrayList<>();
+        for (Map.Entry<String, Long> e : slots.entrySet()) {
+            String jobId = e.getKey();
+            out.add(new JobCounts(
+                    jobId,
+                    e.getValue(),
+                    filled.getOrDefault(jobId, 0L)
+            ));
+        }
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\population\PopulationActivity.java
+=================================================
+
+package fr.example.population;
+
+public enum PopulationActivity {
+    RETIRED,
+    DISABLED,
+    EMPLOYED,
+    UNEMPLOYED,
+    CHILDREN
+}
+
+
+=================================================
+FILE : fr\example\population\PopulationBreakdown.java
+=================================================
+
+package fr.example.population;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+public final class PopulationBreakdown {
+
+    private final EnumMap<PopulationActivity, Long> counts =
+            new EnumMap<>(PopulationActivity.class);
+
+    public PopulationBreakdown() {
+        for (PopulationActivity a : PopulationActivity.values()) {
+            counts.put(a, 0L);
+        }
+    }
+
+    public long get(PopulationActivity a) {
+        return Math.max(0L, counts.getOrDefault(a, 0L));
+    }
+
+    public void set(PopulationActivity a, long v) {
+        counts.put(a, Math.max(0L, v));
+    }
+
+    public void add(PopulationActivity a, long dv) {
+        set(a, get(a) + dv);
+    }
+
+    public Map<PopulationActivity, Long> snapshot() {
+        return Map.copyOf(counts);
+    }
+
+    public long total() {
+        long s = 0;
+        for (long v : counts.values()) s += Math.max(0L, v);
+        return s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\population\PopulationService.java
+=================================================
+
+// file: src/main/java/fr/example/population/PopulationService.java
+package fr.example.population;
+
+import fr.example.map.State;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class PopulationService {
+
+    private PopulationService() {}
+
+    /**
+     * Convertit state.population + state.population_type(%) en nombres absolus.
+     *
+     * ✅ IMPORTANT (FIX):
+     * - On ne lit PLUS des clés FR "retraites/handicapes/..." directement.
+     * - On utilise state.getPopulationTypesNormalized() qui:
+     *    - canonise FR/EN
+     *    - normalise sur 100
+     *    - garantit somme == population
+     */
+    public static PopulationBreakdown compute(State state) {
+
+        PopulationBreakdown out = new PopulationBreakdown();
+
+        if (state == null || state.isOcean()) return out;
+
+        long pop = Math.max(0L, state.getPopulation());
+        if (pop <= 0L) return out;
+
+        // ✅ Source unique canonique
+        Map<String, Long> abs = state.getPopulationTypesNormalized();
+        if (abs == null || abs.isEmpty()) {
+            out.set(PopulationActivity.UNEMPLOYED, pop);
+            return out;
+        }
+
+        long retired   = Math.max(0L, abs.getOrDefault("retired", 0L));
+        long disabled  = Math.max(0L, abs.getOrDefault("disabled", 0L));
+        long employed  = Math.max(0L, abs.getOrDefault("employed", 0L));
+        long unemployed= Math.max(0L, abs.getOrDefault("unemployed", 0L));
+        long children  = Math.max(0L, abs.getOrDefault("children", 0L));
+
+        // Sécurité: si jamais ça dérive, on corrige sur unemployed
+        long sum = retired + disabled + employed + unemployed + children;
+        if (sum != pop) {
+            long delta = pop - sum;
+            unemployed = Math.max(0L, unemployed + delta);
+        }
+
+        out.set(PopulationActivity.RETIRED, retired);
+        out.set(PopulationActivity.DISABLED, disabled);
+        out.set(PopulationActivity.EMPLOYED, employed);
+        out.set(PopulationActivity.UNEMPLOYED, unemployed);
+        out.set(PopulationActivity.CHILDREN, children);
+
+        return out;
+    }
+
+    /**
+     * Applique un breakdown (nombres absolus) -> recalcule un `population_type` en % sur 100.
+     * (On garde ton format FR pour les JSON.)
+     */
+    public static Map<String, Integer> toPercentages(long totalPop, PopulationBreakdown b) {
+        Map<String, Integer> out = new HashMap<>();
+        if (totalPop <= 0 || b == null) return out;
+
+        long r = b.get(PopulationActivity.RETIRED);
+        long h = b.get(PopulationActivity.DISABLED);
+        long e = b.get(PopulationActivity.EMPLOYED);
+        long u = b.get(PopulationActivity.UNEMPLOYED);
+        long c = b.get(PopulationActivity.CHILDREN);
+
+        long sum = Math.max(0L, r + h + e + u + c);
+        if (sum <= 0) return out;
+
+        out.put("retraites", (int) Math.round(100.0 * r / sum));
+        out.put("handicapes", (int) Math.round(100.0 * h / sum));
+        out.put("employes", (int) Math.round(100.0 * e / sum));
+        out.put("sans_emploi", (int) Math.round(100.0 * u / sum));
+        out.put("enfants", (int) Math.round(100.0 * c / sum));
+
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\population\StateProvider.java
+=================================================
+
+// file: src/main/java/fr/example/population/StateProvider.java
+package fr.example.population;
+
+import fr.example.map.State;
+
+import java.util.Collection;
+
+@FunctionalInterface
+public interface StateProvider {
+    Collection<State> getAllStates();
+}
+
+
+=================================================
+FILE : fr\example\render\ColorUtils.java
+=================================================
+
+package fr.example.render;
+
+public class ColorUtils {
+
+    public static float[] hexToRGB(String hex) {
+        if (hex == null || !hex.startsWith("#"))
+            return new float[]{1f, 1f, 1f};
+
+        int rgb = Integer.parseInt(hex.substring(1), 16);
+
+        float r = ((rgb >> 16) & 0xFF) / 255f;
+        float g = ((rgb >> 8) & 0xFF) / 255f;
+        float b = (rgb & 0xFF) / 255f;
+
+        return new float[]{r, g, b};
+    }
+}
+
+
+=================================================
+FILE : fr\example\render\TextureLoader.java
+=================================================
+
+package fr.example.render;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+
+public class TextureLoader {
+
+    public static int load(String path) {
+        try (InputStream is = TextureLoader.class
+                .getClassLoader()
+                .getResourceAsStream(path)) {
+
+            if (is == null) {
+                System.err.println("❌ Texture introuvable : " + path);
+                return -1;
+            }
+
+            BufferedImage img = ImageIO.read(is);
+            int tex = GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex);
+
+            ByteBuffer buffer = imageToBuffer(img);
+
+            GL11.glTexImage2D(
+                    GL11.GL_TEXTURE_2D,
+                    0,
+                    GL11.GL_RGBA,
+                    img.getWidth(),
+                    img.getHeight(),
+                    0,
+                    GL11.GL_RGBA,
+                    GL11.GL_UNSIGNED_BYTE,
+                    buffer
+            );
+
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+
+            return tex;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return -1;
+        }
+    }
+
+    private static ByteBuffer imageToBuffer(BufferedImage img) {
+        int[] pixels = img.getRGB(0, 0, img.getWidth(), img.getHeight(), null, 0, img.getWidth());
+        ByteBuffer buffer = BufferUtils.createByteBuffer(img.getWidth() * img.getHeight() * 4);
+
+        for (int y = img.getHeight() - 1; y >= 0; y--) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                int p = pixels[y * img.getWidth() + x];
+                buffer.put((byte)((p >> 16) & 0xFF));
+                buffer.put((byte)((p >> 8) & 0xFF));
+                buffer.put((byte)(p & 0xFF));
+                buffer.put((byte)((p >> 24) & 0xFF));
+            }
+        }
+        buffer.flip();
+        return buffer;
+    }
+}
+
+
+=================================================
+FILE : fr\example\StbOnlyTest.java
+=================================================
+
+package fr.example;
+
+import fr.example.ui.TextRenderer;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+
+public class StbOnlyTest {
+
+    public static void main(String[] args) {
+        GLFW.glfwInit();
+        long w = GLFW.glfwCreateWindow(800, 600, "test", 0, 0);
+        GLFW.glfwMakeContextCurrent(w);
+        GL.createCapabilities();
+
+        TextRenderer.init("resources_ldn/fonts/Verdana.ttf");
+
+        while (!GLFW.glfwWindowShouldClose(w)) {
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            TextRenderer.drawText("HELLO", 50, 50);
+            GLFW.glfwSwapBuffers(w);
+            GLFW.glfwPollEvents();
+        }
+    }
+}
+
+
+
+=================================================
+FILE : fr\example\territories\TerritoriesService.java
+=================================================
+
+// file: src/main/java/fr/example/territories/TerritoriesService.java
+package fr.example.territories;
+
+import fr.example.GameContext;
+import fr.example.map.MapRenderInvalidation;
+import fr.example.map.State;
+
+import java.util.*;
+
+public final class TerritoriesService {
+
+    private TerritoriesService() {}
+
+    // =================================================
+    // ✅ STATES SOURCE (BIND FROM MAPPANEL)
+    // =================================================
+    private static volatile Map<String, State> boundStates;
+
+    public static void bindStatesMap(Map<String, State> states) {
+        boundStates = states;
+        System.out.println("[TERRITORIES][BIND] statesMap bound=" + (states == null ? 0 : states.size()));
+    }
+
+    // =================================================
+    // HELPERS
+    // =================================================
+    public static boolean canUse() { return TerritorySelection.count() > 0; }
+    public static boolean canUseCreateState() { return TerritorySelection.count() > 0; }
+    public static boolean canUseMerge() { return TerritorySelection.count() > 0; }
+
+    // =================================================
+    // API
+    // =================================================
+
+    public static void mergeSelectionIntoState(String targetStateId) {
+
+        if (targetStateId == null || targetStateId.isBlank()) {
+            System.out.println("[TERRITORIES][MERGE] targetStateId null");
+            return;
+        }
+
+        Map<String, State> states = resolveStatesMap();
+        if (states == null || states.isEmpty()) {
+            System.out.println("[TERRITORIES][MERGE] states map not found/empty");
+            return;
+        }
+
+        String playerId = getPlayerIdSafe();
+        if (playerId == null || playerId.isBlank()) {
+            System.out.println("[TERRITORIES][MERGE] playerId null => abort");
+            return;
+        }
+
+        State target = states.get(targetStateId);
+        if (target == null) {
+            System.out.println("[TERRITORIES][MERGE] target state not found: " + targetStateId);
+            return;
+        }
+        if (target.isOcean()) {
+            System.out.println("[TERRITORIES][MERGE] target is ocean => abort: " + targetStateId);
+            return;
+        }
+
+        // ✅ SECURITY: cible doit être à nous
+        if (!playerId.equalsIgnoreCase(safe(target.getOwner()))) {
+            System.out.println("[TERRITORIES][MERGE] target not owned by player => abort target=" + targetStateId
+                    + " owner=" + target.getOwner() + " player=" + playerId);
+            return;
+        }
+
+        Set<Integer> selected = TerritorySelection.snapshot();
+        if (selected.isEmpty()) {
+            System.out.println("[TERRITORIES][MERGE] selection empty");
+            return;
+        }
+
+        // Cantons déjà dans target => ignore
+        Set<Integer> targetCantons = new LinkedHashSet<>(safeList(target.getCantons()));
+
+        // cantonId -> sourceState (seulement si source owned par player)
+        Map<Integer, State> sources = new LinkedHashMap<>();
+        for (Integer cId : selected) {
+            if (cId == null || cId <= 0) continue;
+            if (targetCantons.contains(cId)) continue;
+
+            State src = findStateContainingCanton(states.values(), cId);
+            if (src == null) continue;
+            if (src.isOcean()) continue;
+            if (src == target) continue;
+
+            // ✅ SECURITY: source doit être à nous
+            if (!playerId.equalsIgnoreCase(safe(src.getOwner()))) {
+                // on ignore ce canton (ou tu peux "abort" si tu préfères)
+                continue;
+            }
+
+            sources.put(cId, src);
+        }
+
+        if (sources.isEmpty()) {
+            System.out.println("[TERRITORIES][MERGE] nothing to merge (after ownership filter)");
+            TerritorySelection.clear();
+            return;
+        }
+
+        // 1) retirer des sources
+        int removed = 0;
+        Map<String, Integer> removedPerState = new HashMap<>();
+        Set<String> dirtyStateIds = new LinkedHashSet<>();
+
+        for (var e : sources.entrySet()) {
+            int cantonId = e.getKey();
+            State src = e.getValue();
+            if (src == null) continue;
+
+            List<Integer> srcCantons = safeList(src.getCantons());
+            boolean did = srcCantons.removeIf(v -> v != null && v == cantonId);
+            if (did) {
+                removed++;
+                removedPerState.merge(src.getId(), 1, Integer::sum);
+                dirtyStateIds.add(src.getId());
+            }
+
+            src.setCantons(srcCantons);
+        }
+
+        // 2) ajouter au target
+        int added = 0;
+        for (Integer cantonId : sources.keySet()) {
+            if (cantonId == null || cantonId <= 0) continue;
+            if (targetCantons.add(cantonId)) added++;
+        }
+        target.setCantons(new ArrayList<>(targetCantons));
+        dirtyStateIds.add(target.getId());
+
+        // 3) clear selection
+        TerritorySelection.clear();
+
+        // 4) ✅ PERF: invalidation partielle (pas ALL)
+        // NB: si ton rendu ne dépend que de ownerColors, ici owner ne change pas => tu peux même ne rien invalider.
+        for (String sid : dirtyStateIds) {
+            MapRenderInvalidation.invalidateStatePolitical(sid);
+        }
+
+        System.out.println("[TERRITORIES][MERGE] target=" + targetStateId
+                + " moved=" + added
+                + " removedFromSources=" + removed
+                + " sources=" + removedPerState);
+    }
+
+    public static void createNewStateFromSelection() {
+
+        Map<String, State> states = resolveStatesMap();
+        if (states == null || states.isEmpty()) {
+            System.out.println("[TERRITORIES][SPLIT] states map not found/empty");
+            return;
+        }
+
+        String playerId = getPlayerIdSafe();
+        if (playerId == null || playerId.isBlank()) {
+            System.out.println("[TERRITORIES][SPLIT] playerId null => abort");
+            return;
+        }
+
+        Set<Integer> selected = TerritorySelection.snapshot();
+        if (selected.isEmpty()) {
+            System.out.println("[TERRITORIES][SPLIT] selection empty");
+            return;
+        }
+
+        // cantonId -> sourceState (seulement si owned par player)
+        Map<Integer, State> sources = new LinkedHashMap<>();
+        for (Integer cId : selected) {
+            if (cId == null || cId <= 0) continue;
+
+            State src = findStateContainingCanton(states.values(), cId);
+            if (src == null) continue;
+            if (src.isOcean()) continue;
+
+            // ✅ SECURITY: source doit être à nous
+            if (!playerId.equalsIgnoreCase(safe(src.getOwner()))) {
+                continue; // ignore
+            }
+
+            sources.put(cId, src);
+        }
+
+        if (sources.isEmpty()) {
+            System.out.println("[TERRITORIES][SPLIT] nothing movable (after ownership filter)");
+            TerritorySelection.clear();
+            return;
+        }
+
+        // 1) enlever des sources
+        Map<String, Integer> removedPerState = new HashMap<>();
+        int removed = 0;
+        Set<String> dirtyStateIds = new LinkedHashSet<>();
+
+        for (var e : sources.entrySet()) {
+            int cantonId = e.getKey();
+            State src = e.getValue();
+            if (src == null) continue;
+
+            List<Integer> srcCantons = safeList(src.getCantons());
+            boolean did = srcCantons.removeIf(v -> v != null && v == cantonId);
+            if (did) {
+                removed++;
+                removedPerState.merge(src.getId(), 1, Integer::sum);
+                dirtyStateIds.add(src.getId());
+            }
+            src.setCantons(srcCantons);
+        }
+
+        // 2) créer nouvel état (owner = player)
+        String newId = generateNewStateId(states);
+        State ns = new State();
+        ns.setId(newId);
+        ns.setOwner(playerId);
+        ns.setType("land");
+        ns.setCantons(new ArrayList<>(sources.keySet()));
+        ns.setLegitimateClaim(Collections.emptyList());
+        ns.setFragileClaim(Collections.emptyList());
+
+        states.put(newId, ns);
+        dirtyStateIds.add(newId);
+
+        // 3) clear + invalidation partielle
+        TerritorySelection.clear();
+
+        // ✅ PERF: pas de ALL
+        for (String sid : dirtyStateIds) {
+            MapRenderInvalidation.invalidateStatePolitical(sid);
+        }
+
+        System.out.println("[TERRITORIES][SPLIT] created=" + newId
+                + " owner=" + playerId
+                + " cantons=" + ns.getCantons().size()
+                + " removedFromSources=" + removed
+                + " sources=" + removedPerState);
+    }
+
+    // =================================================
+    // INTERNALS
+    // =================================================
+    private static Map<String, State> resolveStatesMap() {
+        return boundStates;
+    }
+
+    private static State findStateContainingCanton(Collection<State> states, int cantonId) {
+        if (states == null) return null;
+        for (State s : states) {
+            if (s == null) continue;
+            List<Integer> cantons = s.getCantons();
+            if (cantons == null || cantons.isEmpty()) continue;
+            for (Integer c : cantons) {
+                if (c != null && c == cantonId) return s;
+            }
+        }
+        return null;
+    }
+
+    private static List<Integer> safeList(List<Integer> in) {
+        if (in == null) return new ArrayList<>();
+        return new ArrayList<>(in);
+    }
+
+    private static String generateNewStateId(Map<String, State> states) {
+        int i = 1;
+        while (i < 1_000_000) {
+            String id = "S" + String.format(Locale.ROOT, "%05d", i);
+            if (!states.containsKey(id)) return id;
+            i++;
+        }
+        return "S" + System.currentTimeMillis();
+    }
+
+    private static String safe(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private static String getPlayerIdSafe() {
+        try {
+            var pc = GameContext.getPlayerCountryOrNull();
+            if (pc != null && pc.getData() != null) {
+                String id = pc.getData().getId();
+                if (id != null && !id.isBlank()) return id;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\territories\TerritorySelection.java
+=================================================
+
+// file: src/main/java/fr/example/territories/TerritorySelection.java
+package fr.example.territories;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * TerritorySelection — COS WM
+ *
+ * Sélection multi-cantons (LSHIFT + clic gauche).
+ * - Expose Set (pas List) => évite les mismatches
+ * - Dirty flag pour rebuild overlay dans MapPanel (clear/merge inclus)
+ */
+public final class TerritorySelection {
+
+    private TerritorySelection() {}
+
+    private static final LinkedHashSet<Integer> selected = new LinkedHashSet<>();
+
+    private static volatile boolean dirty = true;
+
+    private static void markDirty() { dirty = true; }
+
+    /** Consomme le dirty flag (MapPanel). */
+    public static boolean consumeDirty() {
+        boolean d = dirty;
+        dirty = false;
+        return d;
+    }
+
+    /** Toggle un canton. @return true si maintenant sélectionné */
+    public static boolean toggle(int cantonId) {
+        if (cantonId <= 0) return false;
+        boolean nowSelected;
+        if (selected.contains(cantonId)) {
+            selected.remove(cantonId);
+            nowSelected = false;
+        } else {
+            selected.add(cantonId);
+            nowSelected = true;
+        }
+        markDirty();
+        return nowSelected;
+    }
+
+    public static boolean add(int cantonId) {
+        if (cantonId <= 0) return false;
+        boolean ok = selected.add(cantonId);
+        if (ok) markDirty();
+        return ok;
+    }
+
+    public static boolean remove(int cantonId) {
+        if (cantonId <= 0) return false;
+        boolean ok = selected.remove(cantonId);
+        if (ok) markDirty();
+        return ok;
+    }
+
+    public static void clear() {
+        if (!selected.isEmpty()) {
+            selected.clear();
+            markDirty();
+        }
+    }
+
+    public static boolean isEmpty() {
+        return selected.isEmpty();
+    }
+
+    public static int count() {
+        return selected.size();
+    }
+
+    /** Snapshot modifiable (copie) — services */
+    public static Set<Integer> snapshot() {
+        return new LinkedHashSet<>(selected);
+    }
+
+    /** Vue read-only — GUI */
+    public static Set<Integer> getSelectedView() {
+        return Collections.unmodifiableSet(selected);
+    }
+
+    /** Permet de forcer un refresh overlay après merge (si besoin). */
+    public static void forceDirty() {
+        markDirty();
+    }
+}
+
+
+=================================================
+FILE : fr\example\time\DatePanel.java
+=================================================
+
+package fr.example.time;
+
+import fr.example.ui.NanoVGRenderer;
+
+public class DatePanel {
+
+    private volatile String text = "2055-01-01";
+
+    // =========================
+    // UPDATE
+    // =========================
+
+    /**
+     * Appelé depuis le thread principal (render)
+     */
+    public void update(GameTime gameTime) {
+        if (gameTime == null) return;
+        this.text = gameTime.getDateString();
+    }
+
+    // =========================
+    // RENDER
+    // =========================
+
+    public void render(int w, int h) {
+
+        NanoVGRenderer.drawPanel(
+                w - 260, h - 90,
+                240, 50,
+                0.6f
+        );
+
+        NanoVGRenderer.drawText(
+                w - 240, h - 70,
+                text,
+                18
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\time\GameTime.java
+=================================================
+
+package fr.example.time;
+
+import java.time.LocalDate;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+public class GameTime {
+
+    private final AtomicReference<LocalDate> date =
+            new AtomicReference<>(LocalDate.of(2055, 1, 1));
+
+    private final AtomicInteger minutes = new AtomicInteger(0);
+
+    // =================================================
+    // ADVANCE
+    // =================================================
+    public void advanceMinutes(int m) {
+
+        int total = minutes.addAndGet(m);
+
+        while (total >= 1440) {
+            total -= 1440;
+            minutes.set(total);
+            date.updateAndGet(d -> d.plusDays(1));
+        }
+    }
+
+    // =================================================
+    // GETTERS (DATA)
+    // =================================================
+    public LocalDate getDate() {
+        return date.get();
+    }
+
+    public int getHour() {
+        return minutes.get() / 60;
+    }
+
+    public int getMinute() {
+        return minutes.get() % 60;
+    }
+
+    // =================================================
+    // FORMATTED STRINGS (GUI)
+    // =================================================
+
+    /** Utilisé par DatePanel */
+    public String getDateString() {
+        LocalDate d = date.get();
+        return String.format(
+                "%04d-%02d-%02d",
+                d.getYear(),
+                d.getMonthValue(),
+                d.getDayOfMonth()
+        );
+    }
+
+    /** Utilisable plus tard (debug, tooltip, etc.) */
+    public String getDateTimeString() {
+
+        LocalDate d = date.get();
+
+        return String.format(
+                "%04d-%02d-%02d %02d:%02d",
+                d.getYear(),
+                d.getMonthValue(),
+                d.getDayOfMonth(),
+                getHour(),
+                getMinute()
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\time\TimeEngine.java
+=================================================
+
+// file: src/main/java/fr/example/time/TimeEngine.java
+package fr.example.time;
+
+import fr.example.GameContext;
+import fr.example.game.World;
+import fr.example.game.country.CountryRuntime;
+import fr.example.modifier.ModifierDurationUnit;
+
+import java.time.LocalDate;
+
+public class TimeEngine implements Runnable {
+
+    private static final int MIN_SPEED = 1;
+    private static final int MAX_SPEED = 10;
+    private static final int MINUTE_LOOP_LIMIT = 1200;
+
+    private final GameTime gameTime;
+
+    private volatile boolean running = true;
+    private volatile boolean paused = false;
+    private volatile int speed = 1; // 1..10
+
+    // ✅ NEW: tick day immédiat déclenché quand IN_GAME est prêt
+    private volatile boolean forceDayTickRequested = false;
+
+    public TimeEngine(GameTime gameTime) {
+        this.gameTime = gameTime;
+    }
+
+    public GameTime getGameTime() { return gameTime; }
+    public boolean isPaused() { return paused; }
+    public int getSpeed() { return speed; }
+    public void togglePause() { paused = !paused; }
+    public void setSpeed(int value) { speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, value)); }
+    public void increaseSpeed() { setSpeed(speed + 1); }
+    public void decreaseSpeed() { setSpeed(speed - 1); }
+    public void setPaused(boolean v) { paused = v; }
+    public void stop() { running = false; }
+
+    /** ✅ À appeler quand IN_GAME est prêt (après Laws/Seed/etc.) */
+    public void requestImmediateDayTick() {
+        forceDayTickRequested = true;
+    }
+
+    @Override
+    public void run() {
+
+        long prevAbsMin = toAbsMinutes(gameTime.getDate(), gameTime.getHour(), gameTime.getMinute());
+
+        LocalDate prevDate = gameTime.getDate();
+        int prevWeek = weekOfYear(prevDate);
+        int prevMonth = prevDate.getMonthValue();
+        int prevYear = prevDate.getYear();
+
+        while (running && !Thread.currentThread().isInterrupted()) {
+            try {
+                Thread.sleep(1000);
+
+                if (paused) continue;
+
+                // ✅ force day tick (1 fois)
+                if (forceDayTickRequested) {
+                    forceDayTickRequested = false;
+                    System.out.println("[TIME] forceDayTick request date=" + gameTime.getDate());
+                    onNewDay();
+                }
+
+                int deltaMinutes = computeDeltaMinutes(speed);
+                if (deltaMinutes <= 0) continue;
+
+                if (deltaMinutes <= MINUTE_LOOP_LIMIT) {
+                    for (int i = 0; i < deltaMinutes; i++) {
+
+                        gameTime.advanceMinutes(1);
+                        tickModifiers(ModifierDurationUnit.MINUTED);
+
+                        long nowAbsMin = toAbsMinutes(gameTime.getDate(), gameTime.getHour(), gameTime.getMinute());
+
+                        if ((nowAbsMin / 60) != (prevAbsMin / 60)) {
+                            tickModifiers(ModifierDurationUnit.HOURLY);
+                        }
+
+                        LocalDate nowDate = gameTime.getDate();
+                        if (!nowDate.equals(prevDate)) {
+                            prevDate = nowDate;
+
+                            tickModifiers(ModifierDurationUnit.DAILY);
+                            onNewDay();
+
+                            int w = weekOfYear(nowDate);
+                            int m = nowDate.getMonthValue();
+                            int y = nowDate.getYear();
+
+                            if (w != prevWeek) { prevWeek = w; tickModifiers(ModifierDurationUnit.WEEKLY); }
+                            if (m != prevMonth) { prevMonth = m; tickModifiers(ModifierDurationUnit.MONTHLY); }
+                            if (y != prevYear) { prevYear = y; tickModifiers(ModifierDurationUnit.YEARLY); }
+                        }
+
+                        prevAbsMin = nowAbsMin;
+                    }
+                    continue;
+                }
+
+                // gros delta (optimisé)
+                gameTime.advanceMinutes(deltaMinutes);
+
+                long newAbsMin = toAbsMinutes(gameTime.getDate(), gameTime.getHour(), gameTime.getMinute());
+
+                int remainder = (int) (Math.abs(newAbsMin - prevAbsMin) % 60);
+                for (int i = 0; i < remainder; i++) tickModifiers(ModifierDurationUnit.MINUTED);
+
+                long prevHourIndex = prevAbsMin / 60;
+                long newHourIndex = newAbsMin / 60;
+                long hoursCrossed = newHourIndex - prevHourIndex;
+                if (hoursCrossed > 0) {
+                    for (long i = 0; i < hoursCrossed; i++) tickModifiers(ModifierDurationUnit.HOURLY);
+                }
+
+                long prevDayIndex = prevAbsMin / 1440;
+                long newDayIndex = newAbsMin / 1440;
+                long daysCrossed = newDayIndex - prevDayIndex;
+
+                if (daysCrossed > 0) {
+                    for (long i = 0; i < daysCrossed; i++) {
+                        LocalDate d = prevDate.plusDays(1);
+                        prevDate = d;
+
+                        tickModifiers(ModifierDurationUnit.DAILY);
+                        onNewDay();
+
+                        int w = weekOfYear(d);
+                        int m = d.getMonthValue();
+                        int y = d.getYear();
+
+                        if (w != prevWeek) { prevWeek = w; tickModifiers(ModifierDurationUnit.WEEKLY); }
+                        if (m != prevMonth) { prevMonth = m; tickModifiers(ModifierDurationUnit.MONTHLY); }
+                        if (y != prevYear) { prevYear = y; tickModifiers(ModifierDurationUnit.YEARLY); }
+                    }
+                }
+
+                prevAbsMin = newAbsMin;
+
+            } catch (InterruptedException e) {
+                running = false;
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private void onNewDay() {
+
+        System.out.println("[TIME] onNewDay date=" + gameTime.getDate());
+
+        World world = GameContext.getWorldOrNull();
+        if (world != null) {
+            // ✅ source unique: world.update() tick déjà tous les pays (donc pas de double tick)
+            world.update();
+        } else {
+            System.out.println("[TIME] onNewDay: world is null");
+        }
+
+        // debug utile
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        System.out.println("[TIME] onNewDay player=" + (player == null ? "null" : player.getId()));
+    }
+
+    private void tickModifiers(ModifierDurationUnit unit) {
+        World world = GameContext.getWorldOrNull();
+        if (world == null) return;
+
+        for (CountryRuntime c : world.getCountries()) {
+            if (c != null && c.getModifiers() != null) {
+                c.getModifiers().tick(unit);
+            }
+        }
+    }
+
+    private static int computeDeltaMinutes(int speed) {
+        int s = Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed));
+        int v = 1;
+        for (int i = 1; i < s; i++) v *= 3;
+        return v;
+    }
+
+    private static long toAbsMinutes(LocalDate date, int hour, int minute) {
+        long day = (date == null) ? 0L : date.toEpochDay();
+        long minOfDay = (long) Math.max(0, hour) * 60L + (long) Math.max(0, minute);
+        return day * 1440L + minOfDay;
+    }
+
+    private static int weekOfYear(LocalDate d) {
+        int doy = d.getDayOfYear();
+        return ((doy - 1) / 7) + 1;
+    }
+}
+
+
+=================================================
+FILE : fr\example\time\TimeGuiActionDispatcher.java
+=================================================
+
+package fr.example.time;
+
+import fr.example.gui.GuiContext;
+
+public final class TimeGuiActionDispatcher {
+
+    private TimeGuiActionDispatcher() {}
+
+    public static void handle(String id, TimeEngine engine) {
+
+        if (engine == null || id == null) return;
+
+        if ("time.pause_toggle".equals(id)) {
+            engine.togglePause();
+            return;
+        }
+
+        if (id.startsWith("time.speed.")) {
+            try {
+                int speed = Integer.parseInt(
+                        id.substring("time.speed.".length())
+                );
+                engine.setSpeed(speed);
+                engine.setPaused(false);
+            } catch (NumberFormatException ignored) {}
+        }
+    }
+}
+
+
+
+=================================================
+FILE : fr\example\time\TimeGuiController.java
+=================================================
+
+package fr.example.time;
+
+import fr.example.gui.GuiContext;
+
+public final class TimeGuiController {
+
+    private TimeGuiController() {}
+
+    public static void update(TimeEngine engine) {
+
+        if (engine == null) return;
+
+        GameTime t = engine.getGameTime();
+
+        // =========================
+        // DATE
+        // =========================
+        GuiContext.set("time_year",
+                String.format("%04d", t.getDate().getYear()));
+
+        GuiContext.set("time_month",
+                String.format("%02d", t.getDate().getMonthValue()));
+
+        GuiContext.set("time_day",
+                String.format("%02d", t.getDate().getDayOfMonth()));
+
+        // =========================
+        // HEURE
+        // =========================
+        GuiContext.set("time_hour",
+                String.format("%02d", t.getHour()));
+
+        GuiContext.set("time_minute",
+                String.format("%02d", t.getMinute()));
+
+        // =========================
+        // PAUSE / PLAY
+        // =========================
+        GuiContext.set(
+                "time_pause_icon",
+                engine.isPaused()
+                        ? "textures/gui/time_pause.png"
+                        : "textures/gui/time_play.png"
+        );
+
+        // =========================
+        // SPEED BAR (cumulatif)
+        // =========================
+        int speed = engine.getSpeed();
+        for (int i = 1; i <= 10; i++) {
+            GuiContext.set(
+                    "time_speed_" + i,
+                    i <= speed
+                            ? "textures/gui/time_" + i + ".png"
+                            : "textures/gui/time_not_active.png"
+            );
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\time\TimeInputController.java
+=================================================
+
+package fr.example.time;
+
+import org.lwjgl.glfw.GLFW;
+
+public class TimeInputController {
+
+    private final TimeEngine engine;
+    private boolean spacePrev;
+    private boolean plusPrev;
+    private boolean minusPrev;
+
+    public TimeInputController(TimeEngine engine) {
+        this.engine = engine;
+    }
+
+    public void update(long window) {
+
+        boolean space =
+                GLFW.glfwGetKey(window, GLFW.GLFW_KEY_SPACE)
+                        == GLFW.GLFW_PRESS;
+
+        boolean plus =
+                GLFW.glfwGetKey(window, GLFW.GLFW_KEY_KP_ADD)
+                        == GLFW.GLFW_PRESS
+                        || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_EQUAL)
+                        == GLFW.GLFW_PRESS;
+
+        boolean minus =
+                GLFW.glfwGetKey(window, GLFW.GLFW_KEY_KP_SUBTRACT)
+                        == GLFW.GLFW_PRESS
+                        || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_MINUS)
+                        == GLFW.GLFW_PRESS;
+
+        if (space && !spacePrev) {
+            engine.togglePause();
+        }
+
+        if (plus && !plusPrev) {
+            engine.increaseSpeed();
+        }
+
+        if (minus && !minusPrev) {
+            engine.decreaseSpeed();
+        }
+
+        spacePrev = space;
+        plusPrev = plus;
+        minusPrev = minus;
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\CantonAddContinentTool.java
+=================================================
+
+package fr.example.tools;
+
+import java.io.*;
+import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Outil one-shot :
+ * Ajoute ";Yamania" à chaque ligne du fichier cantons.csv
+ *
+ * Fichier cible :
+ * resources_ldn/map/cantons/cantons.csv
+ */
+public final class CantonAddContinentTool {
+
+    private static final Path FILE =
+            Paths.get("resources_ldn", "map", "cantons", "cantons.csv");
+
+    private static final String CONTINENT = "Yamania";
+
+    private CantonAddContinentTool() {}
+
+    public static void main(String[] args) {
+
+        if (!Files.exists(FILE)) {
+            System.err.println("❌ Fichier introuvable : " + FILE);
+            return;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(FILE);
+            if (lines.isEmpty()) {
+                System.err.println("⚠ Fichier vide");
+                return;
+            }
+
+            List<String> out = new ArrayList<>();
+            boolean first = true;
+
+            for (String line : lines) {
+
+                // Header inchangé
+                if (first) {
+                    out.add(line + ";continent");
+                    first = false;
+                    continue;
+                }
+
+                // Ignore lignes vides
+                if (line.isBlank()) {
+                    out.add(line);
+                    continue;
+                }
+
+                // Évite double ajout
+                if (line.endsWith(";" + CONTINENT)) {
+                    out.add(line);
+                } else {
+                    out.add(line + ";" + CONTINENT);
+                }
+            }
+
+            Files.write(
+                    FILE,
+                    out,
+                    StandardOpenOption.TRUNCATE_EXISTING,
+                    StandardOpenOption.CREATE
+            );
+
+            System.out.println(
+                    "✅ Continent ajouté à "
+                            + (out.size() - 1)
+                            + " cantons"
+            );
+
+        } catch (IOException e) {
+            System.err.println("❌ Erreur traitement cantons.csv");
+            e.printStackTrace();
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\CantonBorderCacheTool.java
+=================================================
+
+package fr.example.tools;
+
+import fr.example.map.cantons.CantonBorderCacheService;
+
+/**
+ * Tool manuel (debug).
+ * Ne sert pas au runtime normal.
+ */
+public final class CantonBorderCacheTool {
+
+    private CantonBorderCacheTool() {}
+
+    public static void main(String[] args) {
+        CantonBorderCacheService.forceRebuild();
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\CantonColorExtractor.java
+=================================================
+
+package fr.example.tools;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.FileWriter;
+import java.util.*;
+
+public class CantonColorExtractor {
+
+    private static final String CANTONS_BMP = "resources_ldn/map/cantons/cantons.bmp";
+    private static final String OUTPUT_CSV = "resources_ldn/map/cantons/cantons.csv";
+
+    public static void main(String[] args) {
+        try {
+            new CantonColorExtractor().process();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void process() throws Exception {
+
+        System.out.println("🔍 Lecture de " + CANTONS_BMP);
+
+        BufferedImage img = ImageIO.read(new File(CANTONS_BMP));
+        int width = img.getWidth();
+        int height = img.getHeight();
+
+        // Ensemble des couleurs uniques trouvées
+        Set<Integer> colors = new HashSet<>();
+
+        System.out.println("🔄 Extraction des couleurs uniques…");
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int rgb = img.getRGB(x, y) & 0xFFFFFF;
+                colors.add(rgb);
+            }
+        }
+
+        System.out.println("🎨 Couleurs trouvées : " + colors.size());
+
+        // On trie les couleurs pour garantir un ordonnancement stable
+        List<Integer> sorted = new ArrayList<>(colors);
+        Collections.sort(sorted);
+
+        // --------------------------
+        // Écriture CSV
+        // --------------------------
+        System.out.println("💾 Écriture du fichier cantons.csv…");
+
+        try (FileWriter fw = new FileWriter(OUTPUT_CSV)) {
+
+            fw.write("canton_id;r;g;b\n");
+
+            int id = 1;
+
+            for (int rgb : sorted) {
+                int r = (rgb >> 16) & 0xFF;
+                int g = (rgb >> 8) & 0xFF;
+                int b = rgb & 0xFF;
+
+                fw.write(id + ";" + r + ";" + g + ";" + b + "\n");
+                id++;
+            }
+        }
+
+        System.out.println("🎉 Génération terminée !");
+        System.out.println("📄 cantons.csv écrit avec " + sorted.size() + " cantons.");
+    }
+}
+
+
+=================================================
+FILE : fr\example\tools\CantonCsvAddTypeTool.java
+=================================================
+
+package fr.example.tools;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * Tool executable (header canonique) :
+ * - Lit cantons.csv (avec ou sans header)
+ * - Détermine canton land/ocean en scannant resources_ldn/map/states/*.json
+ * - Ecrit cantons_with_type.csv
+ *
+ * Header :
+ * - si header détecté => remplacé par "id_du_canton;r;g;b;continent;type"
+ * - si pas de header => insère ce header en première ligne
+ *
+ * Usage :
+ *   java fr.example.tools.CantonCsvAddTypeTool
+ * (optionnel) args[0]=inputCsv args[1]=statesDir args[2]=outputCsv
+ */
+public final class CantonCsvAddTypeTool {
+
+    private static final ObjectMapper JSON = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    private static final String CANON_HEADER = "id_du_canton;r;g;b;continent;type";
+
+    private CantonCsvAddTypeTool() {}
+
+    public static void main(String[] args) throws Exception {
+
+        Path inputCsv  = pickExisting(
+                Paths.get("resources_ldn/map/cantons/cantons.csv"),
+                Paths.get("resources_ldn/map/cantons.csv")
+        );
+
+        Path statesDir = pickExistingDir(
+                Paths.get("resources_ldn/map/states"),
+                Paths.get("resources/map/states")
+        );
+
+        Path outputCsv = Paths.get("resources_ldn/map/cantons/cantons_with_type.csv");
+
+        if (args != null) {
+            if (args.length >= 1 && args[0] != null && !args[0].isBlank()) inputCsv = Paths.get(args[0]);
+            if (args.length >= 2 && args[1] != null && !args[1].isBlank()) statesDir = Paths.get(args[1]);
+            if (args.length >= 3 && args[2] != null && !args[2].isBlank()) outputCsv = Paths.get(args[2]);
+        }
+
+        System.out.println("[CANTON][TYPE] cantons.csv = " + (inputCsv != null ? inputCsv.toAbsolutePath() : "null"));
+        System.out.println("[CANTON][TYPE] states dir = " + (statesDir != null ? statesDir.toAbsolutePath() : "null"));
+
+        if (inputCsv == null || !Files.exists(inputCsv)) {
+            System.err.println("[CANTON][TYPE] ERROR: cantons.csv missing");
+            return;
+        }
+        if (statesDir == null || !Files.isDirectory(statesDir)) {
+            System.err.println("[CANTON][TYPE] ERROR: states dir missing");
+            return;
+        }
+
+        // 1) mapping cantonId -> type depuis states JSON
+        Map<Integer, String> cantonToType = buildCantonTypeMappingFromStates(statesDir);
+        System.out.println("[CANTON][TYPE] mapping size = " + cantonToType.size());
+
+        // 2) lire cantons.csv
+        List<String> lines = Files.readAllLines(inputCsv, StandardCharsets.UTF_8);
+
+        List<String> outLines = new ArrayList<>(lines.size() + 8);
+
+        int added = 0;
+        int alreadyHadType = 0;
+        int unknownType = 0;
+        int emptyLines = 0;
+
+        Set<Integer> unknownCantons = new TreeSet<>();
+
+        boolean headerHandled = false;        // header détecté/inséré
+        boolean headerInserted = false;       // header inséré (pas présent dans input)
+
+        for (int idx = 0; idx < lines.size(); idx++) {
+
+            String line = lines.get(idx);
+
+            if (line == null) {
+                emptyLines++;
+                continue;
+            }
+
+            String raw = line;
+            String t = line.trim();
+
+            // conserve lignes vides telles quelles
+            if (t.isEmpty()) {
+                emptyLines++;
+                outLines.add(raw);
+                continue;
+            }
+
+            // conserve commentaires
+            if (t.startsWith("#") || t.startsWith("//")) {
+                outLines.add(raw);
+                continue;
+            }
+
+            String[] parts = t.split(";");
+            if (parts.length < 1) {
+                outLines.add(raw);
+                continue;
+            }
+
+            // =========================
+            // HEADER (canonique)
+            // =========================
+            if (!headerHandled) {
+                Integer idTry = tryParseInt(parts[0]);
+
+                if (idTry == null) {
+                    // header existant -> on le remplace par canonique
+                    outLines.add(CANON_HEADER);
+                    headerHandled = true;
+                    continue; // on ne traite pas ce header comme data
+                } else {
+                    // pas de header -> on insère canonique puis on continue en traitant la ligne comme data
+                    outLines.add(CANON_HEADER);
+                    headerHandled = true;
+                    headerInserted = true;
+                    // NE PAS continue ici, on veut traiter cette ligne comme data
+                }
+            }
+
+            // =========================
+            // DATA
+            // =========================
+
+            Integer idTry = tryParseInt(parts[0]);
+            if (idTry == null) {
+                // ligne bizarre non-numérique après header -> on la garde telle quelle
+                outLines.add(raw);
+                continue;
+            }
+
+            // data attendue: au moins 5 colonnes (id;r;g;b;continent)
+            if (parts.length < 5) {
+                outLines.add(raw);
+                continue;
+            }
+
+            int id = idTry;
+
+            // déjà type en col6 -> on garde
+            if (parts.length >= 6 && parts[5] != null && !parts[5].trim().isBlank()) {
+                alreadyHadType++;
+                outLines.add(raw);
+                continue;
+            }
+
+            String type = cantonToType.get(id);
+            if (type == null) {
+                unknownType++;
+                unknownCantons.add(id);
+                type = "land";
+            }
+
+            // reconstruit proprement (5 colonnes + type)
+            StringBuilder sb = new StringBuilder();
+            sb.append(parts[0].trim()).append(';')
+                    .append(parts[1].trim()).append(';')
+                    .append(parts[2].trim()).append(';')
+                    .append(parts[3].trim()).append(';')
+                    .append(parts[4].trim())
+                    .append(';')
+                    .append(type);
+
+            outLines.add(sb.toString());
+            added++;
+        }
+
+        // Si fichier ne contenait QUE des commentaires/vides, on met quand même le header canonique
+        if (!headerHandled) {
+            outLines.add(0, CANON_HEADER);
+            headerInserted = true;
+        }
+
+        Files.createDirectories(outputCsv.getParent());
+        Files.write(outputCsv, outLines, StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+
+        System.out.println("[CANTON][TYPE] done -> " + outputCsv.toAbsolutePath());
+        System.out.println("[CANTON][TYPE] header=" + (headerInserted ? "inserted" : "replaced/kept") + " (canon)");
+        System.out.println("[CANTON][TYPE] added=" + added
+                + " alreadyHadType=" + alreadyHadType
+                + " unknownType=" + unknownType
+                + " emptyLines=" + emptyLines);
+
+        if (!unknownCantons.isEmpty()) {
+            System.out.println("[CANTON][TYPE] NOTE: unknownType => canton pas trouvé dans les states JSON (default land)");
+            System.out.println("[CANTON][TYPE] unknown canton ids = " + unknownCantons);
+        }
+    }
+
+    private static Map<Integer, String> buildCantonTypeMappingFromStates(Path statesDir) throws Exception {
+
+        Map<Integer, String> out = new HashMap<>();
+        int conflicts = 0;
+
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(statesDir, "*.json")) {
+            for (Path p : ds) {
+
+                JsonNode root;
+                try {
+                    root = JSON.readTree(p.toFile());
+                } catch (Exception ex) {
+                    System.err.println("[CANTON][TYPE] skip bad json: " + p.getFileName() + " -> " + ex.getMessage());
+                    continue;
+                }
+
+                if (root == null || root.isNull()) continue;
+
+                String type = normalizeType(root.path("type").asText("land"));
+
+                JsonNode cantons = root.get("cantons");
+                if (cantons == null || !cantons.isArray()) continue;
+
+                for (JsonNode c : cantons) {
+                    if (c == null || !c.isInt()) continue;
+                    int cid = c.asInt();
+
+                    String prev = out.get(cid);
+                    if (prev == null) {
+                        out.put(cid, type);
+                    } else if (!prev.equalsIgnoreCase(type)) {
+                        conflicts++;
+
+                        // résolution : si l'un dit ocean => ocean
+                        String resolved = ("ocean".equalsIgnoreCase(prev) || "ocean".equalsIgnoreCase(type))
+                                ? "ocean"
+                                : "land";
+
+                        out.put(cid, resolved);
+
+                        System.err.println("[CANTON][TYPE] CONFLICT canton=" + cid
+                                + " prev=" + prev + " new=" + type
+                                + " -> resolved=" + resolved
+                                + " (file=" + p.getFileName() + ")");
+                    }
+                }
+            }
+        }
+
+        if (conflicts > 0) {
+            System.err.println("[CANTON][TYPE] conflicts=" + conflicts + " (resolved, see logs above)");
+        }
+
+        return out;
+    }
+
+    private static String normalizeType(String type) {
+        if (type == null) return "land";
+        String t = type.trim().toLowerCase(Locale.ROOT);
+        return "ocean".equals(t) ? "ocean" : "land";
+    }
+
+    private static Integer tryParseInt(String s) {
+        if (s == null) return null;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static Path pickExisting(Path a, Path b) {
+        if (a != null && Files.exists(a)) return a;
+        if (b != null && Files.exists(b)) return b;
+        return null;
+    }
+
+    private static Path pickExistingDir(Path a, Path b) {
+        if (a != null && Files.isDirectory(a)) return a;
+        if (b != null && Files.isDirectory(b)) return b;
+        return null;
+    }
+}
+
+

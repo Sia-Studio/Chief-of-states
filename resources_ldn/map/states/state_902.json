@@ -1,0 +1,16 @@
+{
+  "id" : "state_902",
+  "owner" : "MAS",
+  "type" : "land",
+  "cantons" : [ 994 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MAS" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

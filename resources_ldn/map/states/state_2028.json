@@ -1,0 +1,16 @@
+{
+  "id" : "state_2028",
+  "owner" : "KTR",
+  "type" : "land",
+  "cantons" : [ 2312, 2405 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KTR" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

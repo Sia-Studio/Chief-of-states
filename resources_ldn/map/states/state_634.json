@@ -1,0 +1,16 @@
+{
+  "id" : "state_634",
+  "owner" : "MSS",
+  "type" : "land",
+  "cantons" : [ 718 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MSS" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

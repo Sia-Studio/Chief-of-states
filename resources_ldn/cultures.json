@@ -1,0 +1,146 @@
+{
+  "cultures": {
+    "GENERIC_CULTURE": {
+      "id": "GENERIC_CULTURE",
+      "name": "Generic culture",
+      "continent_culture": "GENERIC",
+      "heritage": "NONE",
+      "proto_culture": "NONE",
+      "description": "GENERIC_CULTURE_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+
+    "Wanestin": {
+      "id": "Wanestin",
+      "name": "Wanestin",
+      "continent_culture": "Yamanian",
+      "heritage": "Yunk",
+      "proto_culture": "Proto_Yunk",
+      "description": "Wanestin_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+
+    "Kelnos": {
+      "id": "Kelnos",
+      "name": "Kelnos",
+      "continent_culture": "Yamanian",
+      "heritage": "Yunk",
+      "proto_culture": "Calino",
+      "description": "Kelnos_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+	
+	"Swavian": {
+      "id": "Swavian",
+      "name": "Swavian",
+      "continent_culture": "Yamanian",
+      "heritage": "Swavian",
+      "proto_culture": "Swavian",
+      "description": "Swavian_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+	
+	"Kusslhan": {
+      "id": "Kusslhan",
+      "name": "Kusslhan",
+      "continent_culture": "Yamanian",
+      "heritage": "Kusslhan",
+      "proto_culture": "Kusslhan",
+      "description": "Kusslhan_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+	
+	"Arcand": {
+      "id": "Arcand",
+      "name": "Arcand",
+      "continent_culture": "Yamanian",
+      "heritage": "Arcand",
+      "proto_culture": "Arcand",
+      "description": "Arcand_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+	
+	"Ocarnian": {
+      "id": "Ocarnian",
+      "name": "Ocarnian",
+      "continent_culture": "Yamanian",
+      "heritage": "Ocarnian",
+      "proto_culture": "Ocarnian",
+      "description": "Ocarnian_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+
+    "Wisispartakian": {
+      "id": "Wisispartakian",
+      "name": "Wisispartakian",
+      "continent_culture": "Yamanian",
+      "heritage": "Spartakian",
+      "proto_culture": "Spartakian",
+      "description": "Wisispartakian_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+
+    "Ostrospartakian": {
+      "id": "Ostrospartakian",
+      "name": "Ostrospartakian",
+      "continent_culture": "Yamanian",
+      "heritage": "Spartakian",
+      "proto_culture": "Spartakian",
+      "description": "Ostrospartakian_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+
+    "Sudospartakian": {
+      "id": "Sudospartakian",
+      "name": "Sudospartakian",
+      "continent_culture": "Yamanian",
+      "heritage": "Spartakian",
+      "proto_culture": "Spartakian",
+      "description": "Sudospartakian_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+	
+	"Marovian": {
+      "id": "Marovian",
+      "name": "Marovian",
+      "continent_culture": "Yamanian",
+      "heritage": "Sudospartakian",
+      "proto_culture": "Spartakian",
+      "description": "Marovian_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    },
+
+    "Wensh": {
+      "id": "Wensh",
+      "name": "Wensh",
+      "continent_culture": "Australisian",
+      "heritage": "Wensh",
+      "proto_culture": "Wensh",
+      "description": "Wensh_desc",
+      "graphical_civilian_culture": "Wensh",
+      "graphical_military_culture": "Wensh"
+    },
+
+    "Yunk_Modern": {
+      "id": "Yunk_Modern",
+      "name": "Yunk_Modern",
+      "continent_culture": "Yamanian",
+      "heritage": "Yunk",
+      "proto_culture": "Proto_Yunk",
+      "description": "Yunk_Modern_desc",
+      "graphical_civilian_culture": "GENERIC_CULTURE",
+      "graphical_military_culture": "GENERIC_CULTURE"
+    }
+  }
+}

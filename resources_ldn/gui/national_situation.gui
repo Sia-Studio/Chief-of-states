@@ -1,0 +1,118 @@
+gui "national_situation" {
+
+    ghost "layout_root" {
+        x = 600
+        y = 120
+        width = 700
+        height = 650
+    }
+
+    picture "bg" {
+        source = "textures/gui/background_dark.png"
+        x = 600
+        y = 120
+        width = 700
+        height = 650
+    }
+
+    text "title" {
+        value = "National Situations"
+        x = 620
+        y = 135
+        size = 24
+    }
+
+    button "close" {
+        x = 1260
+        y = 130
+        width = 28
+        height = 28
+        background = "textures/gui/close.png"
+        action = "close.tab"
+        transparent = true
+    }
+
+    list "national_situation.rows" {
+    x = 620
+    y = 175
+    width = 660
+
+    slot_height = 118
+    slot_spacing_y = 10
+    maxslot = 50
+    count = "@national_situation.count"
+	
+	ghost "layout_root" {
+        x = 600
+        y = 120
+        width = 700
+        height = 650
+    }
+
+    picture "bg" {
+        source = "textures/gui/background_dark.png"
+        x = 600
+        y = 120
+        width = 700
+        height = 650
+    }
+
+    text "title" {
+        value = "National Situations"
+        x = 620
+        y = 135
+        size = 24
+    }
+
+    button "close" {
+        x = 1260
+        y = 130
+        width = 28
+        height = 28
+        background = "textures/gui/close.png"
+        action = "close.tab"
+        transparent = true
+    }
+
+    block {
+
+        picture "slot_bg" {
+            source = "textures/gui/slot_dark.png"
+            x = 0
+            y = 0
+            width = 660
+            height = 118
+        }
+
+        picture "icon" {
+            source = "@national_situation.@i.icon"
+            x = 10
+            y = 16
+            width = 54
+            height = 54
+        }
+
+        text "name" {
+            value = "@national_situation.@i.name"
+            x = 74
+            y = 12
+            size = 18
+        }
+
+        text "desc" {
+            value = "@national_situation.@i.desc"
+            x = 74
+            y = 36
+            size = 14
+        }
+
+        text "mods" {
+            value = "@national_situation.@i.mods"
+            x = 74
+            y = 58
+            size = 13
+        }
+    }
+}
+
+}

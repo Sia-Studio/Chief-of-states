@@ -1,0 +1,39 @@
+gui "market_negociation" {
+  blocks_input = true
+
+  picture "bg" { source="textures/gui/background.png" x=0 y=157 width=600 height=1000 }
+
+  text "title" { x=20 y=170 value="NÉGOCIATION" size=22 }
+  text "country" { x=20 y=200 value="@market.neg.country_name" size=18 }
+
+  button "back.trade" { x=20 y=230 width=140 height=36 background="textures/gui/button.png" action="market.open_trade" }
+
+  list "resources" {
+    x=40 y=280 width=520 height=800
+    slot_height=70
+    slot_spacing_y=10
+    count="@market.neg.resources.count"
+
+    block {
+      picture "icon" { x=0 y=10 width=48 height=48 source="@market.neg.resources.@i.icon" }
+      text "id" { x=60 y=8 value="@market.neg.resources.@i.id" size=18 }
+      text "avail" { x=60 y=32 value="Dispo: @market.neg.resources.@i.available" size=14 }
+      text "price" { x=220 y=32 value="Prix: @market.neg.resources.@i.unit_price" size=14 }
+
+      slider "qty" {
+        x=320 y=34 width=140 height=16
+        min="0"
+        max="@market.neg.resources.@i.available"
+        step="1"
+        bind="market.neg.resources.@i.buy_qty"
+        action="market.neg.qty.@i"
+      }
+
+      button "buy.@i" {
+        x=470 y=10 width=50 height=34
+        background="textures/gui/button.png"
+        action="market.neg.buy.@i"
+      }
+    }
+  }
+}

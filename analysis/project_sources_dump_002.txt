@@ -1,0 +1,4873 @@
+=================================================
+FILE : fr\example\decisions\gui\DecisionGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/decisions/gui/DecisionGuiController.java
+package fr.example.decisions.gui;
+
+import fr.example.decisions.DecisionCategoryDef;
+import fr.example.decisions.DecisionDef;
+import fr.example.decisions.DecisionService;
+import fr.example.gui.GuiContext;
+import fr.example.gui.tooltip.DecisionTooltipBuilder;
+
+import java.util.List;
+
+public final class DecisionGuiController {
+
+    /** ✅ Sélection persistante (doit survivre aux reopen/reparse/rebuild). */
+    private static final String KEY_SELECTED_CATEGORY_ID = "decisions.selected_category_id";
+    private static final String KEY_SELECTED_CATEGORY_NAME = "selected_category";
+
+    private static String selectedCategoryId;
+
+    private DecisionGuiController() {}
+
+    public static void openCategories() {
+
+        List<DecisionCategoryDef> categories =
+                DecisionService.getVisibleCategories();
+
+        System.out.println("[DECISIONS][GUI] Open decision categories size=" + categories.size());
+
+        GuiContext.clearPrefix("decision_categories.");
+        GuiContext.set("decision_categories.count", String.valueOf(categories.size()));
+
+        for (int i = 0; i < categories.size(); i++) {
+            DecisionCategoryDef c = categories.get(i);
+
+            GuiContext.set("decision_categories." + i + ".id", c.id);
+            GuiContext.set("decision_categories." + i + ".name", c.id);
+            GuiContext.set("decision_categories." + i + ".icon", c.icon);
+            GuiContext.set("decision_categories." + i + ".background", c.background);
+        }
+
+        // ✅ reset sélection (on est dans l’écran catégories)
+        selectedCategoryId = null;
+        GuiContext.set(KEY_SELECTED_CATEGORY_ID, "");
+        GuiContext.set(KEY_SELECTED_CATEGORY_NAME, "");
+
+        // optionnel : vider la liste des décisions
+        GuiContext.clearPrefix("decisions_list.");
+        GuiContext.set("decisions_list.count", "0");
+    }
+
+    public static void openCategory(String clicked) {
+
+        if (clicked == null || clicked.isBlank()) return;
+
+        Integer idx = tryParseInt(clicked.trim());
+        if (idx != null) {
+            selectCategoryByIndex(idx);
+            return;
+        }
+
+        selectCategoryById(clicked.trim());
+    }
+
+    private static void selectCategoryByIndex(int index) {
+
+        String id = GuiContext.get("decision_categories." + index + ".id");
+        if (id == null || id.isBlank()) {
+            System.err.println("[DECISIONS][GUI] Category id not found for index=" + index);
+            return;
+        }
+
+        selectCategoryById(id.trim());
+    }
+
+    private static void selectCategoryById(String categoryId) {
+
+        if (categoryId == null || categoryId.isBlank()) return;
+
+        // ✅ persistance UI
+        selectedCategoryId = categoryId;
+        GuiContext.set(KEY_SELECTED_CATEGORY_ID, categoryId);
+        GuiContext.set(KEY_SELECTED_CATEGORY_NAME, categoryId);
+
+        openDecisionsForCategory(categoryId);
+
+        System.out.println("[DECISIONS][GUI] decisions_list.count=" + GuiContext.get("decisions_list.count"));
+    }
+
+    private static void openDecisionsForCategory(String categoryId) {
+
+        System.out.println("[DECISIONS][GUI] Open decisions for category=" + categoryId);
+
+        List<DecisionDef> list =
+                DecisionService.getDecisionsForCategory(categoryId);
+
+        System.out.println("[DECISIONS][GUI] Decisions in category=" + list.size());
+
+        GuiContext.clearPrefix("decisions_list.");
+
+        GuiContext.set("decisions_list.count", String.valueOf(list.size()));
+
+        for (int i = 0; i < list.size(); i++) {
+
+            DecisionDef d = list.get(i);
+
+            GuiContext.set("decisions_list." + i + ".id", d.id);
+            GuiContext.set("decisions_list." + i + ".name", d.id);
+
+            GuiContext.set(
+                    "decisions_list." + i + ".icon",
+                    "textures/icons/decisions/" + d.id + ".png"
+            );
+
+            GuiContext.set(
+                    "decisions_list." + i + ".cost",
+                    d.cost != null ? d.cost.toString() : "0"
+            );
+
+            boolean enabled = DecisionService.isAvailable(d);
+            GuiContext.set("decisions_list." + i + ".enabled", String.valueOf(enabled));
+
+            String tip = DecisionTooltipBuilder.build(d);
+            GuiContext.set("decisions_list." + i + ".tooltip", tip != null ? tip : "");
+        }
+
+        // ✅ DEBUG : vérifie qu'on a bien un tooltip injecté
+        System.out.println("[DECISIONS][GUI] tip0=" + GuiContext.get("decisions_list.0.tooltip"));
+    }
+
+
+    public static void refreshCurrentCategory() {
+
+        // ✅ relit depuis GuiContext si le champ statique a été reset par un reload quelconque
+        if (selectedCategoryId == null || selectedCategoryId.isBlank()) {
+            String fromCtx = GuiContext.get(KEY_SELECTED_CATEGORY_ID);
+            if (fromCtx != null && !fromCtx.isBlank()) {
+                selectedCategoryId = fromCtx.trim();
+            }
+        }
+
+        if (selectedCategoryId == null || selectedCategoryId.isBlank()) {
+            System.out.println("[DECISIONS][GUI] No selected category to refresh");
+            return;
+        }
+
+        System.out.println("[DECISIONS][GUI] Refresh category=" + selectedCategoryId);
+        GuiContext.set(KEY_SELECTED_CATEGORY_NAME, selectedCategoryId); // sécurité UI
+        openDecisionsForCategory(selectedCategoryId);
+
+        System.out.println("[DECISIONS][GUI] decisions_list.count=" + GuiContext.get("decisions_list.count"));
+    }
+
+    private static Integer tryParseInt(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\gui\DecisionInfoPanel.java
+=================================================
+
+package fr.example.decisions.gui;
+
+import fr.example.decisions.DecisionDef;
+import fr.example.ui.NanoVGRenderer;
+
+public final class DecisionInfoPanel {
+
+    private DecisionInfoPanel() {}
+
+    public static void render(
+            DecisionDef d,
+            float x,
+            float y
+    ) {
+        if (d == null) return;
+
+        NanoVGRenderer.drawPanel(
+                x + 20,
+                y + 20,
+                360,
+                220,
+                0.85f
+        );
+
+        NanoVGRenderer.drawText(
+                x + 30, y + 45,
+                d.id,
+                18
+        );
+
+        NanoVGRenderer.drawText(
+                x + 30, y + 80,
+                "Coût : " + (d.cost != null ? d.cost : "aucun"),
+                14
+        );
+
+        NanoVGRenderer.drawText(
+                x + 30, y + 110,
+                "Conditions : ...",
+                14
+        );
+
+        NanoVGRenderer.drawText(
+                x + 30, y + 150,
+                "Effets : " + d.effects.size(),
+                14
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\loader\DecisionLoader.java
+=================================================
+
+package fr.example.decisions.loader;
+
+import fr.example.decisions.DecisionCategoryDef;
+import fr.example.decisions.DecisionDef;
+import fr.example.decisions.DecisionService;
+import fr.example.decisions.parser.DecisionCategoryParser;
+import fr.example.decisions.parser.DecisionParser;
+
+import java.nio.file.*;
+import java.util.List;
+
+public final class DecisionLoader {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "decisions");
+
+    private DecisionLoader() {}
+
+    public static void loadAll() {
+
+        try {
+            Files.walk(ROOT)
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".txt"))
+                    .forEach(DecisionLoader::parseFile);
+
+            DecisionService.debugDump();
+
+            DecisionService.getVisibleCategories()
+                    .forEach(c ->
+                            System.out.println(
+                                    "[DECISIONS][VISIBLE] " + c.id
+                            )
+                    );
+
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed loading decisions", e
+            );
+        }
+    }
+
+    private static void parseFile(Path file) {
+
+        try {
+            List<String> lines = Files.readAllLines(file);
+
+            // =========================
+            // CATEGORIES (0..N) ✅ FIX
+            // =========================
+            for (DecisionCategoryDef c :
+                    DecisionCategoryParser.parseAll(lines)) {
+
+                DecisionService.registerCategory(c);
+            }
+
+            // =========================
+            // DECISIONS (0..N)
+            // =========================
+            List<DecisionDef> decisions =
+                    DecisionParser.parseLines(lines);
+
+            for (DecisionDef d : decisions) {
+                DecisionService.registerDecision(d);
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed parsing decision file " + file, e
+            );
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\parser\DecisionBlockParser.java
+=================================================
+
+package fr.example.decisions.parser;
+
+import fr.example.decisions.DecisionDef;
+
+import java.util.List;
+
+/**
+ * Adaptateur de parsing pour un bloc decision { ... }.
+ */
+public final class DecisionBlockParser {
+
+    private DecisionBlockParser() {}
+
+    // 🔥 SIGNATURE ATTENDUE PAR LE CALLER
+    public static List<DecisionDef> parse(
+            String header,
+            List<String> lines
+    ) {
+        return DecisionParser.parseLines(lines);
+    }
+
+    // (optionnel) compatibilité simple
+    public static List<DecisionDef> parse(List<String> lines) {
+        return DecisionParser.parseLines(lines);
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\parser\DecisionCategoryBlockParser.java
+=================================================
+
+package fr.example.decisions.parser;
+
+import fr.example.decisions.DecisionCategoryDef;
+
+import java.util.List;
+
+/**
+ * Adaptateur de parsing pour un bloc category { ... }.
+ */
+public final class DecisionCategoryBlockParser {
+
+    private DecisionCategoryBlockParser() {}
+
+    // 🔥 SIGNATURE ATTENDUE PAR LE CALLER
+    public static DecisionCategoryDef parse(
+            String header,
+            List<String> lines
+    ) {
+        return DecisionCategoryParser.parseLines(lines);
+    }
+
+    // (optionnel) compatibilité simple
+    public static DecisionCategoryDef parse(List<String> lines) {
+        return DecisionCategoryParser.parseLines(lines);
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\parser\DecisionCategoryParser.java
+=================================================
+
+package fr.example.decisions.parser;
+
+import fr.example.conditions.ConditionNode;
+import fr.example.conditions.parser.ConditionParser;
+import fr.example.decisions.DecisionCategoryDef;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class DecisionCategoryParser {
+
+    private DecisionCategoryParser() {}
+
+    // =================================================
+    // API COMPATIBLE DecisionLoader
+    // =================================================
+    public static DecisionCategoryDef parseLines(List<String> lines) {
+        List<DecisionCategoryDef> all = parseAll(lines);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    // =================================================
+    // PARSE 0..N CATEGORIES
+    // =================================================
+    public static List<DecisionCategoryDef> parseAll(List<String> lines) {
+
+        List<DecisionCategoryDef> out = new ArrayList<>();
+
+        String id = null;
+        String icon = null;
+        String background = null;
+
+        StringBuilder visibleBlock = null;
+        StringBuilder allowBlock = null;
+
+        boolean inVisible = false;
+        boolean inAllow = false;
+
+        for (String raw : lines) {
+
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+
+            // =========================
+            // CATEGORY = xxx {
+            // =========================
+            if (line.startsWith("category")) {
+
+                // flush précédente
+                if (id != null) {
+                    out.add(build(
+                            id, icon, background,
+                            visibleBlock, allowBlock
+                    ));
+                }
+
+                // 🔒 PARSING ROBUSTE
+                int eq = line.indexOf('=');
+                int brace = line.indexOf('{');
+
+                if (eq == -1) {
+                    throw new RuntimeException(
+                            "Invalid category syntax: " + line
+                    );
+                }
+
+                id = line.substring(
+                        eq + 1,
+                        brace == -1 ? line.length() : brace
+                ).trim();
+
+                icon = null;
+                background = null;
+                visibleBlock = new StringBuilder();
+                allowBlock = new StringBuilder();
+                inVisible = false;
+                inAllow = false;
+                continue;
+            }
+
+            if (line.startsWith("icon")) {
+                icon = strip(line);
+                continue;
+            }
+
+            if (line.startsWith("background")) {
+                background = strip(line);
+                continue;
+            }
+
+            if (line.startsWith("visible")) {
+                inVisible = true;
+                continue;
+            }
+
+            if (line.startsWith("allow")) {
+                inAllow = true;
+                continue;
+            }
+
+            if (line.equals("}")) {
+                if (inVisible) inVisible = false;
+                else if (inAllow) inAllow = false;
+                continue;
+            }
+
+            if (inVisible) visibleBlock.append(line).append('\n');
+            if (inAllow) allowBlock.append(line).append('\n');
+        }
+
+        // flush dernière
+        if (id != null) {
+            out.add(build(
+                    id, icon, background,
+                    visibleBlock, allowBlock
+            ));
+        }
+
+        return out;
+    }
+
+    // =================================================
+    // BUILD
+    // =================================================
+    private static DecisionCategoryDef build(
+            String id,
+            String icon,
+            String background,
+            StringBuilder visibleBlock,
+            StringBuilder allowBlock
+    ) {
+
+        ConditionNode visible = null;
+        ConditionNode allow = null;
+
+        if (visibleBlock != null && !visibleBlock.isEmpty()) {
+            visible = ConditionParser.parseBlock(
+                    visibleBlock.toString()
+            );
+        }
+
+        if (allowBlock != null && !allowBlock.isEmpty()) {
+            allow = ConditionParser.parseBlock(
+                    allowBlock.toString()
+            );
+        }
+
+        if (icon == null) {
+            icon = "textures/icons/decisions/" + id + ".png";
+        }
+
+        if (background == null || background.isBlank()) {
+            background = "textures/gui/decision_category_bg.png";
+        }
+
+        return new DecisionCategoryDef(
+                id,
+                icon,
+                background,
+                visible,
+                allow
+        );
+    }
+
+    private static String strip(String line) {
+        return line.substring(line.indexOf('=') + 1)
+                .trim()
+                .replace("\"", "");
+    }
+}
+
+
+=================================================
+FILE : fr\example\decisions\parser\DecisionFileParser.java
+=================================================
+
+package fr.example.decisions.parser;
+
+import fr.example.decisions.DecisionCategoryDef;
+import fr.example.decisions.DecisionDef;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+public final class DecisionFileParser {
+
+    private DecisionFileParser() {}
+
+    public static Result parse(Path file) {
+
+        try {
+            List<String> lines = Files.readAllLines(file);
+
+            Map<String, List<String>> blocks = new LinkedHashMap<>();
+
+            String currentKey = null;
+            StringBuilder currentBlock = null;
+            int braceDepth = 0;
+
+            for (String raw : lines) {
+
+                String line = raw.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+
+                if (line.endsWith("{")) {
+                    currentKey = line.substring(0, line.length() - 1).trim();
+                    currentBlock = new StringBuilder();
+                    braceDepth = 1;
+                    continue;
+                }
+
+                if (currentBlock != null) {
+                    if (line.contains("{")) braceDepth++;
+                    if (line.contains("}")) braceDepth--;
+
+                    if (braceDepth == 0) {
+                        blocks
+                                .computeIfAbsent(currentKey, k -> new ArrayList<>())
+                                .add(currentBlock.toString());
+                        currentBlock = null;
+                        currentKey = null;
+                        continue;
+                    }
+
+                    currentBlock.append(line).append("\n");
+                }
+            }
+
+            List<DecisionCategoryDef> categories = new ArrayList<>();
+            List<DecisionDef> decisions = new ArrayList<>();
+
+            for (var e : blocks.entrySet()) {
+
+                if (e.getKey().startsWith("category")) {
+
+                    DecisionCategoryDef def =
+                            DecisionCategoryBlockParser.parse(
+                                    e.getKey(),
+                                    e.getValue()
+                            );
+
+                    if (def != null) {
+                        categories.add(def); // ✅ FIX ICI
+                    }
+                }
+
+                if (e.getKey().startsWith("decision")) {
+                    decisions.addAll(
+                            DecisionBlockParser.parse(
+                                    e.getKey(),
+                                    e.getValue()
+                            )
+                    );
+                }
+            }
+
+            return new Result(categories, decisions);
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed parsing decision file " + file, e
+            );
+        }
+    }
+
+    // =========================
+    // RESULT
+    // =========================
+    public record Result(
+            List<DecisionCategoryDef> categories,
+            List<DecisionDef> decisions
+    ) {}
+}
+
+
+=================================================
+FILE : fr\example\decisions\parser\DecisionParser.java
+=================================================
+
+package fr.example.decisions.parser;
+
+import fr.example.conditions.ConditionNode;
+import fr.example.conditions.parser.ConditionParser;
+import fr.example.decisions.DecisionDef;
+import fr.example.effects.Effect;
+import fr.example.effects.parser.EffectParser;
+import fr.example.effects.cost.Cost;
+import fr.example.effects.cost.CompositeCost;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class DecisionParser {
+
+    private DecisionParser() {}
+
+    public static List<DecisionDef> parseLines(List<String> lines) {
+
+        List<DecisionDef> result = new ArrayList<>();
+
+        String currentId = null;
+        String category = null;
+
+        Cost cost = null;
+        List<Effect> effects = new ArrayList<>();
+
+        ConditionNode visible = null;
+        ConditionNode allow = null;
+
+        boolean once = false;
+        int cooldownDays = 0;
+
+        boolean inDecision = false;
+        boolean inEffects = false;
+        boolean inCost = false;
+        boolean inVisible = false;
+        boolean inAllow = false;
+
+        StringBuilder visibleBlock = new StringBuilder();
+        StringBuilder allowBlock = new StringBuilder();
+
+        for (String raw : lines) {
+
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+
+            // START DECISION
+            if (line.startsWith("decision")) {
+                inDecision = true;
+
+                currentId = null;
+                category = null;
+                cost = null;
+                effects.clear();
+                visible = null;
+                allow = null;
+                once = false;
+                cooldownDays = 0;
+
+                continue;
+            }
+
+            // END DECISION
+            if (line.equals("}") && inDecision
+                    && !inEffects && !inCost
+                    && !inVisible && !inAllow) {
+
+                if (currentId != null && category != null) {
+                    System.out.println(
+                            "[DECISION PARSER] build decision "
+                                    + currentId + " category=" + category
+                                    + " effects=" + effects.size()
+                    );
+
+                    result.add(
+                            new DecisionDef(
+                                    currentId,
+                                    category,
+                                    cost,
+                                    visible,
+                                    allow,
+                                    List.copyOf(effects),
+                                    cooldownDays,
+                                    once
+                            )
+                    );
+                } else {
+                    System.out.println(
+                            "[DECISION PARSER] skip decision (missing id/category) id="
+                                    + currentId + " category=" + category
+                    );
+                }
+
+                inDecision = false;
+                continue;
+            }
+
+            if (!inDecision) continue;
+
+            // SIMPLE FIELDS
+            if (line.startsWith("id")) {
+                currentId = stripValue(line);
+                continue;
+            }
+
+            if (line.startsWith("category")) {
+                category = stripValue(line);
+                continue;
+            }
+
+            if (line.startsWith("once")) {
+                String v = stripValue(line);
+                once = v.equalsIgnoreCase("yes")
+                        || v.equalsIgnoreCase("true");
+                continue;
+            }
+
+            if (line.startsWith("cooldown_days")) {
+                String v = stripValue(line);
+                cooldownDays = parseIntSafe(v, 0);
+                continue;
+            }
+
+            // BLOCK STARTS
+            if (line.startsWith("effects")) { inEffects = true; continue; }
+
+            if (line.startsWith("cost")) {
+                inCost = true;
+                cost = new CompositeCost();
+                continue;
+            }
+
+            if (line.startsWith("visible")) {
+                inVisible = true;
+                visibleBlock.setLength(0);
+                continue;
+            }
+
+            if (line.startsWith("allow")) {
+                inAllow = true;
+                allowBlock.setLength(0);
+                continue;
+            }
+
+            // BLOCK ENDS
+            if (line.equals("}")) {
+
+                if (inEffects) { inEffects = false; continue; }
+                if (inCost)    { inCost = false;    continue; }
+
+                if (inVisible) {
+                    visible = ConditionParser.parseBlock(visibleBlock.toString());
+                    inVisible = false;
+                    continue;
+                }
+
+                if (inAllow) {
+                    allow = ConditionParser.parseBlock(allowBlock.toString());
+                    inAllow = false;
+                    continue;
+                }
+            }
+
+            // EFFECTS
+            if (inEffects) {
+                String[] kv = line.split("=");
+                if (kv.length == 2) {
+                    Effect e = EffectParser.parse(kv[0].trim(), kv[1].trim());
+                    effects.add(e);
+                    System.out.println("[DECISION PARSER] add effect " + kv[0].trim());
+                }
+                continue;
+            }
+
+            // COST
+            if (inCost) {
+                String[] kv = line.split("=");
+                if (kv.length == 2 && cost instanceof CompositeCost c) {
+                    c.add(kv[0].trim(), parseIntSafe(kv[1].trim(), 0));
+                }
+                continue;
+            }
+
+            // CONDITIONS
+            if (inVisible) visibleBlock.append(line).append("\n");
+            if (inAllow)   allowBlock.append(line).append("\n");
+        }
+
+        return result;
+    }
+
+    private static String stripValue(String line) {
+        int eq = line.indexOf('=');
+        if (eq == -1) return line.trim();
+        String v = line.substring(eq + 1).trim();
+        // enlève guillemets si présents
+        if (v.startsWith("\"") && v.endsWith("\"") && v.length() >= 2) {
+            v = v.substring(1, v.length() - 1);
+        }
+        return v.trim();
+    }
+
+    private static int parseIntSafe(String s, int def) {
+        try { return Integer.parseInt(s.trim()); }
+        catch (Exception e) { return def; }
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\CountryClickListener.java
+=================================================
+
+package fr.example.diplomacy;
+
+public interface CountryClickListener {
+
+    void onCountryClicked(CountryClickResult result, int button);
+}
+
+
+
+=================================================
+FILE : fr\example\diplomacy\CountryClickResult.java
+=================================================
+
+package fr.example.diplomacy;
+
+import fr.example.map.State;
+
+/**
+ * Résultat d’un clic sur la carte.
+ * Transporteur de données, sans logique.
+ */
+public final class CountryClickResult {
+
+    private final String countryId;
+    private final State state;
+
+    public CountryClickResult(
+            String countryId,
+            State state
+    ) {
+        this.countryId = countryId;
+        this.state = state;
+    }
+
+    public String getCountryId() {
+        return countryId;
+    }
+
+    public State getState() {
+        return state;
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyActionHandler.java
+=================================================
+
+package fr.example.diplomacy;
+
+import fr.example.GameContext;
+
+public class DiplomacyActionHandler {
+
+    private DiplomacyActionHandler() {}
+
+    public static void declareWar(String targetCountryId) {
+
+        String playerId =
+                GameContext.getPlayerCountry().getId();
+
+        DiplomacyService.declareWar(
+                playerId,
+                targetCountryId
+        );
+
+        System.out.println(
+                "[DIPLOMACY] WAR declared: "
+                        + playerId + " -> " + targetCountryId
+        );
+    }
+
+    public static void proposeAlliance(String targetCountryId) {
+
+        String playerId =
+                GameContext.getPlayerCountry().getId();
+
+        DiplomacyService.signAlliance(
+                playerId,
+                targetCountryId
+        );
+
+        System.out.println(
+                "[DIPLOMACY] Alliance proposed: "
+                        + playerId + " <-> " + targetCountryId
+        );
+    }
+
+    public static void signTrade(String targetCountryId) {
+
+        String playerId =
+                GameContext.getPlayerCountry().getId();
+
+        // Placeholder : simple amélioration d’opinion
+        DiplomacyService.changeOpinion(
+                playerId,
+                targetCountryId,
+                +10
+        );
+
+        System.out.println(
+                "[DIPLOMACY] Trade signed: "
+                        + playerId + " <-> " + targetCountryId
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyContext.java
+=================================================
+
+package fr.example.diplomacy;
+
+import fr.example.GameContext;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+
+public final class DiplomacyContext {
+
+    private static String targetCountryId;
+
+    private DiplomacyContext() {}
+
+    // =========================
+    // TARGET
+    // =========================
+
+    public static void setTargetCountry(String countryId) {
+        targetCountryId = countryId;
+    }
+
+    public static boolean hasTargetCountry() {
+        return targetCountryId != null;
+    }
+
+    public static String getTargetCountryId() {
+        return targetCountryId;
+    }
+
+    public static CountryData getTargetCountry() {
+        if (targetCountryId == null) return null;
+        return CountryService.getById(targetCountryId);
+    }
+
+    public static void clear() {
+        targetCountryId = null;
+    }
+
+    // =========================
+    // DIPLO DATA
+    // =========================
+
+    public static DiplomaticRelation getRelation() {
+
+        if (!hasTargetCountry()) return null;
+
+        String player =
+                GameContext.getPlayerCountry().getId();
+
+        return DiplomacyService.getRelation(
+                player,
+                targetCountryId
+        );
+    }
+
+    public static String getRelationString() {
+        DiplomaticRelation r = getRelation();
+        return r == null ? "" : r.getType().name();
+    }
+
+    public static int getOpinion() {
+        DiplomaticRelation r = getRelation();
+        return r == null ? 0 : r.getOpinion();
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyData.java
+=================================================
+
+package fr.example.diplomacy;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class DiplomacyData {
+
+    private final String countryId;
+    private final Map<String, DiplomaticRelation> relations =
+            new HashMap<>();
+
+    public DiplomacyData(String countryId) {
+        this.countryId = countryId;
+    }
+
+    public DiplomaticRelation getOrCreateRelation(String otherCountry) {
+        return relations.computeIfAbsent(
+                otherCountry,
+                id -> new DiplomaticRelation(countryId, id)
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/diplomacy/DiplomacyGuiActionDispatcher.java
+package fr.example.diplomacy;
+
+import fr.example.gui.GuiContext;
+
+import java.util.Set;
+
+/**
+ * Dispatcher GUI Diplomatie.
+ *
+ * COMPATIBILITÉ :
+ * - update() : legacy (frame-based) -> consomme les clics via GuiContext.consumeClickedButtons()
+ * - handle(id) : modèle centralisé (appelé par GAD), ne consomme jamais l'input
+ *
+ * NOTE :
+ * - Si tu passes full-GAD, tu peux arrêter d'appeler update() depuis UiActionControllers
+ *   pour éviter une "double conso" des clics.
+ */
+public final class DiplomacyGuiActionDispatcher {
+
+    private DiplomacyGuiActionDispatcher() {}
+
+    // =================================================
+    // LEGACY API (CONSERVÉE)
+    // =================================================
+    public static void update() {
+
+        Set<String> clicked = GuiContext.consumeClickedButtons();
+        if (clicked == null || clicked.isEmpty()) return;
+
+        // legacy: on traite tout (mais si tu veux 1 action/frame => le GAD s'en charge)
+        for (String id : clicked) {
+            handle(id);
+        }
+    }
+
+    // =================================================
+    // NOUVELLE API (RÉFÉRENCE)
+    // =================================================
+    public static void handle(String id) {
+
+        if (id == null) return;
+        id = id.trim();
+        if (!id.startsWith("diplo.")) return;
+
+        // diplo.xxx[.arg]
+        String payload = id.substring("diplo.".length());
+        String action = firstToken(payload);
+        String arg = remainderAfterFirstToken(payload);
+
+        String target = GuiContext.get("diplo_target_country");
+        if (target == null || target.isBlank()) {
+            System.out.println("[DIPLO][GAD] ignore: no diplo_target_country for " + id);
+            return;
+        }
+
+        switch (action) {
+
+            case "declare_war" ->
+                    DiplomacyActionHandler.declareWar(target);
+
+            case "propose_alliance" ->
+                    DiplomacyActionHandler.proposeAlliance(target);
+
+            case "sign_trade" ->
+                    DiplomacyActionHandler.signTrade(target);
+
+            // optionnel si tu as des boutons "diplo.select_target.RUA"
+            case "select_target" -> {
+                if (arg == null || arg.isBlank()) {
+                    System.out.println("[DIPLO][GAD] select_target missing arg: " + id);
+                    return;
+                }
+                String t = arg.trim();
+                GuiContext.set("diplo_target_country", t);
+                System.out.println("[DIPLO][GAD] target=" + t);
+            }
+
+            default -> System.out.println("[DIPLO][GAD] unknown action=" + id);
+        }
+    }
+
+    // =================================================
+    // HELPERS
+    // =================================================
+    private static String firstToken(String s) {
+        if (s == null) return null;
+        int idx = s.indexOf('.');
+        return (idx == -1) ? s : s.substring(0, idx);
+    }
+
+    private static String remainderAfterFirstToken(String s) {
+        if (s == null) return null;
+        int idx = s.indexOf('.');
+        if (idx == -1 || idx >= s.length() - 1) return null;
+        return s.substring(idx + 1);
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyInputController.java
+=================================================
+
+package fr.example.diplomacy;
+
+import fr.example.GameState;
+import fr.example.GameStateManager;
+import fr.example.map.State;
+
+/**
+ * Contrôleur d'entrée diplomatique.
+ *
+ * RÈGLE :
+ * - La diplomatie s'ouvre UNIQUEMENT par clic carte.
+ */
+public class DiplomacyInputController
+        implements CountryClickListener {
+
+    @Override
+    public void onCountryClicked(
+            CountryClickResult result,
+            int mouseButton
+    ) {
+        if (!GameStateManager.is(GameState.IN_GAME)) {
+            return;
+        }
+
+        if (result == null) return;
+
+        State state = result.getState();
+        if (state == null) return;
+
+        String targetCountryId = result.getCountryId();
+        if (targetCountryId == null || targetCountryId.isBlank()) {
+            return;
+        }
+
+        // ✅ CHEMIN UNIQUE AUTORISÉ
+        DiplomacyUIController.open(targetCountryId);
+
+        System.out.println(
+                "[DIPLOMACY] UI opened for country=" +
+                        targetCountryId
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyPartyContextLoader.java
+=================================================
+
+// file: src/main/java/fr/example/diplomacy/DiplomacyPartyContextLoader.java
+package fr.example.diplomacy;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.conditions.context.PartyContext;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+/**
+ * Charge un PartyContext "UI" depuis resources_ldn/countries/<ID>.json.
+ *
+ * ✅ But :
+ * - Afficher % partis du pays ciblé (diplo) même si aucun CountryRuntime n'existe dans World.
+ *
+ * 🔒 Source unique : JSON du pays (bloc "politics")
+ */
+
+//DPCL
+public final class DiplomacyPartyContextLoader {
+
+    private static final Path COUNTRIES_ROOT =
+            Paths.get("resources_ldn", "countries");
+
+    private static final ObjectMapper JSON =
+            new ObjectMapper();
+
+    private DiplomacyPartyContextLoader() {}
+
+    public static PartyContext loadForCountry(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) return null;
+
+        JsonNode root = readCountryJson(countryId.trim());
+        if (root == null) return null;
+
+        PartyContext ctx = new PartyContext();
+        ctx.reset();
+
+        JsonNode politics = root.get("politics");
+        if (politics == null || !politics.isObject()) {
+            return ctx; // vide mais non-null
+        }
+
+        // popularities
+        JsonNode pops = politics.get("parties_popularities");
+        if (pops != null && pops.isObject()) {
+            pops.fields().forEachRemaining(e -> {
+                String pid = e.getKey();
+                int v = e.getValue().asInt(0);
+                if (pid != null && !pid.isBlank() && v > 0) {
+                    ctx.setPartyPopularity(pid.trim(), v);
+                }
+            });
+        }
+
+        // illegal parties (priorité)
+        JsonNode illegal = politics.get("illegal_parties");
+        if (illegal != null && illegal.isArray()) {
+            for (JsonNode n : illegal) {
+                String pid = n.asText(null);
+                if (pid != null && !pid.isBlank()) {
+                    ctx.setLegal(pid.trim(), false);
+                }
+            }
+        }
+
+        // legal parties (optionnel)
+        JsonNode legal = politics.get("legal_parties");
+        if (legal != null && legal.isArray()) {
+            for (JsonNode n : legal) {
+                String pid = n.asText(null);
+                if (pid != null && !pid.isBlank()) {
+                    ctx.setLegal(pid.trim(), true);
+                }
+            }
+        }
+
+        return ctx;
+    }
+
+    private static JsonNode readCountryJson(String countryId) {
+
+        try {
+            Path p = COUNTRIES_ROOT.resolve(countryId + ".json");
+            if (!Files.exists(p)) {
+                System.err.println("[DIPLO][POLITICS] Missing: " + p);
+                return null;
+            }
+            return JSON.readTree(p.toFile());
+
+        } catch (Exception e) {
+            System.err.println("[DIPLO][POLITICS] Failed to read " + countryId + " : " + e);
+            return null;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyService.java
+=================================================
+
+package fr.example.diplomacy;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class DiplomacyService {
+
+    private static final Map<String, DiplomacyData> DATA =
+            new HashMap<>();
+
+    // =========================
+    // LOAD
+    // =========================
+    public static DiplomacyData load(String countryId) {
+        return DATA.computeIfAbsent(
+                countryId,
+                DiplomacyData::new
+        );
+    }
+
+    // =========================
+    // GET RELATION
+    // =========================
+    public static DiplomaticRelation getRelation(
+            String countryA,
+            String countryB
+    ) {
+        DiplomacyData data = load(countryA);
+        return data.getOrCreateRelation(countryB);
+    }
+
+    // =========================
+    // ACTIONS
+    // =========================
+    public static void declareWar(String a, String b) {
+        DiplomaticRelation ab = getRelation(a, b);
+        DiplomaticRelation ba = getRelation(b, a);
+
+        ab.setType(RelationType.WAR);
+        ba.setType(RelationType.WAR);
+
+        ab.setAtWar(true);
+        ba.setAtWar(true);
+    }
+
+    public static void signAlliance(String a, String b) {
+        DiplomaticRelation ab = getRelation(a, b);
+        DiplomaticRelation ba = getRelation(b, a);
+
+        ab.setType(RelationType.ALLY);
+        ba.setType(RelationType.ALLY);
+
+        ab.setAlliance(true);
+        ba.setAlliance(true);
+    }
+
+    public static void changeOpinion(
+            String a,
+            String b,
+            int delta
+    ) {
+        DiplomaticRelation ab = getRelation(a, b);
+        ab.setOpinion(
+                Math.max(-100,
+                        Math.min(100,
+                                ab.getOpinion() + delta))
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyTickSystem.java
+=================================================
+
+package fr.example.diplomacy;
+
+public class DiplomacyTickSystem implements Runnable {
+
+    private volatile boolean running = true;
+
+    @Override
+    public void run() {
+
+        while (running && !Thread.currentThread().isInterrupted()) {
+
+            try {
+                // Tick diplomatique journalier
+                tickDay();
+
+                // 1 jour = 1 seconde (exemple)
+                Thread.sleep(1000);
+
+            } catch (InterruptedException e) {
+                running = false;
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private void tickDay() {
+        // TODO : évolution automatique des relations
+        // Exemple : baisse lente de l'opinion
+        // DiplomacyService.globalDecay();
+    }
+
+    public void stop() {
+        running = false;
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomacyUIController.java
+=================================================
+
+// file: src/main/java/fr/example/diplomacy/DiplomacyUIController.java
+package fr.example.diplomacy;
+
+import fr.example.GameContext;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+
+/**
+ * Contrôleur UI diplomatique.
+ *
+ * ✅ Version stable :
+ * - définit la cible
+ * - définit diplo_target_country (pour diplo.*)
+ * - ouvre diplomacy.gui
+ *
+ * Le remplissage UI (leaders / donuts / textes) est fait par DiplomacyGuiController.update().
+ */
+public final class DiplomacyUIController {
+
+    private DiplomacyUIController() {}
+
+    public static void open(String targetCountryId) {
+
+        if (targetCountryId == null || targetCountryId.isBlank()) return;
+
+        String playerId = GameContext.getPlayerCountry().getId();
+        if (playerId != null && playerId.equals(targetCountryId)) return;
+
+        DiplomacyContext.setTargetCountry(targetCountryId);
+        GuiContext.set("diplo_target_country", targetCountryId);
+
+        // open GUI
+        GuiManager.open("diplomacy");
+    }
+
+    public static void clear() {
+        GuiContext.set("diplo_target_country", "");
+        DiplomacyContext.clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomaticAction.java
+=================================================
+
+package fr.example.diplomacy;
+
+public class DiplomaticAction {
+
+    private final String id;
+    private final String label;
+    private final String requiresRelation;
+    private final int opinionMin;
+
+    public DiplomaticAction(
+            String id,
+            String label,
+            String requiresRelation,
+            int opinionMin
+    ) {
+        this.id = id;
+        this.label = label;
+        this.requiresRelation = requiresRelation;
+        this.opinionMin = opinionMin;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public String getRequiresRelation() {
+        return requiresRelation;
+    }
+
+    public int getOpinionMin() {
+        return opinionMin;
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomaticActionService.java
+=================================================
+
+package fr.example.diplomacy;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.gui.GuiContext;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.Map;
+
+public class DiplomaticActionService {
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final Map<String, DiplomaticAction> actions = new HashMap<>();
+
+    public static void loadAll() {
+
+        actions.clear();
+
+        File folder = new File("resources_ldn/diplomatic_actions");
+        if (!folder.exists()) return;
+
+        File[] files = folder.listFiles((d, n) -> n.endsWith(".json"));
+        if (files == null) return;
+
+        for (File f : files) {
+            try {
+                JsonNode root = mapper.readTree(f);
+
+                DiplomaticAction action = new DiplomaticAction(
+                        root.path("id").asText(),
+                        root.path("label").asText(),
+                        root.path("requires_relation").asText(),
+                        root.path("opinion_min").asInt()
+                );
+
+                actions.put(action.getId(), action);
+
+                // 🔥 injection GUI
+                GuiContext.set(action.getId(), action.getLabel());
+
+            } catch (Exception e) {
+                System.err.println("⚠ Action diplomatique invalide : " + f.getName());
+            }
+        }
+    }
+
+    public static DiplomaticAction get(String id) {
+        return actions.get(id);
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\DiplomaticRelation.java
+=================================================
+
+package fr.example.diplomacy;
+
+public class DiplomaticRelation {
+
+    private final String countryA;
+    private final String countryB;
+
+    private RelationType type = RelationType.NEUTRAL;
+    private int opinion = 0;
+
+    private boolean atWar;
+    private boolean alliance;
+    private boolean tradeAgreement;
+
+    public DiplomaticRelation(String a, String b) {
+        this.countryA = a;
+        this.countryB = b;
+    }
+
+    public RelationType getType() {
+        return type;
+    }
+
+    public void setType(RelationType type) {
+        this.type = type != null ? type : RelationType.NEUTRAL;
+    }
+
+    public int getOpinion() {
+        return opinion;
+    }
+
+    public void setOpinion(int opinion) {
+        this.opinion = Math.max(-100, Math.min(100, opinion));
+    }
+
+    public boolean isAtWar() {
+        return atWar;
+    }
+
+    public void setAtWar(boolean atWar) {
+        this.atWar = atWar;
+        if (atWar) {
+            setType(RelationType.WAR);
+        }
+    }
+
+    public boolean isAlliance() {
+        return alliance;
+    }
+
+    public void setAlliance(boolean alliance) {
+        this.alliance = alliance;
+        if (alliance) {
+            setType(RelationType.ALLY);
+        }
+    }
+
+    public boolean isTradeAgreement() {
+        return tradeAgreement;
+    }
+
+    public void setTradeAgreement(boolean tradeAgreement) {
+        this.tradeAgreement = tradeAgreement;
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\PlayerCountry.java
+=================================================
+
+package fr.example.diplomacy;
+
+public final class PlayerCountry {
+
+    private static String id;
+
+    private PlayerCountry() {}
+
+    public static void setId(String countryId) {
+        id = countryId;
+    }
+
+    public static String getId() {
+        return id;
+    }
+}
+
+
+=================================================
+FILE : fr\example\diplomacy\RelationType.java
+=================================================
+
+package fr.example.diplomacy;
+
+public enum RelationType {
+
+    ALLY("Alliance"),
+    FRIENDLY("Friendly"),
+    NEUTRAL("Peace"),
+    TENSE("Tense"),
+    HOSTILE("Hostile"),
+    WAR("War"),
+
+    // 🔥 FUTUR
+    PUPPET("Puppet"),
+    OVERLORD("Overlord");
+
+    private final String label;
+
+    RelationType(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\CountryEconomy.java
+=================================================
+
+// file: src/main/java/fr/example/economy/CountryEconomy.java
+package fr.example.economy;
+
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.economy.modifier.ModifierKeys;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
+public class CountryEconomy {
+
+    // =================================================
+    // LEGACY STOCK (enum)
+    // =================================================
+    private final Map<ResourceType, Long> stock =
+            new EnumMap<>(ResourceType.class);
+
+    // =================================================
+    // NEW STOCK (string ids from resources.json)
+    // ex: "coal", "iron", "steel", "oil", "wheat"
+    // =================================================
+    private final Map<String, Long> resources =
+            new HashMap<>();
+
+    /**
+     * ⚠️ Legacy container (keep for backward compat / future use).
+     * The real country-wide modifiers live in CountryRuntime.getModifiers().
+     */
+    private final ModifierContainer modifiers =
+            new ModifierContainer();
+
+    // =========================
+    // TAXATION (player rates 0..100)
+    // =========================
+    private final EnumMap<TaxClass, Integer> taxRates =
+            new EnumMap<>(TaxClass.class);
+
+    /**
+     * Si non-null, la taxation vise uniquement ce jobId (ex: "worker" / "farmer").
+     * (Le calcul réel sera branché quand ton système jobs/revenus est prêt.)
+     */
+    private String taxJobOnly = null;
+
+    public CountryEconomy() {
+        for (ResourceType r : ResourceType.values()) {
+            stock.put(r, 0L);
+        }
+        taxRates.put(TaxClass.LOWER,  10);
+        taxRates.put(TaxClass.MIDDLE, 15);
+        taxRates.put(TaxClass.UPPER,  25);
+    }
+
+    // =================================================
+    // TICK (legacy money from INDUSTRY enum)
+    // =================================================
+
+    /**
+     * Backward-compatible tick.
+     * If you can, prefer tick(countryModifiers) called from CountryRuntime.
+     */
+    public void tick() {
+        tick(null);
+    }
+
+    /**
+     * ✅ NEW: tick using the COUNTRY modifiers (laws, national spirits, etc.).
+     * This fixes "money doesn't update" when money-income modifiers live on CountryRuntime.
+     */
+    public void tick(ModifierContainer countryModifiers) {
+
+        long industry = stock.getOrDefault(ResourceType.INDUSTRY, 0L);
+
+        ModifierContainer modsToUse =
+                (countryModifiers != null ? countryModifiers : this.modifiers);
+
+        double money =
+                EconomyCalculator.applyModifiers(
+                        industry * 10.0,
+                        ModifierKeys.MONEY_INCOME,
+                        modsToUse
+                );
+
+        stock.put(
+                ResourceType.MONEY,
+                stock.getOrDefault(ResourceType.MONEY, 0L)
+                        + Math.round(money)
+        );
+    }
+
+    // =========================
+    // TAX JOB ONLY
+    // =========================
+    public String getTaxJobOnly() {
+        return taxJobOnly;
+    }
+
+    public void setTaxJobOnly(String jobId) {
+        if (jobId != null) {
+            jobId = jobId.trim();
+            if (jobId.isBlank()) jobId = null;
+        }
+        this.taxJobOnly = jobId;
+    }
+
+    // =========================
+    // TAXES API
+    // =========================
+    public int getTaxRate(TaxClass cls) {
+        if (cls == null) return 0;
+        return Math.max(0, Math.min(100, taxRates.getOrDefault(cls, 0)));
+    }
+
+    public void setTaxRate(TaxClass cls, int rate) {
+        if (cls == null) return;
+        int v = rate;
+        if (v < 0) v = 0;
+        if (v > 100) v = 100;
+        taxRates.put(cls, v);
+    }
+
+    public Map<TaxClass, Integer> getTaxRatesSnapshot() {
+        return Map.copyOf(taxRates);
+    }
+
+    // =========================
+    // MODIFIERS
+    // =========================
+    public ModifierContainer getModifiers() {
+        return modifiers;
+    }
+
+    // =================================================
+    // LEGACY ENUM API
+    // =================================================
+    public long get(ResourceType type) {
+        return stock.getOrDefault(type, 0L);
+    }
+
+    /** ✅ NEW: set (utile pour reset INDUSTRY chaque jour) */
+    public void set(ResourceType type, long value) {
+        if (type == null) return;
+        stock.put(type, Math.max(0L, value));
+    }
+
+    public Map<ResourceType, Long> getStock() {
+        return Map.copyOf(stock);
+    }
+
+    public void add(ResourceType type, long delta) {
+        if (type == null) return;
+
+        long cur = stock.getOrDefault(type, 0L);
+        long next = cur + delta;
+        if (next < 0L) next = 0L;
+
+        stock.put(type, next);
+    }
+
+    public void addProduction(EconomyStock production) {
+        for (var e : production.getAll().entrySet()) {
+            ResourceType type = e.getKey();
+            long amount = e.getValue().longValue();
+            add(type, amount);
+        }
+    }
+
+    // =================================================
+    // ✅ NEW STRING RESOURCES API
+    // =================================================
+    public long getResource(String id) {
+        if (id == null) return 0L;
+        String k = id.trim().toLowerCase();
+        if (k.isBlank()) return 0L;
+        return Math.max(0L, resources.getOrDefault(k, 0L));
+    }
+
+    public void setResource(String id, long value) {
+        if (id == null) return;
+        String k = id.trim().toLowerCase();
+        if (k.isBlank()) return;
+        resources.put(k, Math.max(0L, value));
+    }
+
+    public void addResource(String id, long delta) {
+        if (id == null) return;
+        String k = id.trim().toLowerCase();
+        if (k.isBlank()) return;
+
+        long cur = resources.getOrDefault(k, 0L);
+        long next = cur + delta;
+        if (next < 0L) next = 0L;
+
+        resources.put(k, next);
+    }
+
+    /**
+     * Tente de consommer, retourne false si insuffisant.
+     */
+    public boolean tryConsumeResource(String id, long amount) {
+        if (amount <= 0) return true;
+        long have = getResource(id);
+        if (have < amount) return false;
+        addResource(id, -amount);
+        return true;
+    }
+
+    public Map<String, Long> getResourcesSnapshot() {
+        if (resources.isEmpty()) return Collections.emptyMap();
+        return Map.copyOf(resources);
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\EconomyCalculator.java
+=================================================
+
+package fr.example.economy;
+
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.modifier.ModifierInstance;
+
+public class EconomyCalculator {
+
+    private EconomyCalculator() {}
+
+    public static double applyModifiers(
+            double base,
+            String key,
+            ModifierContainer mods
+    ) {
+        if (mods == null || key == null) {
+            return base;
+        }
+
+        double value = base;
+
+        for (ModifierInstance m : mods.getAll()) {
+            if (key.equals(m.getKey())) {
+                value *= (1.0 + m.getValue());
+            }
+        }
+
+        return value;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\EconomyStock.java
+=================================================
+
+package fr.example.economy;
+
+import java.util.EnumMap;
+
+public class EconomyStock {
+
+    private final EnumMap<ResourceType, Double> values =
+            new EnumMap<>(ResourceType.class);
+
+    public EconomyStock() {
+        for (ResourceType r : ResourceType.values()) {
+            values.put(r, 0.0);
+        }
+    }
+
+    public double get(ResourceType r) {
+        return values.get(r);
+    }
+
+    public void add(ResourceType r, double amount) {
+        values.put(r, values.get(r) + amount);
+    }
+
+    public void multiply(ResourceType r, double factor) {
+        values.put(r, values.get(r) * factor);
+    }
+
+    public EnumMap<ResourceType, Double> getAll() {
+        return values;
+    }
+}
+
+
+
+=================================================
+FILE : fr\example\economy\EconomyTickSystem.java
+=================================================
+
+package fr.example.economy;
+
+public class EconomyTickSystem implements Runnable {
+
+    private final CountryEconomy economy;
+    private volatile boolean running = true;
+
+    public EconomyTickSystem(CountryEconomy economy) {
+        this.economy = economy;
+    }
+
+    @Override
+    public void run() {
+
+        while (running && !Thread.currentThread().isInterrupted()) {
+
+            try {
+                Thread.sleep(1000); // 1 jour économique
+            } catch (InterruptedException e) {
+                running = false;
+                Thread.currentThread().interrupt();
+                break;
+            }
+
+            // ✅ TICK CENTRALISÉ
+            economy.tick();
+        }
+    }
+
+    public void stop() {
+        running = false;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\market\MarketOffer.java
+=================================================
+
+package fr.example.economy.market;
+
+public class MarketOffer {
+
+    private final String countryName;
+    private final String resource;
+    private final long quantity;
+    private final long price;
+
+    public MarketOffer(
+            String countryName,
+            String resource,
+            long quantity,
+            long price
+    ) {
+        this.countryName = countryName;
+        this.resource = resource;
+        this.quantity = quantity;
+        this.price = price;
+    }
+
+    public String getCountryName() {
+        return countryName;
+    }
+
+    public String getResource() {
+        return resource;
+    }
+
+    public long getQuantity() {
+        return quantity;
+    }
+
+    public long getPrice() {
+        return price;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\market\MarketRuntime.java
+=================================================
+
+// file: src/main/java/fr/example/economy/market/MarketRuntime.java
+package fr.example.economy.market;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class MarketRuntime {
+
+    private final Map<String, Long> stockByResourceId = new HashMap<>();
+    private final Map<String, Long> minImportedByResourceId = new HashMap<>();
+
+    // ✅ export target per resource (player chooses via slider) — ici tu stockes un % (0..100)
+    private final Map<String, Long> exportByResourceId = new HashMap<>();
+
+    // ✅ NEW: custom duty per resource (player chooses via slider) — % (0..100)
+    private final Map<String, Long> customDutyByResourceId = new HashMap<>();
+
+    // ✅ optional stats (debug / UI)
+    private long customDutyRevenueTotal = 0L;
+
+    public long getStock(String resourceId) {
+        if (resourceId == null) return 0L;
+        return stockByResourceId.getOrDefault(resourceId, 0L);
+    }
+
+    public void setStock(String resourceId, long value) {
+        if (resourceId == null) return;
+        stockByResourceId.put(resourceId, Math.max(0L, value));
+    }
+
+    public void addStock(String resourceId, long delta) {
+        if (resourceId == null) return;
+        long cur = getStock(resourceId);
+        setStock(resourceId, cur + delta);
+    }
+
+    public long getMinImported(String resourceId) {
+        if (resourceId == null) return 0L;
+        return minImportedByResourceId.getOrDefault(resourceId, 0L);
+    }
+
+    public void setMinImported(String resourceId, long value) {
+        if (resourceId == null) return;
+        minImportedByResourceId.put(resourceId, Math.max(0L, value));
+    }
+
+    // =================================================
+    // EXPORT TARGET (aliases / compat)
+    // =================================================
+
+    /** Retourne la quantité exportée cible pour une ressource (0 si absent). */
+    public long getExportTarget(String resourceId) {
+        return getExport(resourceId);
+    }
+
+    /** Définit la quantité exportée cible pour une ressource. */
+    public void setExportTarget(String resourceId, long value) {
+        setExport(resourceId, value);
+    }
+
+    /** % export (0..100). */
+    public long getExportPercent(String resourceId) {
+        long p = getExport(resourceId);
+        if (p < 0) return 0L;
+        if (p > 100) return 100L;
+        return p;
+    }
+
+    /** Quantité exportée réelle calculée depuis le stock courant. */
+    public long computeExportAmount(String resourceId) {
+        long stock = getStock(resourceId);
+        long p = getExportPercent(resourceId);
+        if (stock <= 0 || p <= 0) return 0L;
+        return (stock * p) / 100L;
+    }
+
+    public long getExport(String resourceId) {
+        if (resourceId == null) return 0L;
+        return exportByResourceId.getOrDefault(resourceId, 0L);
+    }
+
+    public void setExport(String resourceId, long value) {
+        if (resourceId == null) return;
+        exportByResourceId.put(resourceId, Math.max(0L, value));
+    }
+
+    // =================================================
+    // ✅ CUSTOM DUTIES
+    // =================================================
+
+    public long getCustomDuty(String resourceId) {
+        if (resourceId == null) return 0L;
+        return customDutyByResourceId.getOrDefault(resourceId, 0L);
+    }
+
+    /** % custom duty (0..100). */
+    public long getCustomDutyPercent(String resourceId) {
+        long p = getCustomDuty(resourceId);
+        if (p < 0) return 0L;
+        if (p > 100) return 100L;
+        return p;
+    }
+
+    public void setCustomDuty(String resourceId, long value) {
+        if (resourceId == null) return;
+        if (value < 0) value = 0;
+        if (value > 100) value = 100;
+        customDutyByResourceId.put(resourceId, value);
+    }
+
+    public void addCustomDutyRevenue(long delta) {
+        if (delta == 0L) return;
+        long v = customDutyRevenueTotal + delta;
+        if (v < 0L) v = 0L;
+        customDutyRevenueTotal = v;
+    }
+
+    public long getCustomDutyRevenueTotal() {
+        return customDutyRevenueTotal;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\market\MarketService.java
+=================================================
+
+// file: src/main/java/fr/example/economy/market/MarketService.java
+package fr.example.economy.market;
+
+import fr.example.economy.CountryEconomy;
+import fr.example.economy.ResourceType;
+import fr.example.game.country.CountryRuntime;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+public final class MarketService {
+
+    private MarketService() {}
+
+    private static final Map<CountryRuntime, MarketRuntime> RUNTIMES =
+            new WeakHashMap<>();
+
+    public static MarketRuntime getOrCreate(CountryRuntime country) {
+        if (country == null) return new MarketRuntime();
+        return RUNTIMES.computeIfAbsent(country, c -> new MarketRuntime());
+    }
+
+    /**
+     * ✅ Mode simple (legacy) :
+     * - price = unitPrice(resourceId) * amount
+     * - débite MONEY (enum) et crédite eco.addResource(resourceId, amount)
+     *
+     * (⚠️ pas de custom duty ici, car pas de CountryRuntime)
+     */
+    public static boolean tryBuy(CountryEconomy eco, String resourceId, long amount) {
+        if (eco == null) return false;
+        if (resourceId == null || resourceId.isBlank()) return false;
+        if (amount <= 0) return true;
+
+        long money = eco.get(ResourceType.MONEY);
+
+        long unitPrice = unitPrice(resourceId);
+        long cost = unitPrice * amount;
+
+        if (money < cost) {
+            return false;
+        }
+
+        eco.add(ResourceType.MONEY, -cost);
+        eco.addResource(resourceId, amount);
+
+        return true;
+    }
+
+    /**
+     * ✅ Mode Country (Lakoka) :
+     * - applique custom duty (%)
+     * - coût total = baseCost + duty
+     * - débite MONEY du total
+     * - crédite ressource
+     * - enregistre revenue duty en stat MarketRuntime (debug/UI)
+     */
+    public static boolean tryBuy(CountryRuntime buyer, String resourceId, long amount) {
+        if (buyer == null) return false;
+
+        CountryEconomy eco = null;
+        try { eco = buyer.getEconomy(); } catch (Throwable ignored) {}
+        if (eco == null) return false;
+
+        if (resourceId == null || resourceId.isBlank()) return false;
+        if (amount <= 0) return true;
+
+        String resId = resourceId.trim();
+
+        long money = eco.get(ResourceType.MONEY);
+
+        long unitPrice = unitPrice(resId);
+        long baseCost = unitPrice * amount;
+
+        MarketRuntime mr = getOrCreate(buyer);
+
+        long dutyPercent = 0L;
+        try { dutyPercent = mr.getCustomDutyPercent(resId); } catch (Throwable ignored) {}
+
+        long duty = 0L;
+        if (baseCost > 0 && dutyPercent > 0) {
+            duty = (baseCost * dutyPercent) / 100L;
+            if (duty < 0L) duty = 0L;
+        }
+
+        long total = baseCost + duty;
+        if (total < 0L) total = 0L;
+
+        if (money < total) {
+            return false;
+        }
+
+        eco.add(ResourceType.MONEY, -total);
+        eco.addResource(resId, amount);
+
+        if (duty > 0L) {
+            mr.addCustomDutyRevenue(duty);
+        }
+
+        return true;
+    }
+
+    private static long unitPrice(String resourceId) {
+        // TODO plus tard : lire resources.json (champ cost)
+        // fallback simple
+        return 1L;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\modifier\ModifierContainer.java
+=================================================
+
+// file: src/main/java/fr/example/economy/modifier/ModifierContainer.java
+package fr.example.economy.modifier;
+
+import fr.example.modifier.ModifierDurationUnit;
+import fr.example.modifier.ModifierInstance;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ModifierContainer {
+
+    private final List<ModifierInstance> modifiers =
+            new ArrayList<>();
+
+    public void add(ModifierInstance modifier) {
+        if (modifier != null) {
+            modifiers.add(modifier);
+        }
+    }
+
+    public void removeById(String id) {
+        if (id == null || id.isBlank()) return;
+        modifiers.removeIf(m -> id.equals(m.getId()));
+    }
+
+    public void removeByKey(String key) {
+        if (key == null || key.isBlank()) return;
+        modifiers.removeIf(m -> key.equals(m.getKey()));
+    }
+
+    /**
+     * Compat : ancien tick journalier.
+     * (appelle maintenant tick(DAILY))
+     */
+    public void tick() {
+        tick(ModifierDurationUnit.DAILY);
+    }
+
+    /**
+     * Tick d’une unité donnée.
+     * À appeler quand l’unité s’écoule réellement :
+     * - chaque minute -> tick(MINUTED)
+     * - chaque heure  -> tick(HOURLY)
+     * - chaque jour   -> tick(DAILY)
+     * etc.
+     */
+    public void tick(ModifierDurationUnit unit) {
+        if (unit == null) return;
+
+        for (ModifierInstance m : modifiers) {
+            if (m.getUnit() == unit) {
+                m.tickOneUnit();
+            }
+        }
+        modifiers.removeIf(ModifierInstance::expired);
+    }
+
+    public List<ModifierInstance> getAll() {
+        return List.copyOf(modifiers);
+    }
+
+    // =================================================
+    // ✅ AGGREGATION API (needed by MarketGuiController)
+    // =================================================
+
+    /** Somme des modifiers pour une key (double). */
+    public double getDouble(String key, double def) {
+        if (key == null || key.isBlank()) return def;
+
+        double sum = 0.0;
+        boolean found = false;
+
+        for (ModifierInstance m : modifiers) {
+            if (m == null) continue;
+            if (!key.equals(m.getKey())) continue;
+
+            found = true;
+
+            Double v = readModifierNumericValue(m);
+            if (v != null) sum += v;
+        }
+
+        return found ? sum : def;
+    }
+
+    /** Somme des modifiers pour une key (long). */
+    public long getLong(String key, long def) {
+        double d = getDouble(key, Double.NaN);
+        if (Double.isNaN(d)) return def;
+        return Math.round(d);
+    }
+
+    private static Double readModifierNumericValue(ModifierInstance m) {
+        try {
+            // getValue()
+            try {
+                var mm = m.getClass().getMethod("getValue");
+                Object out = mm.invoke(m);
+                if (out instanceof Number n) return n.doubleValue();
+            } catch (NoSuchMethodException ignored) {}
+
+            // getAmount()
+            try {
+                var mm = m.getClass().getMethod("getAmount");
+                Object out = mm.invoke(m);
+                if (out instanceof Number n) return n.doubleValue();
+            } catch (NoSuchMethodException ignored) {}
+
+            // getDelta()
+            try {
+                var mm = m.getClass().getMethod("getDelta");
+                Object out = mm.invoke(m);
+                if (out instanceof Number n) return n.doubleValue();
+            } catch (NoSuchMethodException ignored) {}
+
+        } catch (Throwable ignored) {}
+
+        return null;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\modifier\ModifierKeys.java
+=================================================
+
+// file: src/main/java/fr/example/economy/modifier/ModifierKeys.java
+package fr.example.economy.modifier;
+
+public final class ModifierKeys {
+
+    public static final String MONEY_INCOME    = "money_income";
+    public static final String INDUSTRY_OUTPUT = "industry_output";
+    public static final String MANPOWER_GAIN   = "manpower_gain";
+
+    public static final String MIN_LOWER_CLASS_TAXES  = "min_lower_class_taxes";
+    public static final String MAX_LOWER_CLASS_TAXES  = "max_lower_class_taxes";
+
+    public static final String MIN_MIDDLE_CLASS_TAXES = "min_middle_class_taxes";
+    public static final String MAX_MIDDLE_CLASS_TAXES = "max_middle_class_taxes";
+
+    public static final String MIN_UPPER_CLASS_TAXES  = "min_upper_class_taxes";
+    public static final String MAX_UPPER_CLASS_TAXES  = "max_upper_class_taxes";
+
+    // ✅ TRADE EXPORT BOUNDS (laws) — % (0..100 ou ratio 0..1 converti)
+    public static final String MIN_EXPORT = "min_export";
+    public static final String MAX_EXPORT = "max_export";
+
+    // ✅ NEW: CUSTOM DUTIES BOUNDS — % (0..100 ou ratio 0..1 converti)
+    public static final String MIN_CUSTOM_DUTY = "min_custom_duty";
+    public static final String MAX_CUSTOM_DUTY = "max_custom_duty";
+
+    private ModifierKeys() {}
+}
+
+
+=================================================
+FILE : fr\example\economy\production\ProductionService.java
+=================================================
+
+// file: src/main/java/fr/example/economy/production/ProductionService.java
+package fr.example.economy.production;
+
+import fr.example.GameContext;
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.economy.CountryEconomy;
+import fr.example.game.World;
+import fr.example.game.country.CountryRuntime;
+import fr.example.map.State;
+import fr.example.map.cantons.CantonDistributionService;
+
+import java.util.Map;
+
+public final class ProductionService {
+
+    private static final int START_SEED_DAYS = 90;
+
+    private ProductionService() {}
+
+    /**
+     * Tick de production "bâtiments" pour un pays (1 jour).
+     * ✅ NE tick PAS l'économie ici.
+     * @return industryProxy (simple somme des outputs produits aujourd'hui)
+     */
+    public static long tickDay(CountryRuntime country) {
+        if (country == null) return 0L;
+
+        World world = GameContext.getWorldOrNull();
+        if (world == null) return 0L;
+
+        CountryEconomy eco = country.getEconomy();
+        String countryId = (country.getData() != null) ? country.getData().getId() : null;
+        if (countryId == null || countryId.isBlank()) return 0L;
+
+        long industryProxy = 0L;
+
+        for (State state : world.getStates()) {
+            if (state == null) continue;
+            if (state.isOcean()) continue;
+
+            String owner = state.getOwner();
+            if (owner == null || !countryId.equalsIgnoreCase(owner)) continue;
+
+            for (int cantonId : state.getCantons()) {
+
+                Map<String, Long> buildings = CantonDistributionService.getCantonBuildings(cantonId);
+                if (buildings == null || buildings.isEmpty()) continue;
+
+                for (var e : buildings.entrySet()) {
+                    String buildingId = e.getKey();
+                    int level = (int) Math.max(0L, e.getValue() == null ? 0L : e.getValue());
+                    if (level <= 0) continue;
+
+                    industryProxy += processBuildingOneDay(eco, buildingId, level);
+                }
+            }
+        }
+
+        return industryProxy;
+    }
+
+    public static void seedStartingProduction(CountryRuntime country) {
+        if (country == null) return;
+
+        World world = GameContext.getWorldOrNull();
+        if (world == null) return;
+
+        CountryEconomy eco = country.getEconomy();
+        String countryId = (country.getData() != null) ? country.getData().getId() : null;
+        if (countryId == null || countryId.isBlank()) return;
+
+        for (State state : world.getStates()) {
+            if (state == null) continue;
+            if (state.isOcean()) continue;
+
+            String owner = state.getOwner();
+            if (owner == null || !countryId.equalsIgnoreCase(owner)) continue;
+
+            for (int cantonId : state.getCantons()) {
+
+                Map<String, Long> buildings = CantonDistributionService.getCantonBuildings(cantonId);
+                if (buildings == null || buildings.isEmpty()) continue;
+
+                for (var e : buildings.entrySet()) {
+                    String buildingId = e.getKey();
+                    int level = (int) Math.max(0L, e.getValue() == null ? 0L : e.getValue());
+                    if (level <= 0) continue;
+
+                    seedBuilding(eco, buildingId, level, START_SEED_DAYS);
+                }
+            }
+        }
+
+        System.out.println("[PROD][SEED] +" + START_SEED_DAYS + " days for " + countryId);
+    }
+
+    /**
+     * @return industryProxy gain du bâtiment (somme outputs)
+     */
+    private static long processBuildingOneDay(CountryEconomy eco, String buildingId, int level) {
+
+        BuildingDef def = BuildingService.getDef(buildingId);
+        if (def == null) return 0L;
+
+        Map<String, Integer> inputs = def.getResourceInput();
+        if (inputs != null && !inputs.isEmpty()) {
+            if (!canSatisfyInputs(eco, inputs, level)) return 0L;
+            consumeInputs(eco, inputs, level);
+        }
+
+        Map<String, Integer> outputs = def.getResourceOutput();
+        if (outputs != null && !outputs.isEmpty()) {
+            return addOutputs(eco, outputs, level); // proxy = somme outputs
+        }
+
+        return 0L;
+    }
+
+    private static void seedBuilding(CountryEconomy eco, String buildingId, int level, int days) {
+
+        BuildingDef def = BuildingService.getDef(buildingId);
+        if (def == null) return;
+
+        Map<String, Integer> outputs = def.getResourceOutput();
+        if (outputs == null || outputs.isEmpty()) return;
+
+        for (var out : outputs.entrySet()) {
+            String resId = out.getKey();
+            int perLevel = out.getValue() == null ? 0 : out.getValue();
+            if (perLevel <= 0) continue;
+
+            long perDay = (long) perLevel * (long) level;
+            long total = perDay * (long) days;
+
+            eco.addResource(resId, total);
+        }
+    }
+
+    private static boolean canSatisfyInputs(CountryEconomy eco, Map<String, Integer> inputs, int level) {
+
+        for (var in : inputs.entrySet()) {
+            String resId = in.getKey();
+            int perLevel = in.getValue() == null ? 0 : in.getValue();
+            if (perLevel <= 0) continue;
+
+            long need = (long) perLevel * (long) level;
+            long have = eco.getResource(resId);
+
+            if (have >= need) continue;
+
+            long missing = need - have;
+
+            boolean bought = fr.example.economy.market.MarketService.tryBuy(eco, resId, missing);
+            if (!bought) return false;
+        }
+
+        return true;
+    }
+
+    private static void consumeInputs(CountryEconomy eco, Map<String, Integer> inputs, int level) {
+
+        for (var in : inputs.entrySet()) {
+            String resId = in.getKey();
+            int perLevel = in.getValue() == null ? 0 : in.getValue();
+            if (perLevel <= 0) continue;
+
+            long need = (long) perLevel * (long) level;
+            eco.tryConsumeResource(resId, need);
+        }
+    }
+
+    /**
+     * Ajoute les outputs dans stock string.
+     * @return proxy = somme des gains ajoutés
+     */
+    private static long addOutputs(CountryEconomy eco, Map<String, Integer> outputs, int level) {
+
+        long proxy = 0L;
+
+        for (var out : outputs.entrySet()) {
+            String resId = out.getKey();
+            int perLevel = out.getValue() == null ? 0 : out.getValue();
+            if (perLevel <= 0) continue;
+
+            long gain = (long) perLevel * (long) level;
+            eco.addResource(resId, gain);
+
+            proxy += gain;
+        }
+
+        return proxy;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\ResourceType.java
+=================================================
+
+package fr.example.economy;
+
+public enum ResourceType {
+    MONEY,
+    INDUSTRY,
+    MANPOWER,
+    FOOD,
+    ENERGY,
+    INFLUENCE,
+    POLITICAL_INFLUENCE
+}
+
+
+
+=================================================
+FILE : fr\example\economy\resource\ResourceDefinition.java
+=================================================
+
+// file: src/main/java/fr/example/economy/resource/ResourceDefinition.java
+package fr.example.economy.resource;
+
+/**
+ * ResourceDefinition — COS WM
+ * Définition data-driven d'une ressource (resources.json)
+ *
+ * Champs attendus :
+ * - id: "steel"
+ * - defaultValue: 0
+ * - cost: 1 (heures de jeu pour produire)
+ * - icon: "textures/resources/steel.png"
+ *
+ * ⚠️ Pas de "name" : on traduit via YML à partir de l'id.
+ */
+public class ResourceDefinition {
+
+    private String id;
+    private long defaultValue;
+
+    private long cost = 0;
+    private String icon;
+
+    public ResourceDefinition() {}
+
+    public String getId() {
+        return id;
+    }
+
+    public long getDefaultValue() {
+        return defaultValue;
+    }
+
+    public long getCost() {
+        return cost;
+    }
+
+    public String getIcon() {
+        return icon;
+    }
+
+    // =================================================
+    // ✅ setters (Jackson)
+    // =================================================
+    public void setId(String id) {
+        this.id = (id == null) ? null : id.trim();
+    }
+
+    public void setDefaultValue(long defaultValue) {
+        this.defaultValue = Math.max(0L, defaultValue);
+    }
+
+    public void setCost(long cost) {
+        this.cost = Math.max(0L, cost);
+    }
+
+    public void setIcon(String icon) {
+        this.icon = (icon == null) ? null : icon.trim();
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\resource\ResourceDefinitionLoader.java
+=================================================
+
+// file: src/main/java/fr/example/economy/resource/ResourceDefinitionLoader.java
+package fr.example.economy.resource;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ResourceDefinitionLoader {
+
+    private static final Map<String, ResourceDefinition> DEFINITIONS =
+            new HashMap<>();
+
+    public static void loadAll() {
+
+        DEFINITIONS.clear();
+
+        File file = new File("resources_ldn/resources/resources.json");
+
+        if (!file.exists()) {
+            System.err.println("⚠️ resources.json introuvable");
+            return;
+        }
+
+        ObjectMapper mapper = new ObjectMapper()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+        try {
+            ResourceDefinitionsFile defs =
+                    mapper.readValue(file, ResourceDefinitionsFile.class);
+
+            if (defs == null || defs.getResources() == null) {
+                System.out.println("⚠️ resources.json vide");
+                return;
+            }
+
+            for (ResourceDefinition def : defs.getResources()) {
+                if (def == null) continue;
+                if (def.getId() == null || def.getId().isBlank()) continue;
+
+                DEFINITIONS.put(def.getId(), def);
+            }
+
+            System.out.println("✅ Ressources chargées : " + DEFINITIONS.keySet());
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur chargement resources.json");
+            e.printStackTrace();
+        }
+    }
+
+    public static Map<String, ResourceDefinition> getAll() {
+        return Collections.unmodifiableMap(DEFINITIONS);
+    }
+
+    public static ResourceDefinition get(String id) {
+        if (id == null) return null;
+        return DEFINITIONS.get(id.trim());
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\resource\ResourceDefinitionsFile.java
+=================================================
+
+// file: src/main/java/fr/example/economy/resource/ResourceDefinitionsFile.java
+package fr.example.economy.resource;
+
+import java.util.List;
+
+public class ResourceDefinitionsFile {
+
+    private List<ResourceDefinition> resources;
+
+    public ResourceDefinitionsFile() {}
+
+    public List<ResourceDefinition> getResources() {
+        return resources;
+    }
+
+    public void setResources(List<ResourceDefinition> resources) {
+        this.resources = resources;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\TaxationService.java
+=================================================
+
+// file: src/main/java/fr/example/economy/TaxationService.java
+package fr.example.economy;
+
+import fr.example.economy.modifier.ModifierKeys;
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.modifier.ModifierInstance;
+
+public final class TaxationService {
+
+    private TaxationService() {}
+
+    /** Clamp 0..100 + bornes (min/max) venant des modifiers */
+    public static int clampRate(TaxClass cls, int wanted, ModifierContainer countryMods) {
+
+        int min = getMin(cls, countryMods);
+        int max = getMax(cls, countryMods);
+
+        // sécurité
+        if (min < 0) min = 0;
+        if (max > 100) max = 100;
+        if (max < min) {
+            // cas loi mal configurée : on force cohérence
+            int t = max;
+            max = min;
+            min = t;
+        }
+
+        int v = wanted;
+        if (v < 0) v = 0;
+        if (v > 100) v = 100;
+
+        if (v < min) v = min;
+        if (v > max) v = max;
+
+        return v;
+    }
+
+    public static int getMin(TaxClass cls, ModifierContainer countryMods) {
+        return (int) Math.round(sumAdd(keyMin(cls), countryMods));
+    }
+
+    public static int getMax(TaxClass cls, ModifierContainer countryMods) {
+        // défaut 100 si aucun max n’est défini
+        double sum = sumAdd(keyMax(cls), countryMods);
+        if (countryMods == null) return 100;
+
+        boolean hasAny = hasKey(keyMax(cls), countryMods);
+        if (!hasAny) return 100;
+
+        return (int) Math.round(sum);
+    }
+
+    private static String keyMin(TaxClass cls) {
+        return switch (cls) {
+            case LOWER -> ModifierKeys.MIN_LOWER_CLASS_TAXES;
+            case MIDDLE -> ModifierKeys.MIN_MIDDLE_CLASS_TAXES;
+            case UPPER -> ModifierKeys.MIN_UPPER_CLASS_TAXES;
+        };
+    }
+
+    private static String keyMax(TaxClass cls) {
+        return switch (cls) {
+            case LOWER -> ModifierKeys.MAX_LOWER_CLASS_TAXES;
+            case MIDDLE -> ModifierKeys.MAX_MIDDLE_CLASS_TAXES;
+            case UPPER -> ModifierKeys.MAX_UPPER_CLASS_TAXES;
+        };
+    }
+
+    private static boolean hasKey(String key, ModifierContainer mods) {
+        if (mods == null || key == null) return false;
+        for (ModifierInstance m : mods.getAll()) {
+            if (key.equals(m.getKey())) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Ici on somme en ADD "brut" (ex: +5 => 5%).
+     * (On reste aligné avec ton EconomyCalculator qui lit ModifierInstance directement.)
+     */
+    private static double sumAdd(String key, ModifierContainer mods) {
+        if (mods == null || key == null || key.isBlank()) return 0.0;
+
+        double sum = 0.0;
+        for (ModifierInstance m : mods.getAll()) {
+            if (key.equals(m.getKey())) {
+                sum += m.getValue();
+            }
+        }
+        return sum;
+    }
+}
+
+
+=================================================
+FILE : fr\example\economy\TaxClass.java
+=================================================
+
+// file: src/main/java/fr/example/economy/TaxClass.java
+package fr.example.economy;
+
+public enum TaxClass {
+    LOWER,
+    MIDDLE,
+    UPPER
+}
+
+
+=================================================
+FILE : fr\example\effects\cost\CompositeCost.java
+=================================================
+
+package fr.example.effects.cost;
+
+import fr.example.game.country.CountryRuntime;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * CompositeCost
+ *
+ * Agrégateur de coûts (political_power, stability, etc.)
+ */
+public final class CompositeCost implements Cost {
+
+    private final List<Cost> costs = new ArrayList<>();
+
+    // =================================================
+    // API EXISTANTE (NE PAS CASSER)
+    // =================================================
+    public void add(Cost cost) {
+        if (cost != null) {
+            costs.add(cost);
+        }
+    }
+
+    // =================================================
+    // 🔥 NOUVEAU — API PARSER (key = value)
+    // =================================================
+    public void add(String key, int value) {
+
+        if (key == null) return;
+
+        // ⚠️ TEMPORAIRE
+        // Tant que le vrai CostParser n’est pas branché
+        // on accepte le coût mais il n’a aucun effet réel
+        costs.add(new Cost() {
+
+            @Override
+            public boolean canPay(CountryRuntime country) {
+                return true;
+            }
+
+            @Override
+            public void apply(CountryRuntime country) {
+                // noop (placeholder)
+            }
+        });
+    }
+
+    // =================================================
+    // Cost
+    // =================================================
+    @Override
+    public boolean canPay(CountryRuntime country) {
+        for (Cost c : costs) {
+            if (!c.canPay(country)) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public void apply(CountryRuntime country) {
+        for (Cost c : costs) {
+            c.apply(country);
+        }
+    }
+
+    public boolean isEmpty() {
+        return costs.isEmpty();
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\cost\Cost.java
+=================================================
+
+package fr.example.effects.cost;
+
+import fr.example.game.country.CountryRuntime;
+
+public interface Cost {
+
+    boolean canPay(CountryRuntime country);
+
+    void apply(CountryRuntime country);
+}
+
+
+=================================================
+FILE : fr\example\effects\cost\CostParser.java
+=================================================
+
+package fr.example.effects.cost;
+
+/**
+ * Parser des coûts Dedda.
+ * Relié aux vraies classes de coût existantes.
+ */
+public final class CostParser {
+
+    private CostParser() {}
+
+    public static Cost parse(String key, String value) {
+
+        key = key.toLowerCase();
+
+        switch (key) {
+
+            // =========================
+            // INFLUENCE POLITIQUE
+            // =========================
+            case "political_influence":
+            case "influence": {
+                long amount = Long.parseLong(value);
+                return new PoliticalInfluenceCost(amount);
+            }
+
+            // =========================
+            // POLITICAL POWER (TEMP)
+            // =========================
+            case "political_power": {
+                int amount = Integer.parseInt(value);
+                return new PoliticalPowerCost(amount);
+            }
+
+            // =========================
+            // ADMIN POINTS (PAS ENCORE IMPLÉMENTÉ)
+            // =========================
+            case "ap":
+            case "admin_points":
+                return new DummyCost();
+
+            // =========================
+            // UNKNOWN
+            // =========================
+            default:
+                throw new IllegalArgumentException(
+                        "Unknown cost key: " + key
+                );
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\cost\DummyCost.java
+=================================================
+
+package fr.example.effects.cost;
+
+import fr.example.game.country.CountryRuntime;
+
+public final class DummyCost implements Cost {
+
+    @Override
+    public boolean canPay(CountryRuntime country) {
+        return true;
+    }
+
+    @Override
+    public void apply(CountryRuntime country) {
+        // TODO implémenter la ressource plus tard
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\cost\PoliticalInfluenceCost.java
+=================================================
+
+package fr.example.effects.cost;
+
+import fr.example.economy.ResourceType;
+import fr.example.game.country.CountryRuntime;
+
+public final class PoliticalInfluenceCost implements Cost {
+
+    private final long amount;
+
+    public PoliticalInfluenceCost(long amount) {
+        this.amount = amount;
+    }
+
+    @Override
+    public boolean canPay(CountryRuntime country) {
+        return country.getEconomy()
+                .get(ResourceType.POLITICAL_INFLUENCE) >= amount;
+    }
+
+    @Override
+    public void apply(CountryRuntime country) {
+        country.getEconomy()
+                .add(ResourceType.POLITICAL_INFLUENCE, -amount);
+    }
+
+
+    public long getAmount() {
+        return amount;
+    }
+
+
+}
+
+
+=================================================
+FILE : fr\example\effects\cost\PoliticalPowerCost.java
+=================================================
+
+package fr.example.effects.cost;
+
+import fr.example.game.country.CountryRuntime;
+
+/**
+ * TEMPORAIRE : en attente d'une ressource politique réelle
+ */
+public final class PoliticalPowerCost implements Cost {
+
+    private final int amount;
+
+    public PoliticalPowerCost(int amount) {
+        this.amount = amount;
+    }
+
+    @Override
+    public boolean canPay(CountryRuntime country) {
+        return true; // TODO brancher sur CountryEconomy
+    }
+
+    @Override
+    public void apply(CountryRuntime country) {
+        // TODO implémenter quand la ressource existe
+    }
+
+    public int getAmount() {
+        return amount;
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\Effect.java
+=================================================
+
+package fr.example.effects;
+
+public interface Effect {
+    void apply(EffectContext ctx);
+}
+
+
+=================================================
+FILE : fr\example\effects\EffectContext.java
+=================================================
+
+package fr.example.effects;
+
+import fr.example.game.World;
+import fr.example.game.country.CountryRuntime;
+import fr.example.game.politics.PoliticalStats;
+import fr.example.map.State;
+
+public final class EffectContext {
+
+    private final World world;
+    private final CountryRuntime country;
+    private final State state;
+
+    public EffectContext(
+            World world,
+            CountryRuntime country,
+            State state
+    ) {
+        this.world = world;
+        this.country = country;
+        this.state = state;
+    }
+
+    public World getWorld() {
+        return world;
+    }
+
+    public CountryRuntime getCountry() {
+        return country;
+    }
+
+    public State getState() {
+        return state;
+    }
+
+    public PoliticalStats getPoliticalStats() {
+        return world.getPoliticalStats();
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\EffectExecutor.java
+=================================================
+
+package fr.example.effects;
+
+import java.util.List;
+
+public final class EffectExecutor {
+
+    private EffectExecutor() {}
+
+    public static void execute(
+            List<Effect> effects,
+            EffectContext ctx
+    ) {
+        if (effects == null || effects.isEmpty()) {
+            System.out.println("[EFFECT] No effects to execute");
+            return;
+        }
+
+        System.out.println(
+                "[EFFECT][CTX] country="
+                        + (ctx.getCountry() != null)
+                        + " politicalStats="
+                        + (ctx.getPoliticalStats() != null)
+        );
+
+        for (Effect e : effects) {
+            try {
+                e.apply(ctx);
+                System.out.println(
+                        "[EFFECT] " + e.getClass().getSimpleName()
+                );
+            } catch (Exception ex) {
+                System.err.println(
+                        "[EFFECT][ERROR] "
+                                + e.getClass().getSimpleName()
+                );
+                ex.printStackTrace();
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\events\TriggerEventEffect.java
+=================================================
+
+package fr.example.effects.events;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.events.EventService;
+
+/**
+ * Effet : déclenche un event par son ID.
+ *
+ * Utilisable depuis :
+ * - décisions
+ * - events
+ * - options d'event
+ */
+public final class TriggerEventEffect implements Effect {
+
+    private final String eventId;
+
+    public TriggerEventEffect(String eventId) {
+        this.eventId = eventId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (eventId == null || eventId.isBlank()) {
+            System.err.println(
+                    "[EFFECT][TRIGGER_EVENT] Invalid event id"
+            );
+            return;
+        }
+
+        System.out.println(
+                "[EFFECT][TRIGGER_EVENT] Fire event = " + eventId
+        );
+
+        EventService.fire(eventId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\impl\AddNationalLawEffect.java
+=================================================
+
+package fr.example.effects.impl;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.laws.national.NationalLawService;
+
+public final class AddNationalLawEffect implements Effect {
+
+    private final String lawIdRaw;
+
+    public AddNationalLawEffect(String lawId) {
+        this.lawIdRaw = lawId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (ctx == null) {
+            System.out.println("[EFFECT][NATIONAL_LAWS][ADD] ctx=null -> skip");
+            return;
+        }
+
+        CountryRuntime country = ctx.getCountry();
+        if (country == null) {
+            System.out.println("[EFFECT][NATIONAL_LAWS][ADD] country=null -> skip lawId=" + lawIdRaw);
+            return;
+        }
+
+        String lawId = sanitizeId(lawIdRaw);
+        if (lawId == null || lawId.isBlank()) {
+            System.out.println("[EFFECT][NATIONAL_LAWS][ADD] invalid lawIdRaw=" + lawIdRaw + " -> skip country=" + country.getId());
+            return;
+        }
+
+        System.out.println("[EFFECT][NATIONAL_LAWS][ADD] country=" + country.getId() + " lawId=" + lawId);
+
+        NationalLawService.add(country, lawId);
+
+        System.out.println("[EFFECT][NATIONAL_LAWS][ADD][DONE] country=" + country.getId() + " lawId=" + lawId);
+    }
+
+    private static String sanitizeId(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+
+        // retire guillemets si présents
+        if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+
+        // retire quotes simples
+        if (s.length() >= 2 && s.startsWith("'") && s.endsWith("'")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+
+        return s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\impl\AddNationalSituationEffect.java
+=================================================
+
+package fr.example.effects.impl;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.nationalsituation.NationalSituationService;
+
+public final class AddNationalSituationEffect implements Effect {
+
+    private final String situationIdRaw;
+
+    public AddNationalSituationEffect(String situationId) {
+        this.situationIdRaw = situationId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (ctx == null) {
+            System.out.println("[EFFECT][NATIONAL_SITUATION][ADD] ctx=null -> skip");
+            return;
+        }
+
+        CountryRuntime country = ctx.getCountry();
+        if (country == null) {
+            System.out.println("[EFFECT][NATIONAL_SITUATION][ADD] country=null -> skip situationId=" + situationIdRaw);
+            return;
+        }
+
+        String situationId = sanitizeId(situationIdRaw);
+        if (situationId == null || situationId.isBlank()) {
+            System.out.println("[EFFECT][NATIONAL_SITUATION][ADD] invalid situationIdRaw=" + situationIdRaw + " -> skip country=" + country.getId());
+            return;
+        }
+
+        System.out.println("[EFFECT][NATIONAL_SITUATION][ADD] country=" + country.getId() + " situationId=" + situationId);
+
+        NationalSituationService.add(country, situationId);
+
+        System.out.println("[EFFECT][NATIONAL_SITUATION][ADD][DONE] country=" + country.getId() + " situationId=" + situationId);
+    }
+
+    private static String sanitizeId(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+
+        // retire guillemets si présents
+        if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+
+        // retire aussi les quotes simples au cas où
+        if (s.length() >= 2 && s.startsWith("'") && s.endsWith("'")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+
+        return s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\impl\RedScreenFilterEffect.java
+=================================================
+
+package fr.example.effects.impl;
+
+import fr.example.GameContext;
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+
+/**
+ * Effet de test : active un filtre rouge plein écran.
+ */
+public final class RedScreenFilterEffect implements Effect {
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        System.out.println(
+                "[EFFECT] Red screen filter ENABLED"
+        );
+
+        GameContext.setFlag("debug_red_filter", true);
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\impl\RemoveNationalLawEffect.java
+=================================================
+
+package fr.example.effects.impl;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.laws.national.NationalLawService;
+
+public final class RemoveNationalLawEffect implements Effect {
+
+    private final String lawIdRaw;
+
+    public RemoveNationalLawEffect(String lawId) {
+        this.lawIdRaw = lawId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (ctx == null) {
+            System.out.println("[EFFECT][NATIONAL_LAWS][REMOVE] ctx=null -> skip");
+            return;
+        }
+
+        CountryRuntime country = ctx.getCountry();
+        if (country == null) {
+            System.out.println("[EFFECT][NATIONAL_LAWS][REMOVE] country=null -> skip lawId=" + lawIdRaw);
+            return;
+        }
+
+        String lawId = sanitizeId(lawIdRaw);
+        if (lawId == null || lawId.isBlank()) {
+            System.out.println("[EFFECT][NATIONAL_LAWS][REMOVE] invalid lawIdRaw=" + lawIdRaw + " -> skip country=" + country.getId());
+            return;
+        }
+
+        System.out.println("[EFFECT][NATIONAL_LAWS][REMOVE] country=" + country.getId() + " lawId=" + lawId);
+
+        NationalLawService.remove(country, lawId);
+
+        System.out.println("[EFFECT][NATIONAL_LAWS][REMOVE][DONE] country=" + country.getId() + " lawId=" + lawId);
+    }
+
+    private static String sanitizeId(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+
+        if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        if (s.length() >= 2 && s.startsWith("'") && s.endsWith("'")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+
+        return s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\impl\RemoveNationalSituationEffect.java
+=================================================
+
+package fr.example.effects.impl;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.nationalsituation.NationalSituationService;
+
+public final class RemoveNationalSituationEffect implements Effect {
+
+    private final String situationId;
+
+    public RemoveNationalSituationEffect(String situationId) {
+        this.situationId = situationId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+        if (ctx == null || ctx.getCountry() == null) return;
+
+        NationalSituationService.remove(ctx.getCountry(), situationId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\parser\EffectParser.java
+=================================================
+
+// file: src/main/java/fr/example/effects/parser/EffectParser.java
+package fr.example.effects.parser;
+
+import fr.example.effects.Effect;
+import fr.example.effects.events.TriggerEventEffect;
+import fr.example.effects.impl.AddNationalLawEffect;
+import fr.example.effects.impl.AddNationalSituationEffect;
+import fr.example.effects.impl.RedScreenFilterEffect;
+import fr.example.effects.impl.RemoveNationalLawEffect;
+import fr.example.effects.impl.RemoveNationalSituationEffect;
+import fr.example.effects.politics.*;
+import fr.example.effects.state.RetrocedeEffect;
+import fr.example.effects.state.SetOwnerEffect;
+
+public final class EffectParser {
+
+    private EffectParser() {}
+
+    public static Effect parse(String key, String value) {
+
+        // =========================
+        // STRING / BOOL EFFECTS
+        // =========================
+        switch (key) {
+
+            case "set_president":
+                return new SetPresidentEffect(value);
+
+            case "set_prime_minister":
+                return new SetPrimeMinisterEffect(value);
+
+            case "trigger_event":
+                return new TriggerEventEffect(value);
+
+            case "set_owner":
+                return new SetOwnerEffect(value);
+
+            // ✅ RETROCEDE:
+            // - value = "yes"/"true"/"1"/null/"" => auto
+            // - value = "FRA" => donne à FRA
+            case "retrocede":
+                return new RetrocedeEffect(value);
+
+            // =========================
+            // NATIONAL SITUATION
+            // =========================
+            case "add_national_situation":
+                return new AddNationalSituationEffect(value);
+
+            case "remove_national_situation":
+                return new RemoveNationalSituationEffect(value);
+
+            // =========================
+            // NATIONAL LAWS (spirits-like)
+            // =========================
+            case "add_national_law":
+                return new AddNationalLawEffect(value);
+
+            case "remove_national_law":
+                return new RemoveNationalLawEffect(value);
+
+            // =========================
+            // DEBUG
+            // =========================
+            case "red_screen_filter":
+                if (value != null && (
+                        value.equalsIgnoreCase("yes")
+                                || value.equalsIgnoreCase("true")
+                                || value.equals("1")
+                )) {
+                    return new RedScreenFilterEffect();
+                }
+                return null;
+        }
+
+        // =========================
+        // NUMERIC EFFECTS
+        // =========================
+        float v;
+        try {
+            v = Float.parseFloat(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(
+                    "Invalid numeric value for effect '" + key + "': " + value
+            );
+        }
+
+        return switch (key) {
+
+            case "set_stability" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.STABILITY,
+                            PoliticalOperation.SET,
+                            v
+                    );
+
+            case "add_stability" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.STABILITY,
+                            PoliticalOperation.ADD,
+                            v
+                    );
+
+            case "set_war_support" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.WAR_SUPPORT,
+                            PoliticalOperation.SET,
+                            v
+                    );
+
+            case "add_war_support" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.WAR_SUPPORT,
+                            PoliticalOperation.ADD,
+                            v
+                    );
+
+            case "set_legitimacy" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.LEGITIMACY,
+                            PoliticalOperation.SET,
+                            v
+                    );
+
+            case "add_legitimacy" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.LEGITIMACY,
+                            PoliticalOperation.ADD,
+                            v
+                    );
+
+            case "set_influence" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.INFLUENCE,
+                            PoliticalOperation.SET,
+                            v
+                    );
+
+            case "add_influence" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.INFLUENCE,
+                            PoliticalOperation.ADD,
+                            v
+                    );
+
+            case "set_ap" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.ADMIN_POINTS,
+                            PoliticalOperation.SET,
+                            v
+                    );
+
+            case "add_ap" ->
+                    new PoliticalValueEffect(
+                            PoliticalValueType.ADMIN_POINTS,
+                            PoliticalOperation.ADD,
+                            v
+                    );
+
+            default -> throw new IllegalArgumentException(
+                    "Unknown effect: " + key
+            );
+        };
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\PoliticalEffect.java
+=================================================
+
+package fr.example.effects.politics;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.game.politics.PoliticalStats;
+
+public abstract class PoliticalEffect implements Effect {
+
+    protected PoliticalStats stats(EffectContext ctx) {
+        return ctx.getWorld().getPoliticalStats();
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\PoliticalOperation.java
+=================================================
+
+package fr.example.effects.politics;
+
+public enum PoliticalOperation {
+    SET,
+    ADD
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\PoliticalValueEffect.java
+=================================================
+
+package fr.example.effects.politics;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.game.politics.PoliticalStats;
+
+/**
+ * Effet générique de modification des valeurs politiques.
+ * Utilisé par décisions ET events.
+ */
+public final class PoliticalValueEffect implements Effect {
+
+    private final PoliticalValueType type;
+    private final PoliticalOperation operation;
+    private final float value;
+
+    public PoliticalValueEffect(
+            PoliticalValueType type,
+            PoliticalOperation operation,
+            float value
+    ) {
+        this.type = type;
+        this.operation = operation;
+        this.value = value;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (ctx == null || ctx.getWorld() == null) {
+            System.err.println(
+                    "[EFFECT][POLITICAL] Invalid EffectContext"
+            );
+            return;
+        }
+
+        PoliticalStats stats = ctx.getWorld().getPoliticalStats();
+
+        if (stats == null) {
+            System.err.println(
+                    "[EFFECT][POLITICAL] PoliticalStats is null"
+            );
+            return;
+        }
+
+        switch (type) {
+
+            case STABILITY -> {
+                if (operation == PoliticalOperation.SET) {
+                    stats.setStability(value);
+                } else {
+                    stats.addStability(value);
+                }
+            }
+
+            case WAR_SUPPORT -> {
+                if (operation == PoliticalOperation.SET) {
+                    stats.setWarSupport(value);
+                } else {
+                    stats.addWarSupport(value);
+                }
+            }
+
+            case LEGITIMACY -> {
+                if (operation == PoliticalOperation.SET) {
+                    stats.setLegitimacy(value);
+                } else {
+                    stats.addLegitimacy(value);
+                }
+            }
+
+            case INFLUENCE -> {
+                if (operation == PoliticalOperation.SET) {
+                    stats.setInfluence(value);
+                } else {
+                    stats.addInfluence(value);
+                }
+            }
+
+            case ADMIN_POINTS -> {
+                if (operation == PoliticalOperation.SET) {
+                    stats.setAdminPoints(value);
+                } else {
+                    stats.addAdminPoints(value);
+                }
+            }
+        }
+
+        System.out.println(
+                "[EFFECT][POLITICAL] "
+                        + operation + " "
+                        + type + " "
+                        + value
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\PoliticalValueType.java
+=================================================
+
+package fr.example.effects.politics;
+
+public enum PoliticalValueType {
+    STABILITY,
+    WAR_SUPPORT,
+    LEGITIMACY,
+    INFLUENCE,
+    ADMIN_POINTS
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\SetPresidentEffect.java
+=================================================
+
+package fr.example.effects.politics;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterService;
+
+/**
+ * Effet : définit le président du pays courant
+ * et synchronise le GUI via le GuiContext (STRING ONLY).
+ */
+public final class SetPresidentEffect implements Effect {
+
+    private final String characterId;
+
+    public SetPresidentEffect(String characterId) {
+        this.characterId = characterId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (ctx == null || ctx.getCountry() == null) return;
+
+        CountryRuntime country = ctx.getCountry();
+
+        CharacterData character =
+                CharacterService.getById(characterId);
+
+        if (character == null) {
+            System.err.println(
+                    "[SET_PRESIDENT] Unknown character id: "
+                            + characterId
+            );
+            return;
+        }
+
+        // =========================
+        // RUNTIME UPDATE
+        // =========================
+        country.setPresident(character);
+
+        // =========================
+        // GUI CONTEXT UPDATE
+        // =========================
+        GuiContext.set(
+                "character_president_name",
+                character.getName()
+        );
+
+        GuiContext.set(
+                "character_president_portrait",
+                character.getPortraitTexture()
+        );
+
+        System.out.println(
+                "[SET_PRESIDENT] "
+                        + character.getName()
+                        + " is now president of "
+                        + country.getName()
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\SetPrimeMinisterEffect.java
+=================================================
+
+package fr.example.effects.politics;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterService;
+
+public final class SetPrimeMinisterEffect implements Effect {
+
+    private final String characterId;
+
+    public SetPrimeMinisterEffect(String characterId) {
+        this.characterId = characterId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        CharacterData character =
+                CharacterService.getById(characterId);
+
+        if (character == null) {
+            System.err.println(
+                    "❌ Premier ministre introuvable : " + characterId
+            );
+            return;
+        }
+
+        ctx.getCountry().setPrimeMinister(character);
+
+        System.out.println(
+                "[POLITICS] New prime minister = "
+                        + character.getName()
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\politics\SetStabilityEffect.java
+=================================================
+
+package fr.example.effects.politics;
+
+import fr.example.effects.EffectContext;
+import fr.example.effects.util.EffectClampUtil;
+
+public final class SetStabilityEffect extends PoliticalEffect {
+
+    private final float value;
+
+    public SetStabilityEffect(float value) {
+        this.value = value;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+        stats(ctx).setStability(
+                EffectClampUtil.clampPercent(value)
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\state\RetrocedeEffect.java
+=================================================
+
+package fr.example.effects.state;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.map.State;
+
+import java.util.List;
+
+public final class RetrocedeEffect implements Effect {
+
+    // null => auto
+    private final String targetCountryId;
+
+    /** ✅ AUTO : donne au 1er claimant légitime (≠ owner) */
+    public RetrocedeEffect() {
+        this.targetCountryId = null;
+    }
+
+    /** ✅ EXPLICITE : donne au pays donné (si ≠ owner) */
+    public RetrocedeEffect(String targetCountryId) {
+        this.targetCountryId = sanitizeId(targetCountryId);
+    }
+
+    // =================================================
+    // APPLY (decisions/events via EffectContext)
+    // =================================================
+    @Override
+    public void apply(EffectContext ctx) {
+
+        if (ctx == null) return;
+
+        State state = ctx.getState();
+        if (state == null || state.isOcean()) {
+            System.out.println("[EFFECT][RETROCEDE] state=null/ocean -> skip");
+            return;
+        }
+
+        String to = resolveTarget(state);
+        if (to == null) {
+            System.out.println("[EFFECT][RETROCEDE] no valid target -> skip state=" + state.getId());
+            return;
+        }
+
+        applyToStateDirect(state, to);
+    }
+
+    // =================================================
+    // APPLY (GUI direct)
+    // =================================================
+    public void applyToStateDirect(State state) {
+        if (state == null || state.isOcean()) return;
+
+        String to = resolveTarget(state);
+        if (to == null) return;
+
+        applyToStateDirect(state, to);
+    }
+
+    private void applyToStateDirect(State state, String toCountryId) {
+
+        String owner = state.getOwner();
+        if (owner == null) owner = "";
+
+        if (toCountryId.equalsIgnoreCase(owner)) {
+            System.out.println("[EFFECT][RETROCEDE] target is owner -> skip state=" + state.getId());
+            return;
+        }
+
+        state.setOwner(toCountryId);
+
+        // ✅ invalide la map politique (re-render au prochain frame)
+        fr.example.map.MapRenderInvalidation.invalidatePolitical(state.getId());
+
+        System.out.println("[EFFECT][RETROCEDE] state=" + state.getId()
+                + " owner " + owner + " -> " + toCountryId);
+    }
+
+    // =================================================
+    // Target resolution
+    // =================================================
+    private String resolveTarget(State state) {
+
+        String owner = state.getOwner();
+        if (owner == null) owner = "";
+
+        // target explicite
+        if (targetCountryId != null && !targetCountryId.isBlank()) {
+            if (!targetCountryId.equalsIgnoreCase(owner)) return targetCountryId;
+            return null;
+        }
+
+        // auto : 1er claimant légitime != owner
+        List<String> claims = state.getLegitimateClaim();
+        for (String c : claims) {
+            if (c == null || c.isBlank()) continue;
+            String id = c.trim();
+            if (id.equalsIgnoreCase(owner)) continue;
+            return id;
+        }
+
+        return null;
+    }
+
+    private static String sanitizeId(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+
+        if (s.isEmpty()) return null;
+
+        if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        if (s.length() >= 2 && s.startsWith("'") && s.endsWith("'")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+
+        // valeurs bool style "yes" => auto
+        if ("yes".equalsIgnoreCase(s) || "true".equalsIgnoreCase(s) || "1".equals(s)) {
+            return null;
+        }
+
+        return s.isEmpty() ? null : s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\state\SetOwnerEffect.java
+=================================================
+
+package fr.example.effects.state;
+
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.map.MapRenderInvalidation;
+import fr.example.map.State;
+
+public final class SetOwnerEffect implements Effect {
+
+    private final String countryId;
+
+    public SetOwnerEffect(String countryId) {
+        this.countryId = countryId;
+    }
+
+    @Override
+    public void apply(EffectContext ctx) {
+
+        State state = ctx.getState();
+        if (state == null) {
+            System.err.println("[SET_OWNER] No state in context");
+            return;
+        }
+
+        state.setOwner(countryId);
+
+        // ✅ refresh map seulement sur ce state
+        MapRenderInvalidation.invalidatePolitical(state.getId());
+
+        System.out.println("[STATE] " + state.getId() + " owner set to " + countryId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\effects\util\EffectClampUtil.java
+=================================================
+
+package fr.example.effects.util;
+
+public final class EffectClampUtil {
+
+    private EffectClampUtil() {}
+
+    public static float clampPercent(float v) {
+        return Math.max(0f, Math.min(100f, v));
+    }
+
+    public static float clampPositive(float v) {
+        return Math.max(0f, v);
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\Event.java
+=================================================
+
+package fr.example.events;
+
+import fr.example.effects.Effect;
+import fr.example.conditions.ConditionContext;
+
+import java.util.*;
+
+public final class Event {
+
+    private final String id;
+
+    private EventTrigger trigger;
+
+    // Effets immédiats (country scope)
+    private final List<Effect> immediateEffects = new ArrayList<>();
+
+    // Effets par état : state_id -> effects
+    private final Map<String, List<Effect>> stateEffects =
+            new LinkedHashMap<>();
+
+    // Options
+    private final List<EventOption> options = new ArrayList<>();
+
+    public Event(String id) {
+        this.id = id;
+    }
+
+    // =========================
+    // ID
+    // =========================
+
+    public String getId() {
+        return id;
+    }
+
+    // =========================
+    // TRIGGER
+    // =========================
+
+    public void setTrigger(EventTrigger trigger) {
+        this.trigger = trigger;
+    }
+
+    public boolean canFire(ConditionContext ctx) {
+        return trigger == null || trigger.evaluate(ctx);
+    }
+
+    // =========================
+    // IMMEDIATE EFFECTS
+    // =========================
+
+    public void addImmediateEffect(Effect e) {
+        immediateEffects.add(e);
+    }
+
+    public List<Effect> getImmediateEffects() {
+        return immediateEffects;
+    }
+
+    // =========================
+    // STATE EFFECTS
+    // =========================
+
+    public void addStateEffect(String stateId, Effect effect) {
+        stateEffects
+                .computeIfAbsent(
+                        stateId,
+                        k -> new ArrayList<>()
+                )
+                .add(effect);
+    }
+
+    public Map<String, List<Effect>> getStateEffects() {
+        return stateEffects;
+    }
+
+    // =========================
+    // OPTIONS
+    // =========================
+
+    public void addOption(EventOption option) {
+        options.add(option);
+    }
+
+    public List<EventOption> getOptions() {
+        return options;
+    }
+
+    public boolean hasOptions() {
+        return !options.isEmpty();
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\EventExecutor.java
+=================================================
+
+package fr.example.events;
+
+import fr.example.GameContext;
+import fr.example.effects.Effect;
+import fr.example.effects.EffectContext;
+import fr.example.effects.EffectExecutor;
+import fr.example.map.State;
+
+import java.util.List;
+
+public final class EventExecutor {
+
+    private EventExecutor() {}
+
+    /**
+     * Exécute un event sans scope état
+     */
+    public static void execute(
+            List<Effect> effects
+    ) {
+        EffectContext ctx = new EffectContext(
+                GameContext.getWorld(),
+                GameContext.getPlayerCountry(),
+                null
+        );
+
+        EffectExecutor.execute(effects, ctx);
+    }
+
+    /**
+     * Exécute un event dans un scope état
+     */
+    public static void execute(
+            List<Effect> effects,
+            State state
+    ) {
+        EffectContext ctx = new EffectContext(
+                GameContext.getWorld(),
+                GameContext.getPlayerCountry(),
+                state
+        );
+
+        EffectExecutor.execute(effects, ctx);
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\EventOption.java
+=================================================
+
+package fr.example.events;
+
+import fr.example.effects.Effect;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class EventOption {
+
+    private final String name;
+    private final List<Effect> effects = new ArrayList<>();
+
+    public EventOption(String name) {
+        this.name = name;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void addEffect(Effect e) {
+        effects.add(e);
+    }
+
+    public List<Effect> getEffects() {
+        return effects;
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\EventRegistry.java
+=================================================
+
+package fr.example.events;
+
+import java.util.*;
+
+public final class EventRegistry {
+
+    private static final Map<String, Event> EVENTS =
+            new HashMap<>();
+
+    private EventRegistry() {}
+
+    public static void register(Event event) {
+        EVENTS.put(event.getId(), event);
+    }
+
+    public static Event get(String id) {
+        return EVENTS.get(id);
+    }
+
+    public static Collection<Event> getAll() {
+        return EVENTS.values();
+    }
+
+    public static void clear() {
+        EVENTS.clear();
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\EventScheduler.java
+=================================================
+
+package fr.example.events;
+
+import fr.example.conditions.ConditionContext;
+import fr.example.gui.GuiContext;
+
+public final class EventScheduler {
+
+    private EventScheduler() {}
+
+    public static void onNewDay() {
+
+        ConditionContext ctx =
+                GuiContext.getConditionContext();
+
+        for (Event e : EventRegistry.getAll()) {
+            if (e.canFire(ctx)) {
+                EventService.fire(e.getId());
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\EventService.java
+=================================================
+
+// file: src/main/java/fr/example/events/EventService.java
+package fr.example.events;
+
+import fr.example.GameContext;
+import fr.example.conditions.ConditionContext;
+import fr.example.gui.GuiContext;
+
+public final class EventService {
+
+    private EventService() {}
+
+    public static void fire(String id) {
+
+        if (id == null || id.isBlank()) {
+            System.err.println("[EVENT] fire: invalid id");
+            return;
+        }
+
+        Event event = EventRegistry.get(id);
+        if (event == null) {
+            System.err.println("[EVENT] fire: not found id=" + id);
+            return;
+        }
+
+        if (GameContext.getPlayerCountryOrNull() == null) {
+            System.err.println("[EVENT] fire: player country is null (id=" + id + ")");
+            return;
+        }
+
+        ConditionContext ctx = GuiContext.getConditionContext();
+        if (ctx == null) {
+            System.err.println("[EVENT] fire: ConditionContext is null (id=" + id + ")");
+            return;
+        }
+
+        ctx.setCountryId(GameContext.getPlayerCountry().getId());
+
+        if (!event.canFire(ctx)) {
+            System.out.println("[EVENT] fire: blocked by trigger id=" + id);
+            return;
+        }
+
+        // =========================
+        // DEBUG COUNTS (CRUCIAL)
+        // =========================
+        int imm = (event.getImmediateEffects() == null) ? 0 : event.getImmediateEffects().size();
+        int opt = (event.getOptions() == null) ? 0 : event.getOptions().size();
+
+        System.out.println("[EVENT] fire id=" + id + " immediate=" + imm + " options=" + opt);
+
+        // Immediate effects
+        EventExecutor.execute(event.getImmediateEffects());
+
+        // Options GUI
+        if (event.hasOptions()) {
+            System.out.println("[EVENT] open GUI popup for id=" + id);
+            fr.example.events.gui.EventGuiController.open(event);
+        } else {
+            System.out.println("[EVENT] no options -> no popup for id=" + id);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\EventTrigger.java
+=================================================
+
+package fr.example.events;
+
+import fr.example.conditions.ConditionContext;
+
+@FunctionalInterface
+public interface EventTrigger {
+    boolean evaluate(ConditionContext ctx);
+}
+
+
+=================================================
+FILE : fr\example\events\gui\EventGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/events/gui/EventGuiActionDispatcher.java
+package fr.example.events.gui;
+
+public final class EventGuiActionDispatcher {
+
+    private EventGuiActionDispatcher() {}
+
+    /**
+     * Actions supportées :
+     * - "event.option_0" / "event.option_1" ...
+     * - "close.popup" / "close_popup"
+     * - "minimize.popup" / "minimize_popup"
+     */
+    public static void handle(String action) {
+        if (action == null || action.isBlank()) return;
+
+        String a = action.trim();
+
+        if ("close.popup".equals(a) || "close_popup".equals(a)) {
+            EventGuiController.close();
+            return;
+        }
+
+        if ("minimize.popup".equals(a) || "minimize_popup".equals(a)) {
+            EventGuiController.minimize();
+            return;
+        }
+
+        if (a.startsWith("event.option_")) {
+            String idx = a.substring("event.option_".length()).trim();
+            EventGuiController.pickOption(idx);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\gui\EventGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/events/gui/EventGuiController.java
+package fr.example.events.gui;
+
+import fr.example.events.Event;
+import fr.example.events.EventExecutor;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.GuiOverlayManager;
+import fr.example.ui.NanoVGRenderer;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.nanovg.NVGColor;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+// ✅ AJOUT
+import fr.example.gui.tooltip.EventOptionTooltipBuilder;
+
+public final class EventGuiController {
+
+    private static Event current;
+
+    private static boolean openedAsPopup = true;
+
+    private static final List<Event> MINIMIZED = new ArrayList<>();
+
+    private static boolean barPressed = false;
+    private static int pressedIndex = -1;
+
+    private EventGuiController() {}
+
+    public static void open(Event event) {
+        if (event == null) return;
+
+        current = event;
+
+        GuiContext.set("event_title", event.getId());
+
+        GuiContext.set("event_option_count",
+                String.valueOf(event.getOptions().size()));
+
+        for (int i = 0; i < event.getOptions().size(); i++) {
+
+            var opt = event.getOptions().get(i);
+
+            GuiContext.set("event.option_" + i + ".name",
+                    opt.getName());
+
+            // ✅ tooltip BRUT (avec &keys), GuiTooltip le traduira
+            String tip = EventOptionTooltipBuilder.build(opt);
+            GuiContext.set("event.option_" + i + ".tooltip",
+                    tip == null ? "" : tip);
+        }
+
+        openedAsPopup = true;
+        GuiManager.openPopup("event_popup");
+    }
+
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    public static void update() {
+        // no-op
+    }
+
+    // =================================================
+    // MINIMIZE
+    // =================================================
+    public static void minimize() {
+        System.out.println("[EVENT][MIN] minimize() called current="
+                + (current == null ? "null" : current.getId())
+                + " openedAsPopup=" + openedAsPopup
+                + " popups=" + fr.example.gui.GuiPopupManager.hasPopup());
+
+        if (current == null) return;
+
+        MINIMIZED.removeIf(e -> e != null && e.getId().equals(current.getId()));
+        MINIMIZED.add(current);
+
+        if (openedAsPopup) GuiManager.closeTopPopup();
+        else GuiOverlayManager.closeTab();
+
+        current = null;
+    }
+
+    // =================================================
+    // ACTIONS
+    // =================================================
+    public static void pickOption(String idx) {
+        if (current == null) return;
+        if (idx == null || idx.isBlank()) return;
+
+        int i;
+        try {
+            i = Integer.parseInt(idx.trim());
+        } catch (Exception e) {
+            return;
+        }
+
+        if (i < 0 || i >= current.getOptions().size()) return;
+
+        EventExecutor.execute(current.getOptions().get(i).getEffects());
+        close();
+    }
+
+    public static void close() {
+        if (current == null) return;
+
+        if (openedAsPopup) {
+            GuiManager.closeTopPopup();
+        } else {
+            GuiOverlayManager.closeTab();
+        }
+
+        current = null;
+    }
+
+    public static boolean hasOpenEvent() {
+        return current != null;
+    }
+
+    // =================================================
+    // MINIMIZED BAR — INPUT
+    // =================================================
+    public static void updateMinimizedBar(long window) {
+        if (window == 0) return;
+        if (MINIMIZED.isEmpty()) return;
+
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        GLFW.glfwGetCursorPos(window, cx, cy);
+        double[] fb = GuiManager.toFramebufferCoords(window, cx[0], cy[0]);
+        double mx = fb[0];
+        double my = fb[1];
+
+        boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+
+        int hit = hitTestMinibar(mx, my);
+
+        if (!down) {
+            if (barPressed) {
+                int releaseHit = hitTestMinibar(mx, my);
+                if (pressedIndex >= 0 && pressedIndex == releaseHit) {
+                    Event e = safeGetMinimized(pressedIndex);
+                    if (e != null) {
+                        MINIMIZED.remove(pressedIndex);
+                        open(e);
+                    }
+                }
+            }
+            barPressed = false;
+            pressedIndex = -1;
+            return;
+        }
+
+        if (!barPressed && hit >= 0 && !GuiContext.isMouseConsumed()) {
+            barPressed = true;
+            pressedIndex = hit;
+            GuiContext.consumeMouse();
+        } else if (barPressed) {
+            GuiContext.consumeMouse();
+        }
+    }
+
+    private static Event safeGetMinimized(int idx) {
+        if (idx < 0 || idx >= MINIMIZED.size()) return null;
+        return MINIMIZED.get(idx);
+    }
+
+    // =================================================
+    // MINIMIZED BAR — RENDER (NanoVG)
+    // =================================================
+    public static void renderMinimizedBarNanoVG() {
+        if (MINIMIZED.isEmpty()) return;
+
+        long vg = NanoVGRenderer.getContext();
+        if (vg == 0) return;
+
+        int wWin = GuiManager.getWindowWidth();
+        int hWin = GuiManager.getWindowHeight();
+
+        final int marginLeft = 12;
+        final int marginBottom = 12;
+
+        final int itemW = Math.min(360, wWin - 24);
+        final int itemH = 34;
+        final int gap = 6;
+
+        for (int i = 0; i < MINIMIZED.size(); i++) {
+
+            int x = marginLeft;
+            int y = hWin - marginBottom - itemH - i * (itemH + gap);
+
+            Event e = MINIMIZED.get(i);
+            if (e == null) continue;
+
+            String title = e.getId();
+
+            NanoVGRenderer.drawPanel(x, y, itemW, itemH, 0.85f);
+
+            nvgSave(vg);
+            nvgResetScissor(vg);
+            nvgScissor(vg, x, y, itemW, itemH);
+
+            NVGColor white = NVGColor.calloc();
+            nvgRGBAf(1f, 1f, 1f, 1f, white);
+            nvgFillColor(vg, white);
+
+            nvgFontSize(vg, 16f);
+            nvgTextAlign(vg, NVG_ALIGN_MIDDLE | NVG_ALIGN_LEFT);
+            nvgText(vg, x + 10, y + itemH * 0.5f, title);
+
+            nvgRestore(vg);
+            white.free();
+        }
+    }
+
+    private static int hitTestMinibar(double mx, double my) {
+        int wWin = GuiManager.getWindowWidth();
+        int hWin = GuiManager.getWindowHeight();
+
+        final int marginLeft = 12;
+        final int marginBottom = 12;
+
+        final int itemW = Math.min(360, wWin - 24);
+        final int itemH = 34;
+        final int gap = 6;
+
+        for (int i = 0; i < MINIMIZED.size(); i++) {
+            int x = marginLeft;
+            int y = hWin - marginBottom - itemH - i * (itemH + gap);
+
+            if (mx >= x && mx <= (x + itemW) && my >= y && my <= (y + itemH)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+}
+
+

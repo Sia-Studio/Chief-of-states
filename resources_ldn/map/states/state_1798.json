@@ -1,0 +1,16 @@
+{
+  "id" : "state_1798",
+  "owner" : "MIT",
+  "type" : "land",
+  "cantons" : [ 2001 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MIT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

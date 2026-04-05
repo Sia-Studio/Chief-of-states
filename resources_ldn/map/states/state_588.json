@@ -1,0 +1,16 @@
+{
+  "id" : "state_588",
+  "owner" : "ARC",
+  "type" : "land",
+  "cantons" : [ 672 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "VIL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,533 @@
+national_project = {
+
+allowed = {
+Country = WAN
+}
+
+default = no
+
+WAN_fill_our_aeronautical_gaps = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = air_force
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+grid_x = 10
+grid_y = 0
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+add_national_law = war_economy
+}
+
+
+
+}
+
+WAN_motion_of_no_confidence = {
+
+icon = "textures/national_projects/np_generic_censorship.png"
+
+available = {
+
+}
+
+#opposite = { WAN_motion_of_confidence }
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+grid_x = 1
+grid_y = 0
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+trigger_event = wan_event.1
+}
+
+
+
+}
+
+WAN_auto_dissolution_of_the_national_assembly = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_motion_of_no_confidence
+grid_x = 0
+grid_y = 1
+
+requires = {
+WAN_motion_of_no_confidence
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+}
+
+
+
+}
+
+
+WAN_plan_steen = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_auto_dissolution_of_the_national_assembly
+grid_x = 3
+grid_y = 1
+
+requires = {
+WAN_auto_dissolution_of_the_national_assembly
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+}
+
+
+
+}
+
+WAN_plan_nevin = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_auto_dissolution_of_the_national_assembly
+grid_x = 5
+grid_y = 1
+
+requires = {
+WAN_auto_dissolution_of_the_national_assembly
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_buy_and_sell_the_obsolet_arms = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_plan_nevin
+grid_x = -0.5
+grid_y = 1
+
+requires = {
+WAN_plan_nevin
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_buy_the_food_borne_for_the_army = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_plan_nevin
+grid_x = 0.5
+grid_y = 1
+
+requires = {
+WAN_plan_nevin
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_subsidizing_the_military_research = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_buy_and_sell_the_obsolet_arms
+grid_x = 0
+grid_y = 1
+
+requires = {
+WAN_buy_and_sell_the_obsolet_arms
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_sell_the_borne = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_buy_the_food_borne_for_the_army
+grid_x = 0
+grid_y = 1
+
+requires = {
+WAN_buy_the_food_borne_for_the_army
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_four_years_plan = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_sell_the_borne
+grid_x = -0.5
+grid_y = 1
+
+requires = {
+WAN_sell_the_borne
+WAN_subsidizing_the_military_research
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_create_the_regulica = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_four_years_plan
+grid_x = -0.5
+grid_y = 1
+
+requires = {
+WAN_four_years_plan
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+WAN_form_the_oekonemo_korps = {
+
+icon = "textures/national_projects/unknown_national_project.png"
+
+available = {
+
+}
+
+visible = {
+
+}
+
+category = policy
+
+pause_if_unavailable = yes
+
+time_for_completion = 30
+#days
+
+modifier = {
+
+}
+
+relative_position = WAN_four_years_plan
+grid_x = 0.5
+grid_y = 1
+
+requires = {
+WAN_four_years_plan
+}
+#1 = national_project_size (la zone du projet national est forcément une zone carré)
+
+selected_project = {
+
+}
+
+complete_project = {
+
+}
+
+
+
+}
+
+
+
+
+
+}

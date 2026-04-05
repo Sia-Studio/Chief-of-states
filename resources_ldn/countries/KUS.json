@@ -1,0 +1,21 @@
+{
+  "id" : "KUS",
+  "hexa" : "#AD3838",
+  "capital" : 709,
+  "ruling_party" : "KUS_Unionist_Radical_Movement",
+  "characters" : [ "KUS_Mstislav_Khalinine", "KUS_Simion_Kargev", "KUS_Sergey_Timoyevitch_Tolkinine", "KUS_Vyatcheslav_Daganidov", "KUS_Olga_Simitava", "KUS_Leonid_Ikonov", "KUS_Vassily_Anetchine", "KUS_Ivan_Sarinov", "KUS_Gueorgui_Matsov" ],
+  "politics" : {
+    "parties_popularities" : {
+      "KUS_drastic_movement" : 8,
+      "KUS_communist_party_of_the_kusslhan_federation" : 10,
+      "KUS_socialist_liberal_party" : 20,
+      "KUS_Unionist_Radical_Movement" : 25,
+      "KUS_liberal_union" : 5,
+      "KUS_liberal_agrarian_movement" : 2,
+      "KUS_liberal_conservative_party" : 20,
+      "KUS_Bolshipa" : 10
+    },
+    "legal_parties" : [ "KUS_drastic_movement", "KUS_communist_party_of_the_kusslhan_federation", "KUS_socialist_liberal_party", "KUS_Unionist_Radical_Movement", "KUS_liberal_union", "KUS_liberal_agrarian_movement", "KUS_liberal_conservative_party", "KUS_Bolshipa" ],
+    "illegal_parties" : [ ]
+  }
+}

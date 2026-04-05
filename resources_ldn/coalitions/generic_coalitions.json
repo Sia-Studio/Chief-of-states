@@ -1,0 +1,20 @@
+{
+  "coalitions": [
+    {
+      "id": "WAN_social_coalition",
+      "generic": "no",
+      "allowed": ["WAN"],
+      "ideologies": ["Communism", "Drastism", "Socialism"],
+      "ideology_mode": "at_least",
+      "ideology_at_least": 2,
+      "min_parties": 2
+    },
+    {
+      "id": "liberal_conservative_alliance",
+      "generic": "yes",
+      "ideologies": ["Liberalism", "Conservatism"],
+      "ideology_mode": "and",
+      "min_parties": 2
+    }
+  ]
+}

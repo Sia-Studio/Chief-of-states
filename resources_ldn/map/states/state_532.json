@@ -1,0 +1,16 @@
+{
+  "id" : "state_532",
+  "owner" : "RPK",
+  "type" : "land",
+  "cantons" : [ 611 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "ESK", "RPK" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

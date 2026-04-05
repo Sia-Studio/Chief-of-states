@@ -1,0 +1,16 @@
+{
+  "id" : "state_1126",
+  "owner" : "LEN",
+  "type" : "land",
+  "cantons" : [ 1262 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "LEN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

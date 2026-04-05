@@ -1,0 +1,290 @@
+Bonne question. Comme ReliefConfig est devenu le centre de contrôle du relief dans Chief of State WM, je vais expliquer chaque paramètre et son effet visuel réel dans le jeu.
+Je les regroupe par système pour que ce soit clair.
+
+1️⃣ Activation du système
+ENABLE_RELIEF
+public static boolean ENABLE_RELIEF
+
+Active ou désactive totalement le relief.
+
+true → relief actif
+
+false → carte totalement plate
+
+Effet :
+
+désactive aussi
+
+mesh 3D
+
+hillshade
+
+overlay heightmap
+
+HOI4_STYLE_FLAT_RELIEF
+public static boolean HOI4_STYLE_FLAT_RELIEF
+
+Choisit le type de relief.
+
+valeur	résultat
+true	relief flat 2D style HOI4 vanilla
+false	relief 3D mesh
+
+Concrètement :
+
+true
+
+base_map
++ hillshade overlay
+
+false
+
+base_map
++ mesh terrain 3D
++ shading shader
+2️⃣ Direction de la lumière (overlay 2D)
+
+Utilisé uniquement quand :
+
+HOI4_STYLE_FLAT_RELIEF = true
+OVERLAY_LIGHT_DIR_X
+OVERLAY_LIGHT_DIR_Y
+OVERLAY_LIGHT_DIR_Z
+
+Direction de la lumière du hillshade 2D.
+
+Exemple actuel :
+
+(-0.82, -0.28, 0.50)
+
+Signifie :
+
+lumière venant du nord-ouest
+
+légèrement inclinée vers le bas
+
+Effet visuel :
+
+Nord-ouest = clair
+Sud-est = ombre
+
+Ce qui donne l'effet "montagnes HOI4".
+
+3️⃣ Calcul du relief 2D
+
+Toujours pour le hillshade overlay.
+
+OVERLAY_SAMPLE_DISTANCE
+2.0f
+
+Distance utilisée pour calculer la pente.
+
+Plus grand :
+
+relief plus doux
+
+montagnes plus larges
+
+Plus petit :
+
+relief plus dur
+
+détails plus brutaux
+
+OVERLAY_SLOPE_STRENGTH
+13.0f
+
+Force de la pente.
+
+Effet :
+
+valeur	résultat
+petit	relief très doux
+moyen	relief naturel
+grand	relief très contrasté
+4️⃣ Intensité des ombres
+OVERLAY_SHADOW_STRENGTH
+
+Force de l’ombre.
+
+Plus grand :
+
+→ vallées plus sombres
+
+OVERLAY_HIGHLIGHT_STRENGTH
+
+Force des zones éclairées.
+
+Plus grand :
+
+→ sommets plus brillants
+
+5️⃣ Effet altitude
+OVERLAY_HEIGHT_BRIGHTNESS
+
+Augmente la luminosité des zones hautes.
+
+Plus grand :
+
+→ montagnes plus blanches
+
+OVERLAY_HEIGHT_DARKNESS
+
+Assombrit les zones basses.
+
+Plus grand :
+
+→ vallées plus sombres
+
+6️⃣ Transparence overlay
+OVERLAY_HIGHLIGHT_ALPHA_MAX
+
+Alpha max des zones éclairées.
+
+OVERLAY_SHADOW_ALPHA_MAX
+
+Alpha max des zones sombres.
+
+Effet :
+
+Plus grand → relief plus visible
+Plus petit → relief plus discret
+
+7️⃣ Recalage heightmap
+
+Ces paramètres corrigent l’alignement de la heightmap.
+
+HEIGHTMAP_OFFSET_X
+
+Décale la heightmap horizontalement.
+
++ → relief vers la droite
+- → relief vers la gauche
+HEIGHTMAP_OFFSET_Y
+
+Décale la heightmap verticalement.
+
++ → relief vers le bas
+- → relief vers le haut
+HEIGHTMAP_SCALE_X
+HEIGHTMAP_SCALE_Y
+
+Agrandit ou réduit la heightmap.
+
+valeur	effet
+1.0	normal
+>1	relief zoomé
+<1	relief dézoomé
+8️⃣ Inclinaison terrain
+TERRAIN_TILT_DEG
+
+Angle de tilt du relief.
+
+Exemple :
+
+52°
+
+Effet :
+
+angle	résultat
+20°	relief plat
+40°	relief HOI4
+60°	relief très dramatique
+MAP_VERTICAL_SCALE
+
+Échelle verticale appliquée à la carte.
+
+Utilisé pour ajuster la projection.
+
+9️⃣ Génération du mesh 3D
+MESH_STEP
+
+Distance entre vertices du terrain.
+
+Exemple :
+
+3
+
+Signifie :
+
+1 vertex tous les 3 pixels
+valeur	effet
+1	ultra détaillé mais lourd
+3	bon compromis
+6	très rapide mais moins précis
+🔟 Hauteur du relief
+HEIGHT_SCALE
+
+Amplitude brute du relief.
+
+140
+
+Plus grand :
+
+→ montagnes plus hautes
+
+RELIEF_EXAGGERATION
+
+Multiplicateur vertical.
+
+Exemple :
+
+1.45
+
+Effet :
+
+valeur	résultat
+1	naturel
+1.4	style HOI4
+2	très dramatique
+WATER_LEVEL
+
+Altitude où l'eau commence.
+
+Peut servir pour :
+
+rivages
+
+effets eau
+
+shaders océan
+
+11️⃣ Lissage du terrain
+HEIGHT_SMOOTH_RADIUS
+
+Lissage appliqué à la heightmap.
+
+valeur	effet
+0	brut
+1	léger
+2	très doux
+12️⃣ Lumière terrain 3D
+LIGHT_DIR_X
+LIGHT_DIR_Y
+LIGHT_DIR_Z
+
+Direction de la lumière du shader 3D.
+
+AMBIENT_STRENGTH
+
+Lumière globale.
+
+Plus grand :
+
+→ terrain moins sombre
+
+DIFFUSE_STRENGTH
+
+Force de la lumière directionnelle.
+
+Plus grand :
+
+→ relief plus visible
+
+RIDGE_STRENGTH
+
+Accentue les crêtes.
+
+Plus grand :
+
+→ montagnes plus marquées.

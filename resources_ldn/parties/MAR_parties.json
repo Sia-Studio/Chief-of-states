@@ -1,0 +1,60 @@
+{
+  "parties": [
+	{
+      "id": "MAR_party_of_the_tradition",
+      "color": "#3064B1",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideologies": [ "Reactionism", "Monarchism" ],
+      "position": 150
+    },
+	{
+      "id": "MAR_communist_party_of_marovia",
+      "color": "#A64444",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Communism",
+      "position": -200
+    },
+	{
+      "id": "MAR_drastist_party_of_marovia",
+      "color": "#4DE68D",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Drastism",
+      "position": -50
+    },
+	{
+      "id": "MAR_worker_socialist_party_of_marovia",
+      "color": "#E84A4F",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Social_democracy",
+      "position": 10
+    },
+	{
+      "id": "MAR_radical_democratic_party_of_marovia",
+      "color": "#CF5A9D",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Radicalism",
+      "position": 100
+    },
+	{
+      "id": "MAR_peasant_party_of_marovia",
+      "color": "#80DC3A",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Agrarianism",
+      "position": 40
+    },
+	{
+      "id": "MAR_party_of_reform_and_liberty",
+      "color": "#E6A23C",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": 50
+    },
+	{
+      "id": "MAR_national_popular_party_of_marovia",
+      "color": "#A4653C",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 200
+    }
+  ]
+}

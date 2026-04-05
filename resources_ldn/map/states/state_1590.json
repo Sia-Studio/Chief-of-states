@@ -1,0 +1,16 @@
+{
+  "id" : "state_1590",
+  "owner" : "HAL",
+  "type" : "land",
+  "cantons" : [ 1782 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "HAL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

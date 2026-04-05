@@ -1,0 +1,98 @@
+gui "retrocede" {
+
+    blocks_input = true
+
+    ghost "layout_root" {
+        x = 360
+        y = 120
+        width = 520
+        height = 420
+    }
+
+    picture "bg" {
+        source = "textures/gui/background.png"
+        x = 360
+        y = 120
+        width = 520
+        height = 420
+    }
+
+    # CLOSE
+    button "close.tab" {
+        background = "textures/gui/close_button.png"
+        x = 832
+        y = 130
+        width = 48
+        height = 48
+    }
+
+    text "title" {
+        value = "Rétrocéder le territoire"
+        x = 380
+        y = 140
+        size = 22
+    }
+
+    text "subtitle" {
+        value = "Pays avec revendication légitime"
+        x = 380
+        y = 170
+        size = 16
+    }
+
+    text "state_line" {
+        value = "État : @retrocede.state_id"
+        x = 380
+        y = 196
+        size = 14
+    }
+
+    text "owner_line" {
+        value = "Possesseur : @retrocede.owner_name"
+        x = 380
+        y = 214
+        size = 14
+    }
+
+    # ==================================================
+    # LIST : pays éligibles (flag + nom + bouton)
+    # ==================================================
+    list "retrocede.eligible" {
+
+        x = 380
+        y = 244
+        width = 480
+
+        slot_height = 46
+        slot_spacing_y = 6
+
+        count = "@retrocede.eligible.count"
+
+        block {
+
+            picture "flag" {
+                source = "@retrocede.eligible.@i.flag"
+                x = 0
+                y = 12
+                width = 40
+                height = 24
+            }
+
+            text "name" {
+                value = "@retrocede.eligible.@i.name"
+                x = 52
+                y = 14
+                size = 16
+            }
+
+            button "retrocede.to.@retrocede.eligible.@i.id" {
+                value = "Donner"
+                background = "textures/gui/button.png"
+                x = 350
+                y = 8
+                width = 110
+                height = 30
+            }
+        }
+    }
+}

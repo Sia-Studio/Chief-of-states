@@ -1,0 +1,16 @@
+{
+  "id" : "state_1884",
+  "owner" : "INS",
+  "type" : "land",
+  "cantons" : [ 2092 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "INS", "POK" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "slot": "religion_policy",
+  "default": "secular_state",
+  "laws": [
+    {
+      "id": "secular_state",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 0,
+      "effect": {},
+      "modifier": {
+        "stability": 0.05
+      }
+    },
+    {
+      "id": "state_religion",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 150,
+      "effect": {},
+      "modifier": {
+        "stability": 0.10,
+        "legitimacy": -0.05
+      }
+    },
+    {
+      "id": "theocracy",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 300,
+      "effect": {},
+      "modifier": {
+        "stability": 0.15,
+        "research_speed": -0.10
+      }
+    }
+  ]
+}

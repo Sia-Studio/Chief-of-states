@@ -1,0 +1,57 @@
+# file: resources_ldn/gui/national_project_complete_popup.gui
+gui "national_project_complete_popup" {
+
+  blocks_input = true
+  movable = true
+
+  ghost "layout_root" {
+    x = 320
+    y = 180
+    width = 640
+    height = 260
+    drag_handle = true
+  }
+
+  picture "bg" {
+    source = "textures/gui/background_dark.png"
+    x = 320
+    y = 180
+    width = 640
+    height = 260
+  }
+
+  text "title" {
+    value = "@np.popup.title"
+    x = 340
+    y = 205
+    size = 26
+  }
+
+  text "desc" {
+    value = "@np.popup.desc"
+    x = 340
+    y = 245
+    size = 18
+  }
+
+  # close
+  button "close.popup" {
+    background = "textures/gui/close_button.png"
+    x = 900
+    y = 190
+    width = 48
+    height = 48
+    action = "np.popup.close"
+  }
+
+  # COMPLETE (HOI4)
+  button "np.popup.complete" {
+    background = "textures/gui/event_option_button.png"
+    x = 340
+    y = 320
+    width = 600
+    height = 44
+    text = "@np.popup.complete_text"
+    action = "@np.popup.complete_action"
+  }
+}

@@ -1,0 +1,105 @@
+gui "market_resources" {
+
+    ghost "layout_root" {
+        x = 0
+        y = 100
+        width = 800
+        height = 1000
+    }
+
+    picture "background" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 100
+        width = 800
+        height = 1000
+    }
+
+    text "title" {
+        x = 40
+        y = 120
+        value = "Market"
+        size = 28
+    }
+
+    # Onglets
+    button "market.view.resources" {
+        text = "Ressources"
+        background = "textures/gui/policy_button.png"
+        x = 40
+        y = 160
+        width = 0.15
+        height = 0.05
+        action = "market.view.resources"
+    }
+
+    button "market.view.trade" {
+        text = "Commerce"
+        background = "textures/gui/policy_button.png"
+        x = 220
+        y = 160
+        width = 0.15
+        height = 0.05
+        action = "market.view.trade"
+    }
+
+    button "close.gui" {
+        text = ""
+        background = "textures/gui/close_button.png"
+        x = 540
+        y = 160
+        width = 0.115
+        height = 0.115
+    }
+
+    # ==================================================
+    # LISTE RESSOURCES (comme laws)
+    # ==================================================
+    list "market.resources" {
+
+        visible = "@market.view.resources_visible"
+
+        x = 40
+        y = 240
+        width = 720
+        height = 780
+
+        slot_height = 48
+        slot_spacing_y = 12
+
+        maxslot = 50
+        count = "@market.resources.count"
+
+        block {
+
+            picture "slot_bg" {
+                x = 0
+                y = 0
+                width = 720
+                height = 48
+                source = "textures/gui/slot_bg.png"
+            }
+
+            text "res_name" {
+                x = 16
+                y = 14
+                value = "@market.resources.@i.name"
+                size = 18
+            }
+
+            text "res_stock" {
+                x = 360
+                y = 14
+                value = "Stock: @market.resources.@i.stock"
+                size = 18
+            }
+
+            text "res_min_import" {
+                x = 520
+                y = 14
+                value = "Min import: @market.resources.@i.min_imported"
+                size = 18
+            }
+        }
+    }
+}

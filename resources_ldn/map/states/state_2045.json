@@ -1,0 +1,16 @@
+{
+  "id" : "state_2045",
+  "owner" : "HUG",
+  "type" : "land",
+  "cantons" : [ 2569, 2591, 2572, 2539, 2583 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "HUG" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

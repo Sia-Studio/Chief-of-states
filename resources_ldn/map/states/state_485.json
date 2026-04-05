@@ -1,0 +1,16 @@
+{
+  "id" : "state_485",
+  "owner" : "MAZ",
+  "type" : "land",
+  "cantons" : [ 562 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MAZ" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

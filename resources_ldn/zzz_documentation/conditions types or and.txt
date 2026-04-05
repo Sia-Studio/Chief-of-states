@@ -1,0 +1,284 @@
+1. AND
+Description
+
+AND signifie toutes les conditions doivent être vraies.
+
+C’est l’équivalent logique de :
+
+A && B
+Exemple
+AND = {
+    ideology = democratic
+    ruling_party = liberal_party
+}
+Logique
+ideology == democratic
+ET
+ruling_party == liberal_party
+
+La condition est vraie uniquement si toutes les conditions sont vraies.
+
+2. AND implicite
+
+Dans COS WM, si plusieurs conditions sont écrites dans un même bloc sans opérateur logique, elles sont automatiquement interprétées comme un AND.
+
+Exemple
+conditions = {
+    ideology = democratic
+    ruling_party = liberal_party
+}
+
+équivaut à
+
+AND = {
+    ideology = democratic
+    ruling_party = liberal_party
+}
+3. OR
+Description
+
+OR signifie au moins une condition doit être vraie.
+
+Equivalent logique :
+
+A || B
+Exemple
+OR = {
+    ideology = democratic
+    ideology = republican
+}
+Logique
+
+La condition est vraie si :
+
+ideology == democratic
+OU
+ideology == republican
+4. OR avec blocs imbriqués
+
+Les conditions peuvent être imbriquées.
+
+Exemple
+OR = {
+    AND = {
+        ideology = democratic
+        ruling_party = liberal_party
+    }
+
+    ideology = socialist
+}
+Logique
+(ideology == democratic ET ruling_party == liberal_party)
+OU
+(ideology == socialist)
+5. NOT
+Description
+
+NOT inverse une condition.
+
+Equivalent logique :
+
+!A
+Exemple
+NOT = {
+    ideology = communist
+}
+Logique
+
+La condition est vraie si :
+
+ideology != communist
+6. NOR
+Description
+
+NOR signifie :
+
+NOT OR
+
+Equivalent logique :
+
+!(A || B)
+Exemple
+NOR = {
+    ideology = communist
+    ideology = fascist
+}
+Logique
+
+La condition est vraie uniquement si :
+
+ideology != communist
+ET
+ideology != fascist
+
+Donc aucune des conditions ne doit être vraie.
+
+7. NAND
+Description
+
+NAND signifie :
+
+NOT AND
+
+Equivalent logique :
+
+!(A && B)
+Exemple
+NAND = {
+    ideology = democratic
+    ruling_party = liberal_party
+}
+Logique
+
+La condition est fausse uniquement si les deux conditions sont vraies.
+
+Donc :
+
+SI ideology == democratic ET ruling_party == liberal_party
+→ FAUX
+SINON
+→ VRAI
+8. OR_TWO
+Description
+
+OR_TWO signifie :
+
+au moins deux conditions doivent être vraies.
+
+Exemple
+OR_TWO = {
+    stability_gt = 50
+    war_support_gt = 60
+    legitimacy_gt = 40
+}
+Logique
+
+La condition est vraie si au moins deux des conditions suivantes sont vraies :
+
+stability > 50
+war_support > 60
+legitimacy > 40
+9. Combinaisons complexes
+
+Les opérateurs peuvent être imbriqués sans limite.
+
+Exemple
+AND = {
+
+    OR = {
+        ideology = democratic
+        ideology = republican
+    }
+
+    NOT = {
+        ruling_party = extremist_party
+    }
+
+}
+Logique
+(
+    ideology == democratic
+    OU
+    ideology == republican
+)
+ET
+ruling_party != extremist_party
+10. Exemple réel complet
+conditions = {
+
+    OR = {
+
+        AND = {
+            ideology = democratic
+            stability_gt = 50
+        }
+
+        AND = {
+            ideology = republican
+            legitimacy_gt = 40
+        }
+
+    }
+
+    NOT = {
+        has_flag = civil_war
+    }
+
+}
+Logique
+(
+    (democratic ET stabilité > 50)
+    OU
+    (republican ET légitimité > 40)
+)
+ET
+PAS civil_war
+11. Opérateurs logiques résumés
+opérateur	signification
+AND	toutes les conditions doivent être vraies
+OR	au moins une condition doit être vraie
+NOT	inverse une condition
+NOR	aucune condition ne doit être vraie
+NAND	toutes les conditions ne doivent pas être vraies
+OR_TWO	au moins deux conditions doivent être vraies
+12. Priorité logique
+
+Dans le moteur :
+
+blocs internes évalués en premier
+
+puis blocs externes
+
+Exemple :
+
+OR = {
+    AND = { A B }
+    C
+}
+
+est évalué comme :
+
+(A ET B) OU C
+13. Utilisation typique dans COS WM
+
+Ces opérateurs sont utilisés dans :
+
+laws
+
+decisions
+
+events
+
+national_projects
+
+national_situations
+
+principalement dans :
+
+conditions
+limit
+available
+visible
+14. Bonnes pratiques
+Toujours structurer les conditions complexes
+
+Mauvais :
+
+conditions = {
+    ideology = democratic
+    OR = {
+        stability_gt = 50
+        legitimacy_gt = 40
+    }
+}
+
+Correct :
+
+AND = {
+    ideology = democratic
+
+    OR = {
+        stability_gt = 50
+        legitimacy_gt = 40
+    }
+}

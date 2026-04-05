@@ -1,0 +1,776 @@
+=================================================
+FILE : fr\example\ui\NanoVGRenderer.java
+=================================================
+
+// file: src/main/java/fr/example/ui/NanoVGRenderer.java
+package fr.example.ui;
+
+import fr.example.render.ColorUtils;
+import org.lwjgl.nanovg.NVGColor;
+import org.lwjgl.nanovg.NVGPaint;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+import static org.lwjgl.nanovg.NanoVGGL3.*;
+
+/**
+ * Renderer NanoVG (UI 2D).
+ * 🔒 VERSION STABLE COS-WM
+ *
+ * ✅ Support couleurs §X...§! via ColoredText
+ * ✅ AJOUT: drawImage(...) + cache images NanoVG (icônes projets nationaux, etc.)
+ */
+public final class NanoVGRenderer {
+
+    private static long vg = 0;
+    private static boolean initialized = false;
+
+    private static final NVGColor COLOR = NVGColor.calloc();
+
+    // =================================================
+    // ALIGN CONSTANTS (STABLE)
+    // =================================================
+    public static final int ALIGN_LEFT_MIDDLE   = NVG_ALIGN_LEFT   | NVG_ALIGN_MIDDLE;
+    public static final int ALIGN_RIGHT_MIDDLE  = NVG_ALIGN_RIGHT  | NVG_ALIGN_MIDDLE;
+    public static final int ALIGN_CENTER_MIDDLE = NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE;
+
+    public static final int ALIGN_CENTER_TOP    = NVG_ALIGN_CENTER | NVG_ALIGN_TOP;
+    public static final int ALIGN_CENTER_BOTTOM = NVG_ALIGN_CENTER | NVG_ALIGN_BOTTOM;
+
+    // ✅ AJOUTS POUR COINS (utile boutons + tooltips)
+    public static final int ALIGN_LEFT_TOP      = NVG_ALIGN_LEFT   | NVG_ALIGN_TOP;
+    public static final int ALIGN_RIGHT_TOP     = NVG_ALIGN_RIGHT  | NVG_ALIGN_TOP;
+    public static final int ALIGN_LEFT_BOTTOM   = NVG_ALIGN_LEFT   | NVG_ALIGN_BOTTOM;
+    public static final int ALIGN_RIGHT_BOTTOM  = NVG_ALIGN_RIGHT  | NVG_ALIGN_BOTTOM;
+
+    // =================================================
+    // IMAGE CACHE (NanoVG)
+    // =================================================
+    private static final Map<String, Integer> IMAGE_CACHE = new HashMap<>();
+    private static final NVGPaint PAINT = NVGPaint.calloc();
+
+    // getter stable
+    public static long getVg() {
+        return vg;
+    }
+
+    private NanoVGRenderer() {}
+
+    // =================================================
+    // INIT
+    // =================================================
+    public static void init() {
+
+        if (initialized) return;
+
+        vg = nvgCreate(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
+        if (vg == 0) {
+            throw new IllegalStateException(
+                    "❌ Impossible d'initialiser NanoVG"
+            );
+        }
+
+        ByteBuffer fontBuffer =
+                loadFontFile("fonts/Verdana.ttf");
+
+        int font = nvgCreateFontMem(
+                vg,
+                "default",
+                fontBuffer,
+                false
+        );
+
+        if (font == -1) {
+            throw new IllegalStateException(
+                    "❌ Échec de chargement de la police"
+            );
+        }
+
+        initialized = true;
+        System.out.println("✅ NanoVG initialisé (police chargée)");
+    }
+
+    // =================================================
+    // FRAME
+    // =================================================
+    public static void beginFrame(int w, int h) {
+        if (!initialized || vg == 0) return;
+        nvgBeginFrame(vg, w, h, 1.0f);
+    }
+
+    public static void endFrame() {
+        if (!initialized || vg == 0) return;
+        nvgEndFrame(vg);
+    }
+
+    // =================================================
+    // TEXTE
+    // =================================================
+    public static void drawText(
+            float x,
+            float y,
+            String text,
+            float size
+    ) {
+        if (!initialized || vg == 0) return;
+        if (text == null || text.isBlank()) return;
+
+        nvgFontSize(vg, size);
+        nvgFontFace(vg, "default");
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+
+        // ✅ couleurs §
+        if (containsColorCodes(text)) {
+            drawColoredSegments(x, y, text, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+            return;
+        }
+
+        // blanc legacy
+        nvgRGBAf(1f, 1f, 1f, 1f, COLOR);
+        nvgFillColor(vg, COLOR);
+
+        nvgText(vg, x, y, text);
+    }
+
+    public static void drawTextAligned(
+            float x,
+            float y,
+            String text,
+            float size,
+            int align
+    ) {
+        if (!initialized || vg == 0) return;
+        if (text == null || text.isBlank()) return;
+
+        nvgSave(vg);
+
+        nvgFontSize(vg, size);
+        nvgFontFace(vg, "default");
+        nvgTextAlign(vg, align);
+
+        // ✅ couleurs §
+        if (containsColorCodes(text)) {
+            drawColoredSegmentsAligned(x, y, text, align);
+            nvgRestore(vg);
+            return;
+        }
+
+        // blanc legacy
+        nvgRGBAf(1f, 1f, 1f, 1f, COLOR);
+        nvgFillColor(vg, COLOR);
+
+        nvgText(vg, x, y, text);
+
+        nvgRestore(vg);
+    }
+
+    // =================================================
+    // PANNEAU
+    // =================================================
+    public static void drawPanel(
+            float x,
+            float y,
+            float w,
+            float h,
+            float alpha
+    ) {
+        if (!initialized || vg == 0) return;
+
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, w, h);
+
+        nvgRGBAf(0f, 0f, 0f, alpha, COLOR);
+        nvgFillColor(vg, COLOR);
+        nvgFill(vg);
+    }
+
+    // =================================================
+    // ✅ IMAGE (pour icônes)
+    // =================================================
+    /**
+     * Dessine une image via NanoVG.
+     *
+     * path attendu comme dans tes .gui (ex: "textures/gui/xxx.png")
+     * -> charge depuis filesystem: resources_ldn/<path>
+     */
+    public static void drawImage(
+            float x,
+            float y,
+            float w,
+            float h,
+            String path,
+            float alpha
+    ) {
+        if (!initialized || vg == 0) return;
+        if (path == null || path.isBlank()) return;
+        if (w <= 0 || h <= 0) return;
+
+        int img = getOrLoadImage(path.trim());
+        if (img <= 0) return;
+
+        float a = clamp01(alpha);
+
+        nvgSave(vg);
+
+        nvgImagePattern(vg, x, y, w, h, 0f, img, a, PAINT);
+
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, w, h);
+        nvgFillPaint(vg, PAINT);
+        nvgFill(vg);
+
+        nvgRestore(vg);
+    }
+
+    /** Retourne l'id image NanoVG (cache). -1 si introuvable. */
+    private static int getOrLoadImage(String path) {
+        Integer cached = IMAGE_CACHE.get(path);
+        if (cached != null) return cached;
+
+        String full = Paths.get("resources_ldn", path)
+                .toAbsolutePath()
+                .normalize()
+                .toString();
+
+        int img = nvgCreateImage(vg, full, 0);
+        if (img == 0) {
+            IMAGE_CACHE.put(path, -1);
+            return -1;
+        }
+
+        IMAGE_CACHE.put(path, img);
+        return img;
+    }
+
+    private static float clamp01(float v) {
+        if (Float.isNaN(v) || Float.isInfinite(v)) return 0f;
+        if (v < 0f) return 0f;
+        if (v > 1f) return 1f;
+        return v;
+    }
+
+    // =================================================
+    // ARC / DONUT (API UNIQUE)
+    // =================================================
+    public static void drawArc(
+            float cx,
+            float cy,
+            float radius,
+            float startAngle,
+            float endAngle,
+            String hexColor,
+            float alpha
+    ) {
+        if (!initialized || vg == 0) return;
+
+        float[] rgb;
+        try {
+            rgb = ColorUtils.hexToRGB(hexColor);
+        } catch (Exception e) {
+            rgb = new float[]{1f, 1f, 1f};
+        }
+
+        float thickness = radius * 0.28f;
+
+        nvgSave(vg);
+
+        nvgBeginPath(vg);
+        nvgArc(vg, cx, cy, radius, startAngle, endAngle, NVG_CW);
+
+        nvgRGBAf(rgb[0], rgb[1], rgb[2], alpha, COLOR);
+
+        nvgStrokeColor(vg, COLOR);
+        nvgStrokeWidth(vg, thickness);
+        nvgStroke(vg);
+
+        nvgRestore(vg);
+    }
+
+    // =================================================
+    // DEBUG
+    // =================================================
+    public static void drawDebugRect(float x, float y, float w, float h) {
+        if (!initialized || vg == 0) return;
+
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, w, h);
+
+        nvgRGBAf(1f, 0f, 1f, 0.35f, COLOR);
+        nvgFillColor(vg, COLOR);
+        nvgFill(vg);
+    }
+
+    // =================================================
+    // CLEANUP
+    // =================================================
+    public static void cleanup() {
+
+        if (vg != 0) {
+            // ✅ libère les images NanoVG avant de détruire le contexte
+            for (int img : IMAGE_CACHE.values()) {
+                if (img > 0) {
+                    try { nvgDeleteImage(vg, img); } catch (Throwable ignored) {}
+                }
+            }
+            IMAGE_CACHE.clear();
+
+            nvgDelete(vg);
+            vg = 0;
+        }
+
+        // free native structs
+        try { PAINT.free(); } catch (Throwable ignored) {}
+        COLOR.free();
+
+        initialized = false;
+    }
+
+    // =================================================
+    // LOAD FONT
+    // =================================================
+    private static ByteBuffer loadFontFile(String relativePath) {
+
+        try {
+            Path path = Paths.get("resources_ldn", relativePath)
+                    .toAbsolutePath().normalize();
+
+            byte[] data = Files.readAllBytes(path);
+            ByteBuffer buffer = MemoryUtil.memAlloc(data.length);
+            buffer.put(data).flip();
+            return buffer;
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "❌ Erreur chargement police : " + relativePath,
+                    e
+            );
+        }
+    }
+
+    // =================================================
+    // CONTEXT ACCESS
+    // =================================================
+    public static long getContext() {
+        return vg;
+    }
+
+    // =================================================
+    // INTERNAL — COLORED TEXT
+    // =================================================
+    private static boolean containsColorCodes(String s) {
+        // on reste robuste : pas de dépendance dure si tu changes ColoredText
+        return s.indexOf('§') >= 0;
+    }
+
+    private static void setNVGColorARGB(int argb) {
+        float a = ((argb >> 24) & 0xFF) / 255f;
+        float r = ((argb >> 16) & 0xFF) / 255f;
+        float g = ((argb >> 8) & 0xFF) / 255f;
+        float b = (argb & 0xFF) / 255f;
+
+        COLOR.r(r);
+        COLOR.g(g);
+        COLOR.b(b);
+        COLOR.a(a);
+    }
+
+    private static float measureWidth(String s) {
+        float[] bounds = new float[4];
+        nvgTextBounds(vg, 0, 0, s, bounds);
+        return Math.max(0f, bounds[2] - bounds[0]);
+    }
+
+    private static float measureTotalWidth(List<ColoredText.Segment> segs) {
+        float sum = 0f;
+        for (ColoredText.Segment seg : segs) {
+            if (seg.text == null || seg.text.isEmpty()) continue;
+            sum += measureWidth(seg.text);
+        }
+        return sum;
+    }
+
+    /**
+     * Cas simple : align LEFT|TOP (comme drawText).
+     */
+    private static void drawColoredSegments(float x, float y, String text, int align) {
+
+        List<ColoredText.Segment> segs = ColoredText.parse(text);
+
+        // On garde align (en général LEFT|TOP ici)
+        nvgTextAlign(vg, align);
+
+        float cx = x;
+
+        for (ColoredText.Segment seg : segs) {
+            if (seg.text == null || seg.text.isEmpty()) continue;
+
+            setNVGColorARGB(seg.argb);
+            nvgFillColor(vg, COLOR);
+
+            nvgText(vg, cx, y, seg.text);
+
+            cx += measureWidth(seg.text);
+        }
+
+        // reset blanc
+        setNVGColorARGB(0xFFFFFFFF);
+        nvgFillColor(vg, COLOR);
+    }
+
+    /**
+     * Cas aligné : on calcule le startX pour CENTER/RIGHT et on dessine en LEFT + vAlign.
+     */
+    private static void drawColoredSegmentsAligned(float x, float y, String text, int align) {
+
+        List<ColoredText.Segment> segs = ColoredText.parse(text);
+        float totalW = measureTotalWidth(segs);
+
+        int vAlign = NVG_ALIGN_MIDDLE;
+        if ((align & NVG_ALIGN_TOP) != 0) vAlign = NVG_ALIGN_TOP;
+        if ((align & NVG_ALIGN_BOTTOM) != 0) vAlign = NVG_ALIGN_BOTTOM;
+
+        float startX = x;
+        if ((align & NVG_ALIGN_CENTER) != 0) {
+            startX = x - totalW / 2f;
+        } else if ((align & NVG_ALIGN_RIGHT) != 0) {
+            startX = x - totalW;
+        }
+
+        // On dessine segment par segment en LEFT (sinon chaque segment serait centré séparément)
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | vAlign);
+
+        float cx = startX;
+
+        for (ColoredText.Segment seg : segs) {
+            if (seg.text == null || seg.text.isEmpty()) continue;
+
+            setNVGColorARGB(seg.argb);
+            nvgFillColor(vg, COLOR);
+
+            nvgText(vg, cx, y, seg.text);
+
+            cx += measureWidth(seg.text);
+        }
+
+        // reset blanc
+        setNVGColorARGB(0xFFFFFFFF);
+        nvgFillColor(vg, COLOR);
+    }
+}
+
+
+=================================================
+FILE : fr\example\ui\PositionText.java
+=================================================
+
+package fr.example.ui;
+
+public enum PositionText {
+    CENTER,
+    CENTER_BOTTOM,
+    CENTER_TOP,
+    LEFT,
+    RIGHT,
+    TOP,
+    BOTTOM,
+    TOP_LEFT,
+    TOP_RIGHT,
+    BOTTOM_LEFT,
+    BOTTOM_RIGHT
+}
+
+
+
+=================================================
+FILE : fr\example\ui\ScreenOverlayRenderer.java
+=================================================
+
+package fr.example.ui;
+
+import org.lwjgl.opengl.GL11;
+
+public final class ScreenOverlayRenderer {
+
+    private ScreenOverlayRenderer() {}
+
+    /**
+     * Dessine un filtre rouge semi-transparent
+     * PAR-DESSUS LA MAP
+     * PAR-DESSOUS LA GUI
+     */
+    public static void drawRedFilter(int w, int h) {
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(
+                GL11.GL_SRC_ALPHA,
+                GL11.GL_ONE_MINUS_SRC_ALPHA
+        );
+
+        GL11.glColor4f(1f, 0f, 0f, 0.35f);
+
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glVertex2f(0, 0);
+        GL11.glVertex2f(w, 0);
+        GL11.glVertex2f(w, h);
+        GL11.glVertex2f(0, h);
+        GL11.glEnd();
+
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GL11.glDisable(GL11.GL_BLEND);
+    }
+}
+
+
+=================================================
+FILE : fr\example\ui\TextRenderer.java
+=================================================
+
+package fr.example.ui;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+/**
+ * TextRenderer — API HISTORIQUE COS-WM (STABLE)
+ *
+ * - API 100 % conservée
+ * - Backend NanoVG
+ * - 🔥 AUTO-INIT (fail-safe) : les boutons affichent du texte même si init oublié
+ * - ✅ Support couleurs §X...§! (via ColoredNanoVGText)
+ */
+public final class TextRenderer {
+
+    private static boolean initialized = false;
+
+    private TextRenderer() {}
+
+    // =================================================
+    // INIT (API HISTORIQUE)
+    // =================================================
+    public static void init(String fontPath) {
+        if (initialized) return;
+
+        // ✅ NanoVG prêt (idempotent)
+        NanoVGRenderer.init();
+
+        initialized = true;
+    }
+
+    // ✅ FAIL-SAFE : si init() n'a jamais été appelé
+    private static void ensureInit() {
+        if (!initialized) {
+            init(null);
+        }
+    }
+
+    // =================================================
+    // DRAW TEXTE SIMPLE
+    // =================================================
+    public static void drawText(String text, float x, float y) {
+        ensureInit();
+        if (text == null || text.isEmpty()) return;
+
+        long vg = NanoVGRenderer.getContext();
+
+        // ✅ support couleurs
+        if (text.indexOf(ColoredText.MARK) >= 0) {
+            // rendu "simple" : align left/top, pas de box
+            nvgSave(vg);
+            nvgResetScissor(vg);
+
+            nvgFontSize(vg, 18f);
+            nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+
+            // on utilise ColoredNanoVGText en mode "box" dégénérée
+            ColoredNanoVGText.drawPositionButtonText(
+                    vg,
+                    text,
+                    (int) x,
+                    (int) y,
+                    10_000, // w large
+                    10_000, // h large
+                    18,
+                    null
+            );
+
+            nvgRestore(vg);
+            return;
+        }
+
+        // legacy (blanc)
+        NanoVGRenderer.drawText(
+                x,
+                y,
+                text,
+                18f
+        );
+    }
+
+    // =================================================
+    // DRAW TEXTE POSITIONNÉ (BOUTONS)
+    // =================================================
+    public static void drawPositionButtonText(
+            String text,
+            float x,
+            float y,
+            float w,
+            float h,
+            int fontSize,
+            PositionText position
+    ) {
+        ensureInit();
+        if (text == null || text.isBlank()) return;
+        if (position == null) position = PositionText.CENTER;
+
+        long vg = NanoVGRenderer.getContext();
+
+        // ✅ Si le texte contient des codes couleur → rendu segmenté
+        if (text.indexOf(ColoredText.MARK) >= 0) {
+            // On map PositionText -> align NanoVG via le renderer coloré
+            nvgSave(vg);
+            nvgResetScissor(vg);
+
+            // ⚠️ la scissor est souvent faite par l'appelant, mais ici on reste safe
+            // (ça évite que les segments débordent du bouton)
+            nvgScissor(vg, x, y, w, h);
+
+            ColoredNanoVGText.drawPositionButtonText(
+                    vg,
+                    text,
+                    (int) x,
+                    (int) y,
+                    (int) w,
+                    (int) h,
+                    fontSize,
+                    position // ColoredNanoVGText accepte Enum aussi
+            );
+
+            nvgRestore(vg);
+            return;
+        }
+
+        // -------------------------------------------------
+        // Legacy (sans couleur)
+        // -------------------------------------------------
+        float padding = 6f;
+
+        float tx;
+        float ty;
+
+        switch (position) {
+
+            case LEFT -> {
+                tx = x + padding;
+                ty = y + h / 2f;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_LEFT_MIDDLE);
+            }
+
+            case RIGHT -> {
+                tx = x + w - padding;
+                ty = y + h / 2f;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_RIGHT_MIDDLE);
+            }
+
+            case TOP -> {
+                tx = x + w / 2f;
+                ty = y + padding;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_CENTER_TOP);
+            }
+
+            case BOTTOM -> {
+                tx = x + w / 2f;
+                ty = y + h - padding;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_CENTER_BOTTOM);
+            }
+
+            case TOP_LEFT -> {
+                tx = x + padding;
+                ty = y + padding;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_LEFT_TOP);
+            }
+
+            case TOP_RIGHT -> {
+                tx = x + w - padding;
+                ty = y + padding;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_RIGHT_TOP);
+            }
+
+            case BOTTOM_LEFT -> {
+                tx = x + padding;
+                ty = y + h - padding;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_LEFT_BOTTOM);
+            }
+
+            case BOTTOM_RIGHT -> {
+                tx = x + w - padding;
+                ty = y + h - padding;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_RIGHT_BOTTOM);
+            }
+
+            default -> { // CENTER
+                tx = x + w / 2f;
+                ty = y + h / 2f;
+                NanoVGRenderer.drawTextAligned(tx, ty, text, fontSize,
+                        NanoVGRenderer.ALIGN_CENTER_MIDDLE);
+            }
+        }
+    }
+
+    // =================================================
+    // CLEANUP
+    // =================================================
+    public static void cleanup() {
+        initialized = false;
+    }
+}
+
+
+=================================================
+FILE : fr\example\util\ResourceLoader.java
+=================================================
+
+package fr.example.util;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.util.Objects;
+
+public final class ResourceLoader {
+
+    private ResourceLoader() {}
+
+    public static BufferedImage image(String path) {
+        try {
+            return ImageIO.read(
+                    Objects.requireNonNull(
+                            ResourceLoader.class
+                                    .getClassLoader()
+                                    .getResourceAsStream(path),
+                            "Ressource introuvable : " + path
+                    )
+            );
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Erreur chargement image : " + path, e
+            );
+        }
+    }
+}
+
+

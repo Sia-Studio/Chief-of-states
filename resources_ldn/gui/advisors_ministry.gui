@@ -1,0 +1,165 @@
+gui "advisors_ministry" {
+
+    ghost "root" {
+        x = 520
+        y = 170
+        width = 420
+        height = 360
+    }
+
+    picture "bg" {
+        x = 520
+        y = 170
+        width = 420
+        height = 360
+        source = "textures/gui/background_dark.png"
+    }
+
+    text "title" {
+        x = 540
+        y = 185
+        size = 20
+        value = "Choose ministry"
+    }
+
+    button "close.tab" {
+        x = 915
+        y = 178
+        width = 20
+        height = 20
+        value = "X"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    picture "portrait" {
+        x = 540
+        y = 215
+        width = 60
+        height = 75
+        source = "@advisors.pending.portrait"
+    }
+
+    text "name" {
+        x = 610
+        y = 230
+        size = 16
+        value = "@advisors.pending.name"
+    }
+
+    # =========================
+    # Buttons (IDs = raw clicked)
+    # raw = advisors.choose_ministry.<ENUM>
+    # background = ministry_button
+    # text color handled in GuiButton (ministry buttons => black)
+    # =========================
+
+    # col 1
+    button "advisors.choose_ministry.EDUCATION" {
+        x = 540
+        y = 300
+        width = 185
+        height = 24
+        value = "EDUCATION"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.WAR" {
+        x = 540
+        y = 328
+        width = 185
+        height = 24
+        value = "WAR"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.ECONOMY" {
+        x = 540
+        y = 356
+        width = 185
+        height = 24
+        value = "ECONOMY"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.INTERIOR" {
+        x = 540
+        y = 384
+        width = 185
+        height = 24
+        value = "INTERIOR"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.FOREIGN_AFFAIRS" {
+        x = 540
+        y = 412
+        width = 185
+        height = 24
+        value = "FOREIGN_AFFAIRS"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.RESEARCH" {
+        x = 540
+        y = 440
+        width = 185
+        height = 24
+        value = "RESEARCH"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    # col 2
+    button "advisors.choose_ministry.HEALTH" {
+        x = 740
+        y = 300
+        width = 185
+        height = 24
+        value = "HEALTH"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.HOUSING" {
+        x = 740
+        y = 328
+        width = 185
+        height = 24
+        value = "HOUSING"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.TRADE" {
+        x = 740
+        y = 356
+        width = 185
+        height = 24
+        value = "TRADE"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.INDUSTRY" {
+        x = 740
+        y = 384
+        width = 185
+        height = 24
+        value = "INDUSTRY"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.JUSTICE" {
+        x = 740
+        y = 412
+        width = 185
+        height = 24
+        value = "JUSTICE"
+        background = "textures/gui/ministry_button.png"
+    }
+
+    button "advisors.choose_ministry.AGRICULTURE" {
+        x = 740
+        y = 440
+        width = 185
+        height = 24
+        value = "AGRICULTURE"
+        background = "textures/gui/ministry_button.png"
+    }
+}

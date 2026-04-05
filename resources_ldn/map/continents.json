@@ -1,0 +1,58 @@
+{
+  "continents": {
+    "YAMANIA": {
+      "id": "Yamania",
+      "name": "Yamania",
+      "adjective": "Yamanian",
+      "color": "#4A90E2"
+    },
+    "MALANGIA": {
+      "id": "Malangia",
+      "name": "Malangia",
+      "adjective": "Malangian",
+      "color": "#E67E22"
+    },
+    "AUSTRALIS": {
+      "id": "Australis",
+      "name": "Australis",
+      "adjective": "Australisian",
+      "color": "#27AE60"
+    },
+    "KALENIA": {
+      "id": "Kalenia",
+      "name": "Kalenia",
+      "adjective": "Kalenian",
+      "color": "#F1C40F"
+    },
+    "MENDOZA": {
+      "id": "Mendoza",
+      "name": "Mendoza",
+      "adjective": "Mendozan",
+      "color": "#9B59B6"
+    },
+    "INSUDALIA": {
+      "id": "Insudalia",
+      "name": "Insudalia",
+      "adjective": "Insudalian",
+      "color": "#1ABC9C"
+    },
+    "HENATA": {
+      "id": "Henata",
+      "name": "Henata",
+      "adjective": "Henatan",
+      "color": "#ECF0F1"
+    },
+	"SINADA": {
+      "id": "Sinada",
+      "name": "Sinada",
+      "adjective": "Sinadian",
+      "color": "#ECF0F1"
+    },
+    "GENERIC": {
+      "id": "GENERIC",
+      "name": "Global",
+      "adjective": "global",
+      "color": "#7F8C8D"
+    }
+  }
+}

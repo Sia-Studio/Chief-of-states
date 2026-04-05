@@ -1,0 +1,69 @@
+
+    "name": "Drastism",
+	
+    "name": "Agrarianism",
+	-Social-agrarianisme
+	-Agrarianisme libéral
+	-Physiocratie
+	-Luddite
+	
+    "name": "Liberalism",
+	-Social-libéralisme
+	-Libéral-Conservatisme
+	-Libéralisme Économique
+	-Libéralisme classique
+
+    "name": "Socialism",
+	-Social-démocratie
+	-Socialisme démocratique
+	-Social-Écologie
+	-Travaillisme
+	-Interventionnisme économique
+
+    "name": "Communism",
+	-Communisme de conseils
+	-Rozisme
+	-Aldorisme
+	-Napitokisme
+	-Révolution Permanente
+	-Anarcho-communisme
+
+    "name": "Conservatism",
+	-Conservatisme social
+	-Religieux (Tolosien, Gardiste, Zakharate, Draconisme, etc)
+	-Centralisme
+	-Populisme
+
+    "name": "Fascism",
+	-Nationalisme
+	-Corporatisme
+	-Féodalisme moderne
+	-Fascisme classique
+	-Nazisme
+	-Phalangisme
+	
+
+    "name": "Anarchism",
+	-Social-Anarchisme
+	-Anarchisme classique
+	-Libertarianisme
+ 
+    "name": "Ecologism",
+
+    "name": "Monarchism",
+	-Oligarchisme
+	-Monarchisme classique
+	-Despotisme
+	-Parlementarisme
+	-Présidentialisme
+	-Authoritarisme
+	-Totalitarisme
+
+    "name": "Libertarianism",
+
+    "name": "Radicalism",
+	-Radical-socialisme
+	-Progressisme
+	-Radical-démocrate
+
+    "name": "Technocracy",

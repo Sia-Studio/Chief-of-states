@@ -1,0 +1,16 @@
+{
+  "id" : "state_786",
+  "owner" : "YUN",
+  "type" : "land",
+  "cantons" : [ 875 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "YUN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,125 @@
+gui "laws" {
+
+    ghost "root" {
+        x = 600
+        y = 106
+        width = 800
+        height = 640
+    }
+
+    picture "bg" {
+        x = 600
+        y = 106
+        width = 800
+        height = 640
+        source = "textures/gui/background.png"
+    }
+
+    text "laws_title" {
+        x = 620
+        y = 270
+        value = "Laws"
+        size = 28
+    }
+
+    list "laws.slots" {
+        x = 620
+        y = 290
+        width = 500
+        height = 430
+
+        slot_width = 140
+        slot_height = 140
+
+        slot_spacing_x = 20
+        slot_spacing_y = 20
+
+        maxXslot = 4
+        maxslot = 30
+        count = "@laws.slots.count"
+
+        block {
+
+            picture "tile_bg" {
+                x = 0
+                y = 0
+                width = 140
+                height = 140
+                source = "textures/gui/slot_bg.png"
+            }
+
+            text "category_name" {
+                x = 6
+                y = 8
+                value = "@laws.slots.@i.name"
+                size = 16
+                max_width = 128
+            }
+
+            picture "active_icon" {
+                x = 30
+                y = 38
+                width = 80
+                height = 80
+                source = "@laws.slots.@i.icon"
+            }
+
+            text "active_law_name" {
+                x = 6
+                y = 122
+                value = "@laws.slots.@i.active_name"
+                size = 12
+                max_width = 128
+            }
+
+            button "laws.open_list.@i" {
+                x = 0
+                y = 0
+                width = 140
+                height = 140
+                transparent = true
+                action = "laws.open_list.@i"
+            }
+        }
+    }
+
+    text "national_laws_title" {
+        x = 620
+        y = 130
+        value = "National Laws"
+        size = 18
+    }
+
+    list "laws.national_laws" {
+        x = 620
+        y = 150
+        width = 240
+        height = 100
+
+        slot_height = 46
+        slot_spacing_y = 10
+        maxslot = 50
+        count = "@laws.national_laws.count"
+
+        block {
+
+            picture "icon" {
+                x = 0
+                y = 0
+                width = 46
+                height = 46
+                source = "@laws.national_laws.@i.icon"
+            }
+
+            button "nl.hover.@i" {
+                x = 0
+                y = 0
+                width = 46
+                height = 46
+                transparent = true
+                action = ""
+                tooltip = "@laws.national_laws.@i.tooltip"
+            }
+        }
+    }
+}

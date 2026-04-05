@@ -1,0 +1,16 @@
+{
+  "id" : "state_905",
+  "owner" : "DRV",
+  "type" : "land",
+  "cantons" : [ 1217, 1122, 1155, 998, 1030, 1063, 1160, 1033, 1193, 1034, 1098, 1068, 1260, 1166, 1103, 1105, 1044, 1076, 1142, 1270, 1181, 1213, 1246 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "DRV" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

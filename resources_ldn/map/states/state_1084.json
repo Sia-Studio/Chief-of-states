@@ -1,0 +1,16 @@
+{
+  "id" : "state_1084",
+  "owner" : "SUV",
+  "type" : "land",
+  "cantons" : [ 1208 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "SUV" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id" : "WAN",
+  "hexa" : "#27FF27",
+  "capital" : 1012,
+  "ruling_party" : "party_liberal",
+  "culture" : "Wanestin",
+  "characters" : [ "WAN_Teodor_Jerdan", "WAN_Simon_Sheda", "WAN_Lazalo_Kivund", "WAN_Kirk_Guke", "WAN_Gaan_Villemmund", "WAN_Aedward_Saladi", "WAN_Pael_Sini", "WAN_Megan_Kale", "WAN_Kryptonos", "WAN_Iusifi_Karam", "WAN_Andras_Vaen", "WAN_Yerevan_Karamek", "WAN_Mikkeli_Goamund", "WAN_Georg_Vilbert", "WAN_Vittore_Nevin" ],
+  "politics" : {
+    "parties_popularities" : {
+      "WAN_drastist_union" : 37,
+      "WAN_communist_party" : 13,
+      "WAN_neutral_party" : 8,
+      "WAN_independant_party" : 6,
+      "WAN_democratic_party" : 11,
+      "WAN_republican_party" : 17,
+      "WAN_lakien_party" : 3,
+      "WAN_regalian_party" : 3
+    },
+    "legal_parties" : [ "WAN_drastist_union", "WAN_communist_party", "WAN_neutral_party", "WAN_independant_party", "WAN_democratic_party", "WAN_republican_party", "WAN_lakien_party", "WAN_regalian_party" ],
+    "illegal_parties" : [ ]
+  }
+}

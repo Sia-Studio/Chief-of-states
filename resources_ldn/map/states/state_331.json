@@ -1,0 +1,16 @@
+{
+  "id" : "state_331",
+  "owner" : "KOD",
+  "type" : "land",
+  "cantons" : [ 402 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KOD" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

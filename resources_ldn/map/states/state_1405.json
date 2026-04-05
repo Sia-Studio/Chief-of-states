@@ -1,0 +1,16 @@
+{
+  "id" : "state_1405",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1570 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "WAN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

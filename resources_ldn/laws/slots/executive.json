@@ -1,0 +1,147 @@
+{
+  "slot": "executive",
+  "default": "exec_parliamentary",
+  "laws": [
+    {
+      "id": "exec_absolute",
+      "icon": "textures/laws/executive/absolute.png",
+      "days_to_enact": 10,
+      "on_click_cost": {
+        "influence_cost": 25,
+        "ap_cost": 5
+      },
+      "on_enact_cost": {
+        "influence_cost": 200,
+        "ap_cost": 25
+      },
+      "effect": {
+        "set_executive": "absolute",
+        "pm": "no"
+      },
+      "modifier": {},
+      "conditions": {
+        "representation_in": "monarchy,oligarchy,republic,dictatorship,theocracy"
+      }
+    },
+    {
+      "id": "exec_absolute_direct",
+      "icon": "textures/laws/executive/absolute_direct.png",
+      "days_to_enact": 10,
+      "on_click_cost": {
+        "influence_cost": 25,
+        "ap_cost": 5
+      },
+      "on_enact_cost": {
+        "influence_cost": 200,
+        "ap_cost": 25
+      },
+      "effect": {
+        "set_executive": "absolute_direct",
+        "pm": "no"
+      },
+      "modifier": {},
+      "conditions": {
+        "representation_eq": "democracy"
+      }
+    },
+    {
+      "id": "exec_parliamentary",
+      "icon": "textures/laws/executive/parliamentary.png",
+      "days_to_enact": 8,
+      "on_click_cost": {
+        "influence_cost": 20,
+        "ap_cost": 4
+      },
+      "on_enact_cost": {
+        "influence_cost": 150,
+        "ap_cost": 20
+      },
+      "effect": {
+        "set_executive": "parliamentary",
+        "pm": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "exec_presidential",
+      "icon": "textures/laws/executive/presidential.png",
+      "days_to_enact": 8,
+      "on_click_cost": {
+        "influence_cost": 20,
+        "ap_cost": 4
+      },
+      "on_enact_cost": {
+        "influence_cost": 150,
+        "ap_cost": 20
+      },
+      "effect": {
+        "set_executive": "presidential",
+        "pm": "no"
+      },
+      "modifier": {},
+      "conditions": {
+        "representation_in": "republic,democracy"
+      }
+    },
+    {
+      "id": "exec_anarchic",
+      "icon": "textures/laws/executive/anarchic.png",
+      "days_to_enact": 12,
+      "on_click_cost": {
+        "influence_cost": 30,
+        "ap_cost": 6
+      },
+      "on_enact_cost": {
+        "influence_cost": 250,
+        "ap_cost": 30
+      },
+      "effect": {
+        "set_executive": "anarchic",
+        "pm": "no"
+      },
+      "modifier": {},
+      "conditions": {
+        "representation_eq": "democracy"
+      }
+    },
+    {
+      "id": "exec_council_system",
+      "icon": "textures/laws/executive/council_system.png",
+      "days_to_enact": 12,
+      "on_click_cost": {
+        "influence_cost": 30,
+        "ap_cost": 6
+      },
+      "on_enact_cost": {
+        "influence_cost": 250,
+        "ap_cost": 30
+      },
+      "effect": {
+        "set_executive": "council_system",
+        "pm": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "exec_farmer_vote",
+      "icon": "textures/laws/executive/farmer_vote.png",
+      "days_to_enact": 10,
+      "on_click_cost": {
+        "influence_cost": 25,
+        "ap_cost": 5
+      },
+      "on_enact_cost": {
+        "influence_cost": 200,
+        "ap_cost": 25
+      },
+      "effect": {
+        "set_executive": "farmer_vote",
+        "pm": "yes"
+      },
+      "modifier": {},
+      "conditions": {}
+    }
+  ]
+}

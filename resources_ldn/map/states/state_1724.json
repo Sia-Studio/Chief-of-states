@@ -1,0 +1,16 @@
+{
+  "id" : "state_1724",
+  "owner" : "ARC",
+  "type" : "land",
+  "cantons" : [ 1924 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "NIK" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

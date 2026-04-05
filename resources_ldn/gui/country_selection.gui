@@ -1,0 +1,78 @@
+gui "country_selection" {
+
+ghost "layout_root" {
+        x = 0
+        y = 0
+        width = 600
+        height = 800
+    }
+
+    picture "background" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 0
+        width = 600
+        height = 800
+    }
+
+    text "title" {
+        value = "Sélection du pays"
+        x = 24
+        y = 24
+        size = 26
+    }
+
+    picture "country_flag" {
+        source = "@country_flag"
+        x = 24
+        y = 70
+        width = 160
+        height = 100
+    }
+
+    text "country_name" {
+        value = "@country_name"
+        x = 24
+        y = 190
+        size = 22
+    }
+
+    text "ruling_party" {
+        value = "Parti : @country_ruling_party"
+        x = 24
+        y = 225
+        size = 14
+    }
+
+    text "capital" {
+        value = "Capitale : @country_capital"
+        x = 24
+        y = 250
+        size = 14
+    }
+
+    text "president" {
+        value = "Président : @country_role_president"
+        x = 24
+        y = 280
+        size = 14
+    }
+
+    text "country_pm" {
+        value = "Premier ministre : @country_role_prime_minister"
+        x = 24
+        y = 305
+        size = 14
+    }
+
+    button "play_game" {
+    text = "JOUER"
+    background = "textures/gui/confirm_button.png"
+	enabled = "@country_has_selection"
+    x = 20
+    y = 420
+    width = 160
+    height = 50
+}
+
+}

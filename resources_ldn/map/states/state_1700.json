@@ -1,0 +1,16 @@
+{
+  "id" : "state_1700",
+  "owner" : "KON",
+  "type" : "land",
+  "cantons" : [ 1900 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KON" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id" : "RUA",
+  "hexa" : "#00FFFF",
+  "capital" : 508,
+  "ruling_party" : "RUA_drastist_party",
+  "characters" : [ "RUA_Dorian_Avramescu", "RUA_Roman_Karlmenu", "RUA_Anca_Petrascu", "RUA_Demetriu_Zainescu", "RUA_Mircea_Vlaicu", "RUA_Egidiu_Liiceanu", "RUA_Corneliu_Dej", "RUA_Armand_Truda" ],
+  "politics" : {
+    "parties_popularities" : {
+      "RUA_drastist_party" : 41,
+      "RUA_communist_party" : 2,
+      "RUA_reformist_socialist_party" : 8,
+      "RUA_Movement_of_radical_reforms" : 12,
+      "RUA_Party_of_Reconstruction" : 22,
+      "RUA_Party_of_national_restructuration" : 10,
+      "RUA_Resurectionist_party" : 5
+    },
+    "legal_parties" : [ "RUA_drastist_party", "RUA_communist_party", "RUA_reformist_socialist_party", "RUA_Movement_of_radical_reforms", "RUA_Party_of_Reconstruction", "RUA_Party_of_national_restructuration", "RUA_Resurectionist_party" ],
+    "illegal_parties" : [ ]
+  }
+}

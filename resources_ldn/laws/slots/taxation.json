@@ -1,0 +1,108 @@
+{
+  "slot": "taxation",
+  "default": "proportional_tax",
+  "laws": [
+    {
+      "id": "seigneurial_tax",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 100,
+      "effect": {},
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 100,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 20,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 0
+      }
+    },
+    {
+      "id": "taille",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 100,
+      "effect": {},
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 90,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 20,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 10
+      }
+    },
+    {
+      "id": "consumption_tax",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 100,
+      "effect": {},
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 20,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 20,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 20
+      }
+    },
+    {
+      "id": "proportional_tax",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 120,
+      "effect": {},
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 70,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 70,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 70
+      }
+    },
+    {
+      "id": "progressive_tax",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 150,
+      "effect": {},
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 50,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 70,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 90
+      }
+    },
+    {
+      "id": "agrarian_tax",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 130,
+      "effect": {
+        "tax_job_only": "farmer"
+      },
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 70,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 70,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 70
+      }
+    },
+    {
+      "id": "worker_tax",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 130,
+      "effect": {
+        "tax_job_only": "worker"
+      },
+      "modifier": {
+        "min_lower_class_taxes": 0,
+        "max_lower_class_taxes": 70,
+        "min_middle_class_taxes": 0,
+        "max_middle_class_taxes": 70,
+        "min_upper_class_taxes": 0,
+        "max_upper_class_taxes": 70
+      }
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+# file: resources_ldn/gui/state_info_overlay.gui
+gui "state_info_overlay" {
+
+    blocks_input = true
+
+    ghost "layout_root" {
+        x = 0
+        y = 80
+        width = 420
+        height = 640
+    }
+
+    picture "bg" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 80
+        width = 420
+        height = 640
+    }
+
+    # CLOSE
+    button "close.tab" {
+        background = "textures/gui/close_button.png"
+        x = 360
+        y = 90
+        width = 48
+        height = 48
+    }
+
+    # --------------------------------------------------
+    # INFOS
+    # --------------------------------------------------
+    text "state_id" {
+        value = "@state_id"
+        x = 16
+        y = 96
+        size = 16
+    }
+
+    text "owner_label" {
+        value = "Possesseur :"
+        x = 16
+        y = 118
+        size = 14
+    }
+
+    picture "owner_flag" {
+        source = "@state_owner_flag"
+        x = 110
+        y = 120
+        width = 26
+        height = 16
+    }
+
+    text "owner_name" {
+        value = "@state_owner_name"
+        x = 144
+        y = 118
+        size = 14
+    }
+
+    text "population" {
+        value = "Population : @state_population"
+        x = 16
+        y = 140
+        size = 14
+    }
+
+    # ✅ POP TYPES (ABS)
+    text "pop_retired" {
+        value = "Retraités : @state_pop_retired"
+        x = 16
+        y = 160
+        size = 13
+    }
+
+    text "pop_disabled" {
+        value = "Handicapés : @state_pop_disabled"
+        x = 16
+        y = 178
+        size = 13
+    }
+
+    text "pop_employed" {
+        value = "Employés : @state_pop_employed"
+        x = 16
+        y = 196
+        size = 13
+    }
+
+    text "pop_unemployed" {
+        value = "Sans-emploi : @state_pop_unemployed"
+        x = 16
+        y = 214
+        size = 13
+    }
+
+    text "pop_children" {
+        value = "Enfants : @state_pop_children"
+        x = 16
+        y = 232
+        size = 13
+    }
+
+    # --------------------------------------------------
+    # CLAIMS (AU-DESSUS DES BÂTIMENTS) ✅
+    # --------------------------------------------------
+    text "legit_title" {
+        value = "Revendications légitimes :"
+        x = 16
+        y = 252
+        size = 14
+    }
+
+    list "state.legitimate_claims" {
+
+        x = 16
+        y = 270
+        width = 388
+
+        slot_height = 22
+        slot_width = 26
+        slot_spacing_x = 6
+        slot_spacing_y = 0
+
+        maxXslot = 10
+        maxYslot = 1
+
+        count = "@state.legitimate_claims.count"
+
+        block {
+            picture "flag" {
+                source = "@state.legitimate_claims.@i.flag"
+                x = 0
+                y = 3
+                width = 26
+                height = 16
+            }
+        }
+    }
+
+    text "fragile_title" {
+        value = "Revendications fragiles :"
+        x = 16
+        y = 300
+        size = 14
+    }
+
+    list "state.fragile_claims" {
+        x = 16
+        y = 318
+        width = 388
+
+        slot_height = 22
+        slot_spacing_y = 2
+
+        maxXslot = 1
+        maxYslot = 3
+
+        count = "@state.fragile_claims.count"
+
+        block {
+            picture "flag" {
+                source = "@state.fragile_claims.@i.flag"
+                x = 0
+                y = 3
+                width = 26
+                height = 16
+            }
+
+            text "name" {
+                value = "@state.fragile_claims.@i.name"
+                x = 34
+                y = 2
+                size = 14
+            }
+        }
+    }
+
+    # ==================================================
+    # ✅ ZONE BÂTIMENTS (DESCENDUE)
+    # ==================================================
+    picture "buildings_zone_bg" {
+        source = "textures/gui/background.png"
+        x = 8
+        y = 430
+        width = 404
+        height = 210
+    }
+
+    text "buildings_line" {
+        value = "Bâtiments : @state_buildings_total / @state_max_slot"
+        x = 16
+        y = 434
+        size = 14
+    }
+
+    text "buildings_title" {
+        value = "Liste des bâtiments :"
+        x = 16
+        y = 454
+        size = 14
+    }
+
+    list "state_buildings" {
+
+        x = 16
+        y = 474
+        width = 388
+		height = 190
+
+        slot_height = 24
+        slot_spacing_y = 2
+
+        maxXslot = 1
+        maxYslot = 12
+
+        count = "@state_buildings.count"
+
+        block {
+
+            picture "icon" {
+                source = "@state_buildings.@i.icon"
+                x = 0
+                y = 2
+                width = 20
+                height = 20
+            }
+
+            text "name" {
+                value = "@state_buildings.@i.name"
+                x = 26
+                y = 4
+                size = 13
+            }
+
+            text "counts" {
+                value = "@state_buildings.@i.built / +@state_buildings.@i.queued"
+                x = 300
+                y = 4
+                size = 13
+            }
+        }
+    }
+
+    # --------------------------------------------------
+    # ✅ RETROCEDE (reste dans le panel)
+    # --------------------------------------------------
+    button "retrocede.open" {
+        value = "Rétrocéder"
+        background = "textures/gui/button.png"
+        x = 16
+        y = 380
+        width = 140
+        height = 28
+        visible = "@state_retrocede_visible"
+    }
+}

@@ -1,0 +1,32 @@
+{
+  "characters": [
+    {
+      "id": "SWA_Callixto_Arias",
+      "first_name": "Callixto",
+      "last_name": "Arias",
+      "gender": "male",
+      "portrait": "textures/characters/SWA/Portrait_SWA_Callixto_Arias.png",
+      "country": "SWA",
+      "party": "SWA_popular_party",
+      "roles": ["pm"],
+      "traits": ["charismatic", "strategist"],
+      "age": 47,
+      "popularity": 0.63,
+      "biography": "Simon Sheda est une figure politique influente du Wanesting."
+    },
+    {
+      "id": "SWA_Carlos_Alfonso_de_Sepiecia_Antina",
+      "first_name": "Carlos Alfonso II",
+      "last_name": "de Sepiecia Antina",
+      "gender": "male",
+      "portrait": "textures/characters/SWA/Portrait_SWA_Carlos_Alfonso_II_de_Sepiecia_Antina.png",
+      "country": "SWA",
+      "party": "SWA_popular_party",
+      "roles": ["monarch"],
+      "traits": ["iron_fist", "bureaucrat"],
+      "age": 64,
+      "popularity": 0.71,
+      "biography": "Teodor Jerdan est l'actuel président du Wanesting."
+    }
+	]
+}

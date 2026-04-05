@@ -1,0 +1,121 @@
+gui "market" {
+
+  blocks_input = true
+
+  ghost "layout_root" {
+    x = 0
+    y = 157
+    width = 600
+    height = 1000
+  }
+
+  picture "background" {
+    source = "textures/gui/background.png"
+    x = 0
+    y = 157
+    width = 600
+    height = 1000
+  }
+
+  button "nav.market" {
+    x = 10
+    y = 170
+    width = 120
+    height = 36
+    background = "textures/gui/button.png"
+    action = "open.market"
+  }
+
+  button "nav.market_trade" {
+    x = 200
+    y = 170
+    width = 200
+    height = 36
+    background = "textures/gui/button.png"
+    action = "open.market_trade"
+  }
+
+  list "market.resources" {
+    x = 40
+    y = 240
+    width = 520
+    height = 780
+
+    slot_height = 98
+    slot_spacing_y = 12
+    count = "@market.resources.count"
+
+    block {
+      picture "res_icon" {
+        x = 0
+        y = 4
+        width = 64
+        height = 64
+        source = "@market.resources.@i.icon"
+      }
+
+      text "res_name" {
+        x = 78
+        y = 14
+        value = "@market.resources.@i.id"
+        size = 18
+      }
+
+      text "res_stock" {
+        x = 200
+        y = 14
+        value = "Stock: @market.resources.@i.stock"
+        size = 18
+      }
+
+      text "res_export" {
+  x = 330
+  y = 14
+  value = "Export: @market.resources.@i.export_value%  (@market.resources.@i.export_amount)"
+  size = 18
+}
+
+text "res_duty" {
+  x = 330
+  y = 34
+  value = "Duty: @market.resources.@i.custom_duty_value%"
+  size = 16
+}
+
+text "res_cost" {
+  x = 200
+  y = 78
+  value = "Cost: @market.resources.@i.cost_current (base @market.resources.@i.cost_base)"
+  size = 16
+}
+
+slider "duty_slider" {
+  x = 260
+  y = 52
+  width = 250
+  height = 18
+
+  min = "@market.resources.@i.custom_duty_min"
+  max = "@market.resources.@i.custom_duty_max"
+  step = "1"
+
+  bind = "market.resources.@i.custom_duty_value"
+  action = "market.custom_duty.@i"
+}
+
+      slider "export_slider" {
+        x = 260
+        y = 30
+        width = 250
+        height = 18
+
+        min = "@market.resources.@i.export_min"
+        max = "@market.resources.@i.export_max"
+        step = "1"
+
+        bind = "market.resources.@i.export_value"
+        action = "market.export.@i"
+      }
+    }
+  }
+}

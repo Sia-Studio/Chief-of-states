@@ -1,0 +1,51 @@
+decision = {
+
+	id = emeulette
+    category = political_reforms
+
+    cost = {
+        political_power = 50
+    }
+
+    visible = {
+        #not = { has_country_flag = universal_suffrage }
+    }
+
+    allow = {
+        #stability > 45
+		has_country_flag = universal_suffrage
+		}
+
+    effects = {
+       set_president = WAN_Lazalo_Kivund
+    }
+
+    cooldown_days = 365
+    once = yes
+}
+
+decision = {
+
+ id = albert
+    category = political_reforms
+
+    cost = {
+
+    }
+
+    visible = {
+        #not = { has_country_flag = universal_suffrage }
+    }
+
+    allow = {
+        #stability > 45
+    }
+
+    effects = {
+		red_screen_filter = yes
+		set_president = WAN_Lazalo_Kivund
+    }
+
+    cooldown_days = 365
+    once = yes
+}

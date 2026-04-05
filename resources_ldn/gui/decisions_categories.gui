@@ -1,0 +1,84 @@
+gui "decisions_categories" {
+
+    ghost "layout_root" {
+        x = 0
+        y = 100
+        width = 510
+        height = 1020
+    }
+
+    picture "background" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 100
+        width = 510
+        height = 1020
+    }
+
+    text "title" {
+        value = "Décisions"
+        x = 40
+        y = 140
+        size = 50
+    }
+
+    button "close.decisions_categories" {
+        x = 445
+        y = 100
+        width = 64
+        height = 64
+        background = "textures/gui/close_button.png"
+        action = "close.decisions_categories"
+    }
+
+    list "decision_categories" {
+
+        x = 10
+        y = 180
+
+        width  = 330
+        height = 700
+
+        slot_height = 90
+        slot_spacing_y = 20
+
+        maxslot = 7
+        count = "@decision_categories.count"
+
+        block {
+
+            picture "category_bg" {
+                source = "@decision_categories.@i.background"
+                x = 0
+                y = 0
+                width  = 330
+                height = 90
+            }
+
+            picture "category_icon" {
+                source = "@decision_categories.@i.icon"
+                x = 10
+                y = 13
+                width = 64
+                height = 64
+            }
+
+            text "category_name" {
+                value = "@decision_categories.@i.name"
+                x = 90
+                y = 35
+                size = 18
+            }
+
+            button "decision_categories.select_category.@i" {
+    x = 0
+    y = 0
+    width  = 330
+    height = 90
+    action = "decision_categories.select_category.@i"
+    transparent = true
+}
+
+        }
+    }
+}

@@ -1,0 +1,161 @@
+# ===============================
+# TIME BAR OVERLAY
+# ===============================
+gui "timebar" {
+
+    ghost "layout_root" {
+        anchor = right_bottom
+        x = -10
+        y = -108
+        width = 620
+        height = 98
+    }
+
+    picture "timebar_bg" {
+        anchor = right_bottom
+        x = -10
+        y = -58
+        width = 620
+        height = 48
+        source = "textures/gui/timebar_bg.png"
+    }
+
+    button "time.pause_toggle" {
+        anchor = right_bottom
+        x = -580
+        y = -54
+        width = 40
+        height = 40
+        background = "@time_pause_icon"
+    }
+
+    button "time.speed.1" {
+        anchor = right_bottom
+        x = -560
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_1"
+    }
+
+    button "time.speed.2" {
+        anchor = right_bottom
+        x = -530
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_2"
+    }
+
+    button "time.speed.3" {
+        anchor = right_bottom
+        x = -500
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_3"
+    }
+
+    button "time.speed.4" {
+        anchor = right_bottom
+        x = -470
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_4"
+    }
+
+    button "time.speed.5" {
+        anchor = right_bottom
+        x = -440
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_5"
+    }
+
+    button "time.speed.6" {
+        anchor = right_bottom
+        x = -410
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_6"
+    }
+
+    button "time.speed.7" {
+        anchor = right_bottom
+        x = -380
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_7"
+    }
+
+    button "time.speed.8" {
+        anchor = right_bottom
+        x = -350
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_8"
+    }
+
+    button "time.speed.9" {
+        anchor = right_bottom
+        x = -320
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_9"
+    }
+
+    button "time.speed.10" {
+        anchor = right_bottom
+        x = -290
+        y = -58
+        width = 28
+        height = 28
+        background = "@time_speed_10"
+    }
+
+    text "time.clock" {
+        anchor = right_bottom
+        x = -250
+        y = -80
+        value = "@time_year-@time_month-@time_day  @time_hour:@time_minute"
+        size = 36
+    }
+
+    # ==================================================
+    # MAP MODES / POLITICAL OVERLAY CONTROLS
+    # Sous la timebar (repère anchor right_bottom)
+    # ==================================================
+
+    picture "map_modes_bg" {
+        anchor = right_bottom
+        x = -10
+        y = -108
+        width = 96
+        height = 40
+        source = "textures/gui/timebar_bg.png"
+    }
+
+    button "map.overlay.political.disable" {
+        anchor = right_bottom
+        x = -88
+        y = -104
+        width = 32
+        height = 32
+        background = "textures/gui/map_mode_terrain.png"
+    }
+
+    button "map.overlay.political.enable" {
+        anchor = right_bottom
+        x = -48
+        y = -104
+        width = 32
+        height = 32
+        background = "textures/gui/map_mode_countries.png"
+    }
+}

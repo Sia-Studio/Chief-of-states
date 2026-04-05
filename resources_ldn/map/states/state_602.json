@@ -1,0 +1,16 @@
+{
+  "id" : "state_602",
+  "owner" : "MED",
+  "type" : "land",
+  "cantons" : [ 686 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "RIA" ],
+  "fragile_claim" : [ "MED" ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

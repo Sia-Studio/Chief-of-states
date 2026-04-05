@@ -1,0 +1,233 @@
+[
+  {
+    "name": "Agrarianism",
+    "description": "Idéologie centrée sur la liberté individuelle, les droits humains, l'économie de marché et la limitation du rôle de l'État."
+  },
+  {
+    "name": "Communism",
+    "description": "Doctrine prônant l'abolition de la propriété privée, une société sans classes et une économie planifiée."
+  },
+  {
+    "name": "Nationalism",
+    "description": "Idéologie centrée sur la défense de la nation, de sa souveraineté, de sa culture et de son identité."
+  },
+  {
+    "name": "Fascism",
+    "laws": {
+      "representation": {
+        "rep_monarchy": 0,
+        "rep_oligarchy": 50,
+        "rep_republic": 10,
+		"rep_democracy": -100,
+		"rep_dictatorship": 100,
+		"rep_theocracy": 0
+      },
+      "executive_power": {
+        "exec_absolute": 100,
+        "exec_absolute_direct": -100,
+        "exec_parliamentary": -75,
+		"exec_presidential": 20,
+        "exec_anarchic": -100,
+		"exec_council_system": -100,
+        "exec_farmer_vote": -100
+      },
+      "suffrage_type": {
+        "suffrage_direct": -75,
+        "suffrage_censitary": 20,
+        "suffrage_corporatocracy": 60,
+		"suffrage_cooperative": -100,
+        "suffrage_electoral_college": 20,
+		"suffrage_clerical": 0,
+		"suffrage_no_suffrage": 100
+      },
+      "party_plurality": {
+        "parties_one": 100,
+        "parties_two": -80,
+        "parties_multi": -120
+      }
+    }
+  },
+  {
+    "name": "Liberalism",
+    "laws": {
+      "representation": {
+        "rep_monarchy": -10,
+        "rep_oligarchy": -75,
+        "rep_republic": 50,
+		"rep_democracy": 50,
+		"rep_dictatorship": -100,
+		"rep_theocracy": -100
+      },
+      "executive_power": {
+        "exec_absolute": -100,
+        "exec_absolute_direct": 10,
+        "exec_parliamentary": 100,
+		"exec_presidential": 75,
+        "exec_anarchic": -100,
+		"exec_council_system": -100,
+        "exec_farmer_vote": -100
+      },
+      "suffrage_type": {
+        "suffrage_direct": 100,
+        "suffrage_censitary": 75,
+        "suffrage_corporatocracy": 10,
+		"suffrage_cooperative": -100,
+        "suffrage_electoral_college": 75,
+		"suffrage_clerical": -100,
+		"suffrage_no_suffrage": -100
+      },
+      "party_plurality": {
+        "parties_one": -100,
+        "parties_two": 50,
+        "parties_multi": 100
+      }
+    }
+  },
+  {
+    "name": "Drastism",
+    "laws": {
+      "representation": {
+        "rep_monarchy": 0,
+        "rep_oligarchy": -75,
+        "rep_republic": 100,
+		"rep_democracy": 100,
+		"rep_dictatorship": -100,
+		"rep_theocracy": -100
+      },
+      "executive_power": {
+        "exec_absolute": -100,
+        "exec_absolute_direct": 40,
+        "exec_parliamentary": 100,
+		"exec_presidential": 75,
+        "exec_anarchic": -10,
+		"exec_council_system": -10,
+        "exec_farmer_vote": -10
+      },
+      "suffrage_type": {
+        "suffrage_direct": 100,
+        "suffrage_censitary": 50,
+        "suffrage_corporatocracy": -75,
+		"suffrage_cooperative": -50,
+        "suffrage_electoral_college": 50,
+		"suffrage_clerical": -100,
+		"suffrage_no_suffrage": -100
+      },
+      "party_plurality": {
+        "parties_one": -100,
+        "parties_two": 50,
+        "parties_multi": 100
+      }
+    }
+  },
+  {
+    "name": "Conservatism",
+    "laws": {
+      "representation": {
+        "rep_monarchy": 80,
+        "rep_oligarchy": 20,
+        "rep_republic": 100,
+		"rep_democracy": 0,
+		"rep_dictatorship": -50,
+		"rep_theocracy": -50
+      },
+      "executive_power": {
+        "exec_absolute": -50,
+        "exec_absolute_direct": -100,
+        "exec_parliamentary": 50,
+		"exec_presidential": 100,
+        "exec_anarchic": -100,
+		"exec_council_system": -100,
+        "exec_farmer_vote": -100
+      },
+      "suffrage_type": {
+        "suffrage_direct": 75,
+        "suffrage_censitary": 100,
+        "suffrage_corporatocracy": 50,
+		"suffrage_cooperative": -100,
+        "suffrage_electoral_college": 100,
+		"suffrage_clerical": -50,
+		"suffrage_no_suffrage": -50
+      },
+      "party_plurality": {
+        "parties_one": -50,
+        "parties_two": 100,
+        "parties_multi": 50
+      }
+    }
+  },
+  {
+    "name": "Reactionism",
+    "laws": {
+      "representation": {
+        "rep_monarchy": 100,
+        "rep_oligarchy": 100,
+        "rep_republic": -10,
+		"rep_democracy": -100,
+		"rep_dictatorship": 100,
+		"rep_theocracy": 20
+      },
+      "executive_power": {
+        "exec_absolute": 100,
+        "exec_absolute_direct": -100,
+        "exec_parliamentary": -100,
+		"exec_presidential": 100,
+        "exec_anarchic": -200,
+		"exec_council_system": -200,
+        "exec_farmer_vote": -200
+      },
+      "suffrage_type": {
+        "suffrage_direct": -50,
+        "suffrage_censitary": 50,
+        "suffrage_corporatocracy": 50,
+		"suffrage_cooperative": -100,
+        "suffrage_electoral_college": -10,
+		"suffrage_clerical": -50,
+		"suffrage_no_suffrage": 75
+      },
+      "party_plurality": {
+        "parties_one": 100,
+        "parties_two": -50,
+        "parties_multi": -100
+      }
+    }
+  },
+  {
+    "name": "Monarchism",
+    "laws": {
+      "representation": {
+        "rep_monarchy": 1000,
+        "rep_oligarchy": 20,
+        "rep_republic": -120,
+		"rep_democracy": -120,
+		"rep_dictatorship": 20,
+		"rep_theocracy": 40
+      }
+    }
+  },
+   {
+    "name": "Moderantism"
+  },
+  {
+    "name": "Social_democracy"
+  },
+  {
+    "name": "Anarchism",
+    "description": "Idéologie prônant l'abolition de l'État et de toute forme d'autorité imposée, afin de créer une société libre et autogérée."
+  },
+  {
+    "name": "Ecologism",
+    "description": "Idéologie centrée sur la protection de l'environnement, la durabilité, la réduction de l'empreinte humaine et la justice écologique."
+  },
+  {
+    "name": "Libertarianism",
+    "description": "Idéologie défendant une liberté maximale, un État minimal et une opposition forte aux réglementations et interventions publiques."
+  },
+  {
+    "name": "Radicalism",
+    "description": "Idéologie défendant une liberté maximale, un État minimal et une opposition forte aux réglementations et interventions publiques."
+  },
+  {
+    "name": "Technocracy",
+    "description": "Idéologie dans laquelle le pouvoir serait confié à des experts scientifiques ou techniques pour optimiser la société."
+  }
+]

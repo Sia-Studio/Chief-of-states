@@ -1,0 +1,484 @@
+# file: resources_ldn/gui/policy.gui
+gui "policy" {
+
+  blocks_input = true
+
+  ghost "layout_root" {
+    x = 0
+    y = 106
+    width = 600
+    height = 974
+  }
+
+  picture "background" {
+    source = "textures/gui/background.png"
+    x = 0
+    y = 106
+    width = 600
+    height = 974
+  }
+
+  text "title_text" {
+    value = "POLITIQUE"
+    x = 20
+    y = 114
+    size = 22
+  }
+
+  text "dynamic_text" {
+    value = "@country_name"
+    x = 20
+    y = 141
+    size = 18
+  }
+
+  text "government_regime_text" {
+    value = "@policy.gov.name"
+    x = 20
+    y = 163
+    size = 14
+  }
+
+  button "close.gui" {
+    background = "textures/gui/close_button.png"
+    x = 540
+    y = 116
+    width = 48
+    height = 48
+  }
+
+  block {
+    x = 0
+    y = 174
+
+    picture "policy_bg" {
+      source = "textures/gui/policy_button_background.png"
+      x = 0
+      y = 0
+      width = 600
+      height = 60
+    }
+
+    button "open_tab.national_situation" {
+      text = "Situation nationale"
+      background = "textures/gui/policy_button.png"
+      x = 10
+      y = 2
+      width = 180
+      height = 55
+    }
+
+    button "open_tab.advisors" {
+      text = "Conseillers"
+      background = "textures/gui/policy_button.png"
+      x = 210
+      y = 2
+      width = 180
+      height = 55
+    }
+
+    button "open_tab.laws" {
+      text = "Lois"
+      background = "textures/gui/policy_button.png"
+      x = 410
+      y = 2
+      width = 180
+      height = 55
+    }
+  }
+
+  picture "prime_minister_office_picture" {
+    source = "textures/offices/prime_minister_office.png"
+    x = 40
+    y = 244
+    width = 166
+    height = 208
+  }
+
+  picture "pm_portrait" {
+    source = "@character_pm_portrait"
+    x = 40
+    y = 244
+    width = 166
+    height = 208
+  }
+
+  button "pm_portrait_click" {
+  x = 40
+  y = 244
+  width = 166
+  height = 208
+  transparent = true
+  right_click_action = "@character_second_open_action"
+  tooltip = "Clic droit : ouvrir la fiche du personnage"
+}
+
+  text "pm_role_label" {
+    value = "@character_second_label"
+    x = 40
+    y = 459
+    size = 14
+  }
+
+  text "pm_name_label" {
+    value = "@character_pm_name"
+    x = 40
+    y = 477
+    size = 16
+    max_width = 170
+  }
+
+  picture "head_office_picture" {
+   source = "textures/offices/presidential_office.png"
+    x = 394
+    y = 244
+    width = 166
+    height = 208
+  }
+
+  picture "head_portrait" {
+    source = "@character_head_portrait"
+    x = 394
+    y = 244
+    width = 166
+    height = 208
+  }
+
+  button "head_portrait_click" {
+  x = 394
+  y = 244
+  width = 166
+  height = 208
+  transparent = true
+  right_click_action = "@character_head_open_action"
+  tooltip = "Clic droit : ouvrir la fiche du personnage"
+}
+
+  text "head_role_label" {
+    value = "@character_head_label"
+    x = 394
+    y = 459
+    size = 14
+  }
+
+  text "head_name_label" {
+    value = "@character_head_name"
+    x = 394
+    y = 477
+    size = 16
+    max_width = 170
+  }
+
+  half_donut "public_support_donut" {
+    x = 40
+    y = 501
+    width = 220
+    height = 110
+    side = left
+    data = "donut.public_support"
+  }
+
+  half_donut "political_force_donut" {
+    x = 340
+    y = 501
+    width = 220
+    height = 110
+    side = right
+    data = "donut.political_force"
+  }
+
+  text "public_support_label" {
+    value = "Soutien public"
+    x = 70
+    y = 611
+    size = 14
+  }
+
+  text "political_force_label" {
+    value = "Force politique"
+    x = 370
+    y = 611
+    size = 14
+  }
+
+  text "legal_title" {
+    value = "PARTIS LEGAUX"
+    x = 20
+    y = 635
+    size = 14
+  }
+
+  text "illegal_title" {
+    value = "PARTIS ILLEGAUX"
+    x = 310
+    y = 635
+    size = 14
+  }
+
+  list "politics.legal" {
+    x = 10
+    y = 660
+    width = 275
+    height = 182
+    slot_height = 22
+    slot_spacing_y = 0
+    count = "@politics.legal.count"
+    scroll_y = "policy.legal.scrollY"
+
+    block {
+
+      picture "slot_bg" {
+        source = "@politics.legal.@i.slot_background"
+        x = 0
+        y = 0
+        width = 270
+        height = 22
+      }
+
+      button "politics.legal.open_btn" {
+        x = 0
+        y = 0
+        width = 270
+        height = 22
+        transparent = true
+        action = "politics.party.open.@politics.legal.@i.id"
+        tooltip = "@politics.legal.@i.status_tooltip"
+      }
+
+      party_color "politics.legal.@i.id" {
+        x = 8
+        y = 5
+      }
+
+      text "party_name" {
+        value = "@politics.legal.@i.party_name"
+        x = 30
+        y = 4
+        size = 14
+      }
+
+      button "politics.legal.@i.coalition_btn" {
+        background = "@politics.legal.@i.coalition_btn_background"
+        x = 138
+        y = 2
+        width = 18
+        height = 18
+        action = "@politics.legal.@i.coalition_btn_action"
+        enabled = "@politics.legal.@i.coalition_btn_enabled"
+        tooltip = "@politics.legal.@i.coalition_btn_text"
+      }
+
+      button "politics.legal.@i.ban_btn" {
+        background = "@politics.legal.@i.ban_btn_background"
+        x = 160
+        y = 2
+        width = 18
+        height = 18
+        action = "@politics.legal.@i.ban_btn_action"
+        enabled = "@politics.legal.@i.ban_btn_enabled"
+        tooltip = "Interdire"
+      }
+
+      text "support" {
+        value = "@politics.legal.@i.support"
+        x = 190
+        y = 4
+        size = 12
+      }
+
+      text "force" {
+        value = "@politics.legal.@i.force"
+        x = 232
+        y = 4
+        size = 12
+      }
+    }
+  }
+
+  scrollbar "policy.legal.scrollbar" {
+    x = 288
+    y = 660
+    width = 10
+    height = 182
+    bind = "policy.legal.scrollY"
+    target = "politics.legal"
+  }
+
+  list "politics.illegal" {
+    x = 305
+    y = 660
+    width = 275
+    height = 182
+    slot_height = 22
+    slot_spacing_y = 0
+    count = "@politics.illegal.count"
+    scroll_y = "policy.illegal.scrollY"
+
+    block {
+
+      picture "slot_bg" {
+        source = "@politics.illegal.@i.slot_background"
+        x = 0
+        y = 0
+        width = 270
+        height = 22
+      }
+
+      button "politics.illegal.@i.open" {
+        x = 0
+        y = 0
+        width = 270
+        height = 22
+        transparent = true
+        action = "politics.party.open.@politics.illegal.@i.id"
+        tooltip = "@politics.illegal.@i.status_tooltip"
+      }
+
+      party_color "politics.illegal.@i.id" {
+        x = 8
+        y = 5
+      }
+
+      text "party_name" {
+        value = "@politics.illegal.@i.party_name"
+        x = 28
+        y = 4
+        size = 14
+      }
+
+      button "politics.illegal.@i.legalize_btn" {
+        background = "textures/gui/policy_button.png"
+        x = 138
+        y = 2
+        width = 18
+        height = 18
+        action = "@politics.illegal.@i.legalize_btn_action"
+        tooltip = "Légaliser"
+      }
+
+      text "support" {
+        value = "@politics.illegal.@i.support"
+        x = 190
+        y = 4
+        size = 12
+      }
+    }
+  }
+
+  scrollbar "policy.illegal.scrollbar" {
+    x = 583
+    y = 660
+    width = 10
+    height = 182
+    bind = "policy.illegal.scrollY"
+    target = "politics.illegal"
+  }
+
+  text "np_cat_title" {
+    value = "PROJETS NATIONAUX :"
+    x = 20
+    y = 920
+    size = 14
+  }
+
+  list "policy.np_categories" {
+    x = 10
+    y = 945
+    width = 580
+    height = 120
+    slot_height = 54
+    slot_spacing_y = 6
+    count = "@policy.np_categories.count"
+    scroll_y = "policy.np_categories.scrollY"
+
+    block {
+
+      picture "slot_bg" {
+        source = "textures/gui/policy_button_background.png"
+        x = 0
+        y = 0
+        width = 580
+        height = 54
+      }
+
+      picture "icon_frame" {
+        source = "textures/gui/focus_icon_frame.png"
+        x = 8
+        y = 3
+        width = 48
+        height = 48
+      }
+
+      picture "icon" {
+        source = "@policy.np_categories.@i.icon"
+        x = 8
+        y = 3
+        width = 48
+        height = 48
+      }
+
+      text "name" {
+        value = "@policy.np_categories.@i.name"
+        x = 66
+        y = 8
+        size = 16
+      }
+
+      text "status" {
+        value = "@policy.np_categories.@i.time"
+        x = 66
+        y = 26
+        size = 13
+      }
+
+      text "avail" {
+        value = "Dispo: @policy.np_categories.@i.available_count"
+        x = 420
+        y = 26
+        size = 13
+      }
+
+      picture "np_progress_bg" {
+        source = "textures/gui/progress_bar_bg.png"
+        x = 66
+        y = 44
+        width = 320
+        height = 8
+      }
+
+      picture "np_progress_fill" {
+        source = "textures/gui/progress_bar_fill.png"
+        x = 66
+        y = 44
+        width = "@policy.np_categories.@i.progress_px"
+        height = 8
+      }
+
+      text "np_progress_text" {
+        value = "@policy.np_categories.@i.progress_label"
+        x = 392
+        y = 38
+        size = 12
+      }
+
+      button "np_cat_open" {
+        x = 0
+        y = 0
+        width = 580
+        height = 54
+        transparent = true
+        action = "open.national_projects"
+        tooltip = "&national_projects_tooltip"
+      }
+    }
+  }
+
+  scrollbar "policy.np_categories.scrollbar" {
+    x = 590
+    y = 945
+    width = 10
+    height = 120
+    bind = "policy.np_categories.scrollY"
+    target = "policy.np_categories"
+  }
+}

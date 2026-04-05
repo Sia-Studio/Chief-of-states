@@ -1,0 +1,23 @@
+event = {
+  id = test_event
+
+immediate = {
+  add_stability = -5
+}
+
+conditions = {
+
+}
+
+is_triggered_only = yes
+
+once = yes
+
+option = {
+  name = "OK"
+  add_influence = 50
+  state_1451 = {
+  set_owner = ESK
+}
+}
+}

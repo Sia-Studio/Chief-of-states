@@ -1,0 +1,22 @@
+{
+  "id" : "KNA",
+  "hexa" : "#DFDA11",
+  "capital" : 709,
+  "ruling_party" : "party_liberal",
+  "characters" : [ ],
+  "politics" : {
+    "parties_popularities" : {
+      "party_liberal" : 10,
+      "party_conservative" : 10,
+      "party_workers" : 10,
+      "party_green" : 10,
+      "party_fascist" : 10,
+      "party_agrarian" : 10,
+      "party_drastist" : 10,
+      "party_communist" : 10,
+      "party_radical" : 10
+    },
+    "legal_parties" : [ "party_drastist", "party_communist", "party_workers", "party_radical", "party_liberal", "party_conservative", "party_fascist", "party_agrarian", "party_green" ],
+    "illegal_parties" : [ ]
+  }
+}

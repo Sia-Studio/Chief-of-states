@@ -1,0 +1,7 @@
+| Pattern      | Effet              |
+| ------------ | ------------------ |
+| `open_xxx`   | Ouvre `xxx.gui`    |
+| `close`      | Ferme la GUI       |
+| `select_xxx` | Sélection logique  |
+| `action_xxx` | Action de gameplay |
+| `debug_xxx`  | Dev only           |

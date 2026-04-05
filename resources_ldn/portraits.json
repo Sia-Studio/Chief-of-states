@@ -1,0 +1,84 @@
+{
+  "portraits": [
+    {
+      "id": "generic_male_01",
+      "path": "textures/characters/generic/Portrait_Generic_Advisor_01.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_02",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_02.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_03",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_03.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_04",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_04.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_05",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_05.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_06",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_06.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_07",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_07.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_male_08",
+      "path": "textures/characters/generic/Portrait_Generic_Yamania_Advisor_08.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    },
+	{
+      "id": "generic_Australisian_male_01",
+      "path": "textures/characters/generic/Australis/Portrait_Generic_Australis_Advisor_01.png",
+      "gender": "MALE",
+      "age_min": 35,
+      "age_max": 65,
+      "graphical_civilian_culture": "Wensh"
+    },
+    {
+      "id": "generic_female_01",
+      "path": "textures/characters/generic/Portrait_Generic_Advisor_01.png",
+      "gender": "FEMALE",
+      "age_min": 30,
+      "age_max": 60,
+      "graphical_civilian_culture": "GENERIC_CULTURE"
+    }
+  ]
+}

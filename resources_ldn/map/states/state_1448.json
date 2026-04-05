@@ -1,0 +1,16 @@
+{
+  "id" : "state_1448",
+  "owner" : "DUL",
+  "type" : "land",
+  "cantons" : [ 1614 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "DUL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

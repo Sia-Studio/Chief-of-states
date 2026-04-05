@@ -1,0 +1,60 @@
+{
+  "parties": [
+	{
+      "id": "ARC_democrat_party",
+      "color": "#4545D1",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": -20
+    },
+	{
+      "id": "ARC_republican_party",
+      "color": "#D54542",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Conservatism",
+      "position": 20
+    },
+	{
+      "id": "ARC_socialist_party_of_arcand_union",
+      "color": "#D641D2",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": -40
+    },
+	{
+      "id": "ARC_jade_party",
+      "color": "#44D273",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Drastism",
+      "position": -60
+    },
+	{
+      "id": "ARC_league_of_national_renew",
+      "color": "#B67661",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 100
+    },
+	{
+      "id": "ARC_work_party",
+      "color": "#843E3E",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Communism",
+      "position": -100
+    },
+	{
+      "id": "ARC_theocratic_league",
+      "color": "#887785",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 90
+    },
+	{
+      "id": "ARC_tea_party",
+      "color": "#F5C810",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Libertarianism",
+      "position": 80
+    }
+  ]
+}

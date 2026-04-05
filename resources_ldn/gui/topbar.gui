@@ -1,0 +1,160 @@
+# ===============================
+# TOP BAR OVERLAY
+# ===============================
+gui "topbar" {
+
+ghost "layout_root" {
+        x = 0
+        y = 0
+        width = 1920
+        height = 104
+    }
+
+picture "topbar_bg" {
+    x = 0
+    y = 0
+    width = 1920
+    height = 53
+    source = "textures/gui/topbar.png"
+}
+
+picture "sub_topbar_bg" {
+    x = 0
+    y = 53
+    width = 1000
+    height = 53
+    source = "textures/gui/sub_topbar.png"
+}
+
+picture "country_flag" {
+    x = 0
+    y = 0
+    width = 192
+    height = 104
+    source = "@country_flag"
+}
+
+# ===============================
+# SUB TOPBAR VARIABLES
+# ===============================
+
+text "stability" {
+    value = "Stabilité : @stability%"
+    x = 210
+    y = 86
+}
+
+text "war_support" {
+    value = "Soutien guerre : @war_support%"
+    x = 380
+    y = 86
+}
+
+text "legitimacy" {
+    value = "Légitimité : @legitimacy%"
+    x = 580
+    y = 86
+}
+
+text "political_influence" {
+    value = "Influence : @political_influence"
+    x = 760
+    y = 86
+}
+
+text "admin_points" {
+    value = "Admin : @admin_points"
+    x = 920
+    y = 86
+}
+
+# ===============================
+# MAIN BUTTONS
+# ===============================
+
+button "open.policy" {
+    text = "Politique"
+    x = 192
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background.png"
+}
+
+button "open.economy" {
+    text = "Economie"
+    x = 384
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background_alternate.png"
+}
+
+button "open.market" {
+    text = "Marché"
+    x = 576
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background.png"
+}
+
+button "open.territories" {
+    text = "Territoires"
+    x = 768
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background_alternate.png"
+}
+
+button "open.army" {
+    text = "Armée"
+    x = 960
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background.png"
+}
+
+button "open.buildings" {
+    text = "Construction"
+    x = 1344
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background.png"
+    action = "open.buildings"
+}
+
+button "open.population" {
+    text = "Population"
+    x = 1536
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background_alternate.png"
+    action = "open.population"
+}
+
+
+
+# button "open.decisions_categories" {
+#     text = "Decisions"
+#    x = 1152
+#    y = 0
+#    width = 192
+#    height = 53
+#    background = "textures/gui/topbar_background_alternate.png"
+# }
+
+button "decisions_open.decisions_categories" {
+    text = "Decisions"
+    x = 1152
+    y = 0
+    width = 192
+    height = 53
+    background = "textures/gui/topbar_background_alternate.png"
+}
+
+}

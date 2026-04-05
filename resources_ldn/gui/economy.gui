@@ -1,0 +1,130 @@
+gui "economy" {
+
+    ghost "layout_root" {
+        x = 0
+        y = 100
+        width = 800
+        height = 1000
+    }
+
+    picture "bg" {
+        x = 0
+        y = 100
+        width = 800
+        height = 1000
+        source = "textures/gui/background.png"
+    }
+
+    text "title" {
+        x = 20
+        y = 120
+        value = "ÉCONOMIE"
+        size = 32
+    }
+
+    text "money" {
+        x = 20
+        y = 170
+        value = "Argent : @money"
+        size = 20
+    }
+
+    # ==========================================================
+    # TAXES — CLASSE INFÉRIEURE
+    # ==========================================================
+
+    text "tax_lower_label" {
+        x = 20
+        y = 220
+        value = "Taxes classe inférieure : @economy.tax.lower% (min=@economy.tax.lower.min max=@economy.tax.lower.max)"
+        size = 16
+    }
+
+    slider "tax_lower" {
+        x = 20
+        y = 245
+        width = 300
+        height = 18
+
+        min = @economy.tax.lower.min
+        max = @economy.tax.lower.max
+        step = 1
+
+        bind = "economy.tax.lower"
+        action = "economy.set_tax.lower"
+    }
+
+    # ==========================================================
+    # TAXES — CLASSE MOYENNE
+    # ==========================================================
+
+    text "tax_middle_label" {
+        x = 20
+        y = 285
+        value = "Taxes classe moyenne : @economy.tax.middle% (min=@economy.tax.middle.min max=@economy.tax.middle.max)"
+        size = 16
+    }
+
+    slider "tax_middle" {
+        x = 20
+        y = 310
+        width = 300
+        height = 18
+
+        min = @economy.tax.middle.min
+        max = @economy.tax.middle.max
+        step = 1
+
+        bind = "economy.tax.middle"
+        action = "economy.set_tax.middle"
+    }
+
+    # ==========================================================
+    # TAXES — CLASSE SUPÉRIEURE
+    # ==========================================================
+
+    text "tax_upper_label" {
+        x = 20
+        y = 350
+        value = "Taxes classe supérieure : @economy.tax.upper% (min=@economy.tax.upper.min max=@economy.tax.upper.max)"
+        size = 16
+    }
+
+    slider "tax_upper" {
+        x = 20
+        y = 375
+        width = 300
+        height = 18
+
+        min = @economy.tax.upper.min
+        max = @economy.tax.upper.max
+        step = 1
+
+        bind = "economy.tax.upper"
+        action = "economy.set_tax.upper"
+    }
+
+    # ==========================================================
+    # RECETTES TOTALES
+    # ==========================================================
+
+    text "tax_revenue_total" {
+        x = 20
+        y = 420
+        value = "Recettes totales : @tax_revenue_total / jour"
+        size = 18
+    }
+
+    # ==========================================================
+    # CLOSE
+    # ==========================================================
+
+    button "close.gui" {
+        text = ""
+        background = "textures/gui/close_button.png"
+        x = 540
+        y = 160
+        width = 64
+        height = 64
+    }
+}

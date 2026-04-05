@@ -1,0 +1,53 @@
+decision = {
+	
+	id = voting_rights
+    category = political_reforms
+
+    cost = {
+        #political_power = 50
+    }
+
+    visible = {
+        #not = { has_country_flag = universal_suffrage }
+    }
+
+    allow = {
+        #stability > 45
+    }
+
+    effects = {
+	trigger_event = wan_event.1
+	set_law = "representation:rep_monarchy"
+       set_prime_minister = WAN_Lazalo_Kivund
+    }
+
+    #cooldown_days = 365
+    #once = yes
+}
+
+decision = {
+
+	id = salami
+    category = political_reforms
+
+    cost = {
+        political_power = 50
+    }
+
+    visible = {
+        #not = { has_country_flag = universal_suffrage }
+    }
+
+    allow = {
+        #stability > 45
+    }
+
+    effects = {
+	set_law = "representation:rep_monarchy"
+	add_national_situation = "economic_crisis"
+    set_president = WAN_Lazalo_Kivund
+    }
+
+    cooldown_days = 365
+    once = yes
+}

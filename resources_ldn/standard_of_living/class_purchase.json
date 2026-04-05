@@ -1,0 +1,18 @@
+{
+  "lower_class": [
+    { "category": "food", "priority": 1, "budget_share": 0.50 },
+    { "category": "consumer_goods", "priority": 2, "budget_share": 0.25 },
+    { "category": "services", "priority": 3, "budget_share": 0.15 }
+  ],
+  "middle_class": [
+    { "category": "food", "priority": 1, "budget_share": 0.30 },
+    { "category": "consumer_goods", "priority": 2, "budget_share": 0.30 },
+    { "category": "services", "priority": 3, "budget_share": 0.20 },
+    { "category": "luxury", "priority": 4, "budget_share": 0.10 }
+  ],
+  "upper_class": [
+    { "category": "food", "priority": 1, "budget_share": 0.15 },
+    { "category": "services", "priority": 2, "budget_share": 0.25 },
+    { "category": "luxury", "priority": 3, "budget_share": 0.35 }
+  ]
+}

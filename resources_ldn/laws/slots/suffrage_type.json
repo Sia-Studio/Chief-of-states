@@ -1,0 +1,68 @@
+{
+  "slot": "suffrage_type",
+  "default": "suffrage_direct",
+  "laws": [
+    {
+      "id": "suffrage_direct",
+      "icon": "textures/laws/suffrage/direct.png",
+      "cost": 100,
+      "effect": { "set_suffrage": "direct" },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "suffrage_censitary",
+      "icon": "textures/laws/suffrage/censitary.png",
+      "cost": 150,
+      "effect": { "set_suffrage": "censitary" },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "suffrage_corporatocracy",
+      "icon": "textures/laws/suffrage/corporatocracy.png",
+      "cost": 150,
+      "effect": { "set_suffrage": "corporatocracy" },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "suffrage_cooperative",
+      "icon": "textures/laws/suffrage/cooperative.png",
+      "cost": 200,
+      "effect": { "set_suffrage": "cooperative" },
+      "modifier": {},
+      "conditions": {
+        "executive_eq": "council_system"
+      }
+    },
+    {
+      "id": "suffrage_electoral_college",
+      "icon": "textures/laws/suffrage/electoral_college.png",
+      "cost": 150,
+      "effect": { "set_suffrage": "electoral_college" },
+      "modifier": {},
+      "conditions": {}
+    },
+    {
+      "id": "suffrage_clerical",
+      "icon": "textures/laws/suffrage/clerical.png",
+      "cost": 150,
+      "effect": { "set_suffrage": "clerical" },
+      "modifier": {},
+      "conditions": {
+        "representation_eq": "theocracy"
+      }
+    },
+	{
+      "id": "suffrage_no_suffrage",
+      "icon": "textures/laws/suffrage/clerical.png",
+      "cost": 150,
+      "effect": { "set_suffrage": "clerical" },
+      "modifier": {},
+      "conditions": {
+        "representation_eq": "dictatorship"
+      }
+    }
+  ]
+}

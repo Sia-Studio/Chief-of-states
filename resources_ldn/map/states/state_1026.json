@@ -1,0 +1,16 @@
+{
+  "id" : "state_1026",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1137, 2623, 2624, 2625, 2626, 2627, 2628, 2629, 2630, 2631, 2632, 2633, 2634, 2635, 2636, 2637, 2638, 2639, 2640, 2641, 2642 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "WAN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

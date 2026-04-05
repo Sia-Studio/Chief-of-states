@@ -1,0 +1,36 @@
+{
+  "id" : "ARC",
+  "hexa" : "#487AA4",
+  "capital" : 709,
+  "ruling_party" : "ARC_democrat_party",
+  "culture" : "Arcand",
+  "characters" : [ 
+  "ARC_Jonathan_Kevner",
+  "ARC_Roy_Cannaghan",
+  "ARC_Randolph_Mayor",
+  "ARC_Mark_Hayes",
+  "ARC_Edmund_Phelps",
+  "ARC_Francis_Goddens",
+  "ARC_William_Kark",
+  "ARC_Peter_Tyrell"
+  ],
+   "laws": {
+    "executive": "exec_presidential",
+    "suffrage_type": "suffrage_electoral_college",
+    "party_plurality": "parties_two"
+  },
+  "politics" : {
+    "parties_popularities" : {
+      "ARC_democrat_party" : 45.89,
+      "ARC_republican_party" : 19.11,
+      "ARC_socialist_party_of_arcand_union" : 12,
+      "ARC_jade_party" : 8,
+      "ARC_league_of_national_renew" : 7,
+      "ARC_work_party" : 5,
+      "ARC_tea_party" : 0,
+      "ARC_theocratic_league" : 3
+    },
+    "legal_parties" : [ "ARC_democrat_party", "ARC_republican_party", "ARC_socialist_party_of_arcand_union", "ARC_jade_party", "ARC_league_of_national_renew", "ARC_work_party", "ARC_tea_party", "ARC_theocratic_league" ],
+    "illegal_parties" : [ ]
+  }
+}

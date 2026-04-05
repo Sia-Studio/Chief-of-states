@@ -1,0 +1,64 @@
+{
+  "resources": [
+    {
+      "id": "steel",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/steel.png"
+    },
+    {
+      "id": "coal",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/coal.png"
+    },
+	{
+      "id": "iron",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/iron.png"
+    },
+	{
+      "id": "wheat",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/wheat.png"
+    },
+	{
+      "id": "basic_clothes",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/basic_clothes.png"
+    },
+	{
+      "id": "furniture",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/furniture.png"
+    },
+	{
+      "id": "cast_iron_radiator",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/cast_iron_radiator.png"
+    },
+	{
+      "id": "car",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/car.png"
+    },
+	{
+      "id": "household_appliances",
+      "defaultValue": 0,
+      "cost": 1,
+      "icon": "textures/resources/household_appliances.png"
+    },
+    {
+      "id": "oil",
+      "defaultValue": 0,
+      "cost": 2,
+      "icon": "textures/resources/oil.png"
+    }
+  ]
+}

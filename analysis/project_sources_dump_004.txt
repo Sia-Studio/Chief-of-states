@@ -1,0 +1,4142 @@
+=================================================
+FILE : fr\example\gui\elements\GuiHalfDonut.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiHalfDonut.java
+package fr.example.gui.elements;
+
+import fr.example.conditions.context.PartyContext;
+import fr.example.gui.GuiContext;
+import fr.example.parties.Party;
+import fr.example.parties.PartyRegistry;
+import fr.example.ui.NanoVGRenderer;
+import org.lwjgl.nanovg.NVGColor;
+import org.lwjgl.system.MemoryStack;
+
+import java.lang.reflect.Method;
+import java.util.*;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+public final class GuiHalfDonut extends GuiElement {
+
+    private PartyContext partyContext; // injection directe optionnelle
+    private boolean leftSide = true;
+
+    // data="diplo.party_ctx"
+    private String dataKeyOverride = null;
+
+    private static final boolean DEBUG_CTX  = true;
+    private static final boolean DEBUG_VG   = true;
+    private static final boolean DEBUG_DRAW = false;
+
+    private boolean vgWarned = false;
+
+    public GuiHalfDonut(String id) {
+        super(id);
+        setWidth(220);
+        setHeight(110);
+    }
+
+    // =================================================
+    // PARSER COMPAT
+    // =================================================
+    public void setPartyContext(PartyContext ctx) { this.partyContext = ctx; }
+
+    public void setSide(String side) { this.leftSide = !"right".equalsIgnoreCase(side); }
+
+    /** ✅ Compat GuiParser : data="diplo.party_ctx" (ou "@diplo.party_ctx") */
+    public void setData(String key) {
+        if (key == null) { this.dataKeyOverride = null; return; }
+        String k = key.trim();
+        if (k.startsWith("@")) k = k.substring(1).trim();
+        this.dataKeyOverride = k.isEmpty() ? null : k;
+    }
+
+    // =================================================
+    // CTX RESOLVE
+    // =================================================
+    private PartyContext resolveCtx() {
+
+        // 0) override explicite via GUI: data="diplo.party_ctx"
+        if (dataKeyOverride != null && !dataKeyOverride.isBlank()) {
+            Object o = GuiContext.getObject(dataKeyOverride);
+            if (o instanceof PartyContext pc) {
+
+                return pc;
+            }
+            if (DEBUG_CTX) System.out.println("[DONUT][CTX] " + getId()
+                    + " data=" + dataKeyOverride + " missing/wrong type -> SKIP");
+            return null;
+        }
+
+        if (partyContext != null) return partyContext;
+
+        String id = getId();
+        boolean isDiplo = id != null && id.startsWith("diplo_");
+        if (isDiplo) {
+            PartyContext diplo = GuiContext.getObject("diplo.party_ctx");
+            if (diplo != null) {
+                return diplo;
+            }
+            // si on est en diplomatie et qu'on a un target mais pas de ctx -> on ne fallback pas sur policy
+            String target = GuiContext.get("diplo_target_country");
+            if (target != null && !target.isBlank()) {
+                return null;
+            }
+        }
+
+        return GuiContext.getObject("policy.party_ctx");
+    }
+
+    // =================================================
+    // VG HANDLE (LE VRAI FIX)
+    // =================================================
+    private long resolveVg() {
+
+        // 1) voie normale : NanoVGRenderer expose getVg()
+        try {
+            long vg = NanoVGRenderer.getVg();
+            if (vg != 0L) return vg;
+        } catch (Throwable ignored) {}
+
+        // 2) fallback reflection si ton NanoVGRenderer a un autre nom de méthode
+        try {
+            Class<?> c = Class.forName("fr.example.ui.NanoVGRenderer");
+            for (String mname : List.of("getVg", "getVgHandle", "vg", "getContext")) {
+                try {
+                    Method m = c.getMethod(mname);
+                    Object r = m.invoke(null);
+                    if (r instanceof Number n) {
+                        long vg = n.longValue();
+                        if (vg != 0L) return vg;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            // fallback champ static "vg"
+            try {
+                var f = c.getDeclaredField("vg");
+                f.setAccessible(true);
+                Object r = f.get(null);
+                if (r instanceof Number n) return n.longValue();
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+
+        return 0L;
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    @Override
+    public void renderNanoVG() {
+
+        if (!visible || width <= 0 || height <= 0) return;
+
+        long vg = resolveVg();
+        if (vg == 0L) {
+            if (DEBUG_VG && !vgWarned) {
+                vgWarned = true;
+                System.out.println("[DONUT][VG] " + getId() + " vg=0 -> NanoVGRenderer handle not accessible (add NanoVGRenderer.getVg())");
+            }
+            return;
+        }
+
+        PartyContext ctx = resolveCtx();
+        if (ctx == null) return;
+
+        Map<String, Integer> source = leftSide ? readPopularityMap(ctx) : readForceMap(ctx);
+        if (source == null || source.isEmpty()) return;
+
+        float sum = 0f;
+        for (int v : source.values()) if (v > 0) sum += v;
+        if (sum <= 0.0001f) return;
+
+        float cx = finalX + width / 2f;
+        float cy = finalY + height;
+        float radius = Math.min(width, height * 2f) / 2f;
+
+        List<String> partyIds = new ArrayList<>(source.keySet());
+        partyIds.sort((a, b) -> {
+            int posa = safePartyPosition(a);
+            int posb = safePartyPosition(b);
+            if (posa != posb) return Integer.compare(posa, posb);
+            return String.valueOf(a).compareToIgnoreCase(String.valueOf(b));
+        });
+
+        float startAngle = leftSide ? NVG_PI : -NVG_PI;
+        float totalAngle = NVG_PI;
+
+        int drawn = 0;
+
+        for (String partyId : partyIds) {
+            float v = source.getOrDefault(partyId, 0);
+            if (v <= 0f) continue;
+
+            float slice = totalAngle * (v / sum);
+            float endAngle = startAngle + slice;
+
+            String colorHex = resolvePartyColorHexFallback(partyId);
+            drawArc(vg, cx, cy, radius, startAngle, endAngle, colorHex, 8f);
+
+            startAngle = endAngle;
+            drawn++;
+        }
+
+        if (DEBUG_DRAW) {
+            System.out.println("[DONUT][DRAW] " + getId() + " segments=" + drawn + " sum=" + sum);
+        }
+    }
+
+    // =================================================
+    // PartyContext access (reflection-safe)
+    // =================================================
+    @SuppressWarnings("unchecked")
+    private static Map<String, Integer> readPopularityMap(PartyContext ctx) {
+        Object v = tryCallNoArg(ctx, "getPopularities");
+        if (v instanceof Map<?, ?> m) return normalizeMap(m);
+
+        v = tryCallNoArg(ctx, "getPopularitiesRaw");
+        if (v instanceof Map<?, ?> m2) return normalizeMap(m2);
+
+        v = tryCallNoArg(ctx, "getPublicSupportRaw");
+        if (v instanceof Map<?, ?> m3) return normalizeMap(m3);
+
+        return Collections.emptyMap();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Integer> readForceMap(PartyContext ctx) {
+        Object v = tryCallNoArg(ctx, "getPoliticalForce");
+        if (v instanceof Map<?, ?> m) return normalizeMap(m);
+
+        v = tryCallNoArg(ctx, "getPoliticalForceRaw");
+        if (v instanceof Map<?, ?> m2) return normalizeMap(m2);
+
+        // fallback
+        return readPopularityMap(ctx);
+    }
+
+    private static Map<String, Integer> normalizeMap(Map<?, ?> m) {
+        Map<String, Integer> out = new HashMap<>();
+        for (var e : m.entrySet()) {
+            if (e.getKey() == null) continue;
+            String k = String.valueOf(e.getKey());
+            int val = 0;
+            Object ev = e.getValue();
+            if (ev instanceof Number num) val = num.intValue();
+            else {
+                try { val = Integer.parseInt(String.valueOf(ev)); }
+                catch (Exception ignored) {}
+            }
+            out.put(k, val);
+        }
+        return out;
+    }
+
+    private static Object tryCallNoArg(Object obj, String name) {
+        try {
+            Method m = obj.getClass().getMethod(name);
+            return m.invoke(obj);
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private static int safePartyPosition(String partyId) {
+        try {
+            Party p = PartyRegistry.get(partyId);
+            if (p == null) return 0;
+            try {
+                Method m = p.getClass().getMethod("getPosition");
+                Object v = m.invoke(p);
+                if (v instanceof Number num) return num.intValue();
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private static String resolvePartyColorHexFallback(String partyId) {
+        try {
+            Party p = PartyRegistry.get(partyId);
+            if (p != null) {
+                String c = tryGetString(p, "getColor");
+                if (c == null) c = tryGetString(p, "getHexa");
+                if (c != null && !c.isBlank()) {
+                    c = c.trim();
+                    if (!c.startsWith("#")) c = "#" + c;
+                    return c;
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        // fallback deterministic
+        int h = (partyId == null ? 0 : partyId.hashCode());
+        int r = 80 + (Math.abs(h) % 150);
+        int g = 80 + (Math.abs(h / 7) % 150);
+        int b = 80 + (Math.abs(h / 13) % 150);
+        return String.format("#%02X%02X%02X", r, g, b);
+    }
+
+    private static String tryGetString(Object obj, String method) {
+        try {
+            Method m = obj.getClass().getMethod(method);
+            Object v = m.invoke(obj);
+            return (v != null) ? String.valueOf(v) : null;
+        } catch (Throwable ignored) { return null; }
+    }
+
+    // =================================================
+    // NanoVG draw
+    // =================================================
+    private void drawArc(long vg, float cx, float cy, float r, float a0, float a1, String colorHex, float stroke) {
+        int col = parseHexColor(colorHex, 0xFFFFFFFF);
+
+        nvgBeginPath(vg);
+        nvgArc(vg, cx, cy, r, a0, a1, NVG_CW);
+        nvgStrokeWidth(vg, stroke);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor c = NVGColor.malloc(stack);
+            byte rr = (byte) ((col >> 16) & 0xFF);
+            byte gg = (byte) ((col >> 8) & 0xFF);
+            byte bb = (byte) (col & 0xFF);
+            byte aa = (byte) ((col >> 24) & 0xFF);
+            nvgRGBA(rr, gg, bb, aa, c);
+            nvgStrokeColor(vg, c);
+        }
+
+        nvgStroke(vg);
+    }
+
+    private static int parseHexColor(String hex, int fallback) {
+        if (hex == null) return fallback;
+        String h = hex.trim();
+        if (h.startsWith("#")) h = h.substring(1);
+        if (h.length() != 6) return fallback;
+        try {
+            int rgb = Integer.parseInt(h, 16);
+            return 0xFF000000 | rgb;
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    @Override public void render() {}
+    @Override public void update(long window) {}
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiHScrollBar.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiHScrollBar.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.GuiOverlayManager;
+import fr.example.gui.GuiScreen;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
+
+import java.lang.reflect.Method;
+
+/**
+ * GuiHScrollBar — scrollbar horizontale (contrôle un offset scrollX en pixels).
+ *
+ * - bindKey : clé GuiContext qui stocke l'offset (STRING)
+ * - targetId : id d'un élément (id dans le screen) pour calculer content/view sizes
+ *
+ * ✅ Compatible GuiNationalProjectsTree même si getContentWidth() n'existe pas
+ * -> fallback par reflection / valeur safe.
+ */
+public final class GuiHScrollBar extends GuiElement {
+
+    private static String CAPTURE_OWNER = null;
+
+    private String bindKey;   // ex: "np.tree.scrollX"
+    private String targetId;  // ex: "np.tree"
+
+    private boolean dragging = false;
+    private float grabDx = 0f; // souris - knobLeft
+
+    public GuiHScrollBar(String id) {
+        super(id);
+        this.visible = true;
+    }
+
+    @Override
+    public boolean isInteractive() { return true; }
+
+    // =================================================
+    // PARSER API
+    // =================================================
+    public void setBind(String key) { this.bindKey = (key == null ? null : key.trim()); }
+    public void setTarget(String id) { this.targetId = (id == null ? null : id.trim()); }
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+        if (window == 0) return;
+        if (bindKey == null || bindKey.isBlank()) return;
+
+        // mouse
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        GLFW.glfwGetCursorPos(window, cx, cy);
+        double[] fb = GuiManager.toFramebufferCoords(window, cx[0], cy[0]);
+        double mx = fb[0];
+        double my = fb[1];
+
+        boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean over = isMouseOver(mx, my);
+
+        // sizes
+        Sizes s = resolveSizes();
+        int maxOffset = Math.max(0, s.content - s.view);
+
+        // clamp offset
+        int offset = GuiContext.getInt(bindKey, 0);
+        if (offset < 0) offset = 0;
+        if (offset > maxOffset) offset = maxOffset;
+        GuiContext.set(bindKey, String.valueOf(offset));
+
+        // knob geometry
+        Knob k = computeKnob(offset, maxOffset, s.view, s.content);
+
+        // capture guard
+        if (CAPTURE_OWNER != null && !id.equals(CAPTURE_OWNER) && down) return;
+
+        if (!dragging) {
+            if (down && over && !GuiContext.isMouseConsumed()) {
+                CAPTURE_OWNER = id;
+                dragging = true;
+                GuiContext.consumeMouse();
+
+                // click on knob => grab, else jump
+                if (mx >= k.knobX && mx <= k.knobX + k.knobW) {
+                    grabDx = (float) (mx - k.knobX);
+                } else {
+                    grabDx = k.knobW * 0.5f;
+                    setOffsetFromKnobLeft((float) mx - grabDx, maxOffset, k.trackLeft, k.trackSpan);
+                }
+            }
+        } else {
+            GuiContext.consumeMouse();
+
+            if (down) {
+                setOffsetFromKnobLeft((float) mx - grabDx, maxOffset, k.trackLeft, k.trackSpan);
+            } else {
+                dragging = false;
+                if (id.equals(CAPTURE_OWNER)) CAPTURE_OWNER = null;
+            }
+        }
+    }
+
+    private void setOffsetFromKnobLeft(float knobLeft, int maxOffset, float trackLeft, float trackSpan) {
+        if (maxOffset <= 0) {
+            GuiContext.set(bindKey, "0");
+            return;
+        }
+        float t = (knobLeft - trackLeft) / Math.max(1f, trackSpan);
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+
+        int offset = Math.round(t * maxOffset);
+        if (offset < 0) offset = 0;
+        if (offset > maxOffset) offset = maxOffset;
+
+        GuiContext.set(bindKey, String.valueOf(offset));
+    }
+
+    // =================================================
+    // SIZE RESOLUTION (SAFE)
+    // =================================================
+    private Sizes resolveSizes() {
+
+        // view = largeur de la scrollbar (par défaut)
+        int view = Math.max(0, this.width);
+        int content = view;
+
+        GuiElement target = findTargetElement();
+        if (target != null) {
+
+            // view = largeur visible du target si possible
+            int targetView = safeGetFinalWidth(target);
+            if (targetView > 0) view = targetView;
+
+            // content = largeur totale "monde" si le target expose qqchose
+            // On tente plusieurs getters usuels par reflection.
+            int cw = reflectInt(target, "getContentWidth");
+            if (cw <= 0) cw = reflectInt(target, "getWorldWidth");
+            if (cw <= 0) cw = reflectInt(target, "getCanvasWidth");
+            if (cw <= 0) cw = reflectInt(target, "getTotalWidth");
+            if (cw <= 0) {
+                // fallback safe: 3x la view (scroll utile) ou au moins view
+                cw = Math.max(view, view * 3);
+            }
+
+            content = Math.max(view, cw);
+        }
+
+        return new Sizes(view, content);
+    }
+
+    private static int safeGetFinalWidth(GuiElement e) {
+        try {
+            return Math.max(0, e.getFinalWidth());
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static int reflectInt(Object obj, String methodName) {
+        if (obj == null) return 0;
+        try {
+            Method m = obj.getClass().getMethod(methodName);
+            Object out = m.invoke(obj);
+            if (out instanceof Number n) return n.intValue();
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private GuiElement findTargetElement() {
+        if (targetId == null || targetId.isBlank()) return null;
+
+        if (GuiOverlayManager.hasActiveTab()) {
+            GuiScreen tab = GuiOverlayManager.getActiveTab();
+            if (tab != null) {
+                GuiElement e = tab.findElement(targetId);
+                if (e != null) return e;
+            }
+        }
+
+        GuiScreen s = GuiManager.getCurrentScreen();
+        if (s != null) return s.findElement(targetId);
+
+        return null;
+    }
+
+    // =================================================
+    // KNOB COMPUTE
+    // =================================================
+    private Knob computeKnob(int offset, int maxOffset, int view, int content) {
+        int x = finalX;
+        int y = finalY;
+        int w = Math.max(1, width);
+        int h = Math.max(1, height);
+
+        float trackLeft = x;
+        float trackW = w;
+
+        int knobW;
+        if (content <= 0 || content <= view) {
+            knobW = w;
+        } else {
+            float ratio = view / (float) content;
+            knobW = Math.max(14, Math.round(w * ratio));
+            if (knobW > w) knobW = w;
+        }
+
+        float span = Math.max(0f, trackW - knobW);
+
+        float t = (maxOffset <= 0) ? 0f : (offset / (float) maxOffset);
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+
+        float knobX = trackLeft + t * span;
+
+        return new Knob(x, y, w, h, knobX, knobW, trackLeft, span);
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    @Override
+    public void render() {
+        if (!visible) return;
+
+        Sizes s = resolveSizes();
+        int maxOffset = Math.max(0, s.content - s.view);
+        int offset = GuiContext.getInt(bindKey, 0);
+        if (offset < 0) offset = 0;
+        if (offset > maxOffset) offset = maxOffset;
+
+        Knob k = computeKnob(offset, maxOffset, s.view, s.content);
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glBegin(GL11.GL_QUADS);
+
+        // track
+        GL11.glColor4f(0.22f, 0.22f, 0.22f, 0.85f);
+        GL11.glVertex2f(k.x, k.y);
+        GL11.glVertex2f(k.x + k.w, k.y);
+        GL11.glVertex2f(k.x + k.w, k.y + k.h);
+        GL11.glVertex2f(k.x, k.y + k.h);
+
+        // knob
+        if (dragging) GL11.glColor4f(0.95f, 0.95f, 0.95f, 1f);
+        else GL11.glColor4f(0.80f, 0.80f, 0.80f, 1f);
+
+        GL11.glVertex2f(k.knobX, k.y);
+        GL11.glVertex2f(k.knobX + k.knobW, k.y);
+        GL11.glVertex2f(k.knobX + k.knobW, k.y + k.h);
+        GL11.glVertex2f(k.knobX, k.y + k.h);
+
+        GL11.glEnd();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+    }
+
+    private record Sizes(int view, int content) {}
+    private record Knob(int x, int y, int w, int h,
+                        float knobX, int knobW,
+                        float trackLeft, float trackSpan) {}
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiList.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiList.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.parser.GuiListTemplate;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * GuiList — COS WM (STABLE/CLEAN)
+ * - list verticale (slot_height + slot_spacing_y)
+ * - grid optionnel via maxXslot (+ slot_width + slot_spacing_x)
+ * - count = "12" ou "@key" ou "key"
+ *
+ * ✅ NEW:
+ * - scroll_y = "key" (binding) -> offset vertical en pixels
+ *
+ * ✅ FIX IMPORTANT:
+ * - si height <= 0 => pas de culling (sinon seul le slot 0 apparaît)
+ *
+ * ✅ FIX CRITIQUE:
+ * - scrollY fonctionne AUSSI en mode GRID (maxXslot)
+ */
+public final class GuiList extends GuiElement {
+
+    // CONFIG
+    private int slotHeight = 20;
+    private int slotSpacingY = 0;
+
+    private int slotSpacingX = 0;
+    private int slotWidth = 0;
+
+    private int maxSlots = 50;
+
+    private int maxXslot = 0;
+    private int maxYslot = 0;
+
+    /** peut être "12" ou "@buildings.rows.count" ou "buildings.rows.count" */
+    private String countBinding;
+
+    /** ✅ scroll binding (pixels) */
+    private String scrollYBinding;
+
+    private GuiListTemplate template;
+
+    // RUNTIME
+    private final List<GuiBlock> slotRoots = new ArrayList<>();
+    private int lastBuiltCount = -1;
+
+    public GuiList(String id) {
+        super(id);
+        this.visible = true;
+    }
+
+    // =================================================
+    // PARSER API
+    // =================================================
+    public void setTemplate(GuiListTemplate template) {
+        this.template = template;
+        this.lastBuiltCount = -1;
+    }
+
+    public GuiListTemplate getTemplate() { return template; }
+
+    public void setSlotHeight(int h) { this.slotHeight = Math.max(0, h); this.lastBuiltCount = -1; }
+    public void setSlotSpacingY(int s) { this.slotSpacingY = Math.max(0, s); this.lastBuiltCount = -1; }
+    public void setSlotSpacing(int s) { setSlotSpacingY(s); }
+
+    public void setSlotSpacingX(int s) { this.slotSpacingX = Math.max(0, s); this.lastBuiltCount = -1; }
+    public void setSlotWidth(int w) { this.slotWidth = Math.max(0, w); this.lastBuiltCount = -1; }
+
+    public void setMaxSlots(int m) { this.maxSlots = Math.max(0, m); this.lastBuiltCount = -1; }
+    public void setMaxslot(int m) { setMaxSlots(m); }
+
+    public void setMaxXslot(int v) { this.maxXslot = Math.max(0, v); this.lastBuiltCount = -1; }
+    public void setMaxYslot(int v) { this.maxYslot = Math.max(0, v); this.lastBuiltCount = -1; }
+
+    public void setCount(int c) {
+        this.countBinding = String.valueOf(Math.max(0, c));
+        this.lastBuiltCount = -1;
+    }
+
+    public void setCountBinding(String binding) {
+        this.countBinding = (binding == null ? null : binding.trim());
+        this.lastBuiltCount = -1;
+    }
+
+    /** ✅ scroll binding */
+    public void setScrollYBinding(String key) {
+        this.scrollYBinding = (key == null ? null : key.trim());
+    }
+
+    public String getScrollYBinding() { return scrollYBinding; }
+
+    // ✅ getters utiles (scrollbar calc grid)
+    public int getMaxXslot() { return maxXslot; }
+    public int getMaxYslot() { return maxYslot; }
+
+    @Override
+    public boolean isInteractive() { return true; }
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+
+        this.preUpdate();
+
+        int wanted = resolveCount();
+        if (maxSlots > 0) wanted = Math.min(wanted, maxSlots);
+
+        if (wanted != lastBuiltCount) {
+            rebuild(wanted);
+            lastBuiltCount = wanted;
+        }
+
+        final int baseX = this.finalX;
+        final int baseY = this.finalY;
+
+        boolean gridMode = (maxXslot > 0);
+
+        // =================================================
+        // ✅ GRID MODE (avec scrollY)
+        // =================================================
+        if (gridMode) {
+            int shown = slotRoots.size();
+
+            int cols = Math.max(1, maxXslot);
+            int rows = (maxYslot > 0)
+                    ? Math.max(1, maxYslot)
+                    : (int) Math.ceil(shown / (double) cols);
+
+            int maxGrid = cols * rows;
+            shown = Math.min(shown, maxGrid);
+
+            int autoW = Math.max(1, this.width / cols);
+            int slotW = (slotWidth > 0) ? slotWidth : autoW;
+
+            int stepX = slotW + slotSpacingX;
+            int stepY = slotHeight + slotSpacingY;
+
+            // ✅ scrollY (pixels) pour GRID
+            int contentH = Math.max(0, rows * stepY);
+            int viewH = Math.max(0, this.height);
+            int maxScroll = Math.max(0, contentH - viewH);
+
+            int scrollY = 0;
+            if (scrollYBinding != null && !scrollYBinding.isBlank()) {
+                scrollY = GuiContext.getInt(scrollYBinding, 0);
+                if (scrollY < 0) scrollY = 0;
+                if (scrollY > maxScroll) scrollY = maxScroll;
+                GuiContext.set(scrollYBinding, String.valueOf(scrollY));
+            }
+
+            final boolean noCull = (this.height <= 0);
+            int viewTop = baseY;
+            int viewBottom = baseY + Math.max(0, this.height);
+
+            for (int i = 0; i < shown; i++) {
+                GuiBlock slotRoot = slotRoots.get(i);
+                if (slotRoot == null) continue;
+
+                int col = i % cols;
+                int row = i / cols;
+
+                int localY = row * stepY - scrollY;
+                int absY = baseY + localY;
+
+                boolean inView = noCull || ((absY + slotHeight) >= viewTop && absY <= viewBottom);
+
+                slotRoot.visible = inView;
+                if (!inView) continue;
+
+                slotRoot.setParentOffset(baseX, baseY);
+                slotRoot.x = col * stepX;
+                slotRoot.y = localY;
+
+                slotRoot.width = slotW;
+                slotRoot.height = slotHeight;
+
+                slotRoot.preUpdate();
+                slotRoot.update(window);
+                slotRoot.postUpdate();
+            }
+
+            for (int i = shown; i < slotRoots.size(); i++) {
+                GuiBlock slotRoot = slotRoots.get(i);
+                if (slotRoot != null) slotRoot.visible = false;
+            }
+
+            return;
+        }
+
+        // =================================================
+        // LIST MODE (vertical)
+        // =================================================
+        int scrollY = 0;
+
+        int stepY = slotHeight + slotSpacingY;
+        int contentH = Math.max(0, wanted * stepY);
+        int viewH = Math.max(0, this.height);
+
+        int maxScroll = Math.max(0, contentH - viewH);
+
+        if (scrollYBinding != null && !scrollYBinding.isBlank()) {
+            scrollY = GuiContext.getInt(scrollYBinding, 0);
+            if (scrollY < 0) scrollY = 0;
+            if (scrollY > maxScroll) scrollY = maxScroll;
+
+            GuiContext.set(scrollYBinding, String.valueOf(scrollY));
+        }
+
+        final boolean noCull = (this.height <= 0);
+
+        int viewTop = baseY;
+        int viewBottom = baseY + Math.max(0, this.height);
+
+        for (int i = 0; i < slotRoots.size(); i++) {
+            GuiBlock slotRoot = slotRoots.get(i);
+            if (slotRoot == null) continue;
+
+            int localY = i * stepY - scrollY;
+            int absY = baseY + localY;
+
+            boolean inView = noCull || ((absY + slotHeight) >= viewTop && absY <= viewBottom);
+
+            slotRoot.visible = inView;
+            if (!inView) continue;
+
+            slotRoot.setParentOffset(baseX, baseY);
+            slotRoot.x = 0;
+            slotRoot.y = localY;
+
+            slotRoot.width = this.width;
+            slotRoot.height = slotHeight;
+
+            slotRoot.preUpdate();
+            slotRoot.update(window);
+            slotRoot.postUpdate();
+        }
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    @Override
+    public void render() {
+        if (!visible) return;
+
+        if (this.width <= 0 || this.height <= 0) {
+            for (GuiBlock slotRoot : slotRoots) renderDeep(slotRoot);
+            return;
+        }
+
+        boolean wasEnabled = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+        int[] prevBox = new int[4];
+        org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_SCISSOR_BOX, prevBox);
+
+        int[] vp = new int[4];
+        org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_VIEWPORT, vp);
+        int fbH = vp[3];
+
+        int sx = this.finalX;
+        int sy = fbH - (this.finalY + this.height);
+        int sw = this.width;
+        int sh = this.height;
+
+        if (sw < 0) sw = 0;
+        if (sh < 0) sh = 0;
+
+        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+        org.lwjgl.opengl.GL11.glScissor(sx, sy, sw, sh);
+
+        for (GuiBlock slotRoot : slotRoots) {
+            renderDeep(slotRoot);
+        }
+
+        org.lwjgl.opengl.GL11.glScissor(prevBox[0], prevBox[1], prevBox[2], prevBox[3]);
+        if (!wasEnabled) {
+            org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+        }
+    }
+
+    private void renderDeep(GuiElement e) {
+        if (e == null || !e.isVisible()) return;
+
+        e.render();
+
+        if (e instanceof GuiBlock b) {
+            for (GuiElement c : b.getChildren()) renderDeep(c);
+        } else if (e instanceof GuiGhost g) {
+            for (GuiElement c : g.getChildren()) renderDeep(c);
+        }
+    }
+
+    @Override
+    public void renderNanoVG() {
+        if (!visible) return;
+        for (GuiBlock slotRoot : slotRoots) {
+            renderNanoVGDeep(slotRoot);
+        }
+    }
+
+    private void renderNanoVGDeep(GuiElement e) {
+        if (e == null || !e.isVisible()) return;
+
+        e.renderNanoVG();
+
+        if (e instanceof GuiBlock b) {
+            for (GuiElement c : b.getChildren()) renderNanoVGDeep(c);
+        } else if (e instanceof GuiGhost g) {
+            for (GuiElement c : g.getChildren()) renderNanoVGDeep(c);
+        }
+    }
+
+    // =================================================
+    // COUNT
+    // =================================================
+    private int resolveCount() {
+        if (countBinding == null) return 0;
+
+        String raw = countBinding.trim();
+        if (raw.isEmpty()) return 0;
+
+        Integer lit = tryParseInt(raw);
+        if (lit != null) return Math.max(0, lit);
+
+        String key = raw.startsWith("@") ? raw.substring(1) : raw;
+
+        String v = GuiContext.get(key);
+        if (v == null) return 0;
+
+        Integer out = tryParseInt(v.trim());
+        return Math.max(0, out == null ? 0 : out);
+    }
+
+    private static Integer tryParseInt(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    // =================================================
+    // REBUILD
+    // =================================================
+    private void rebuild(int count) {
+        slotRoots.clear();
+        if (template == null) return;
+
+        List<GuiElement> protos = template.getChildren();
+        if (protos == null || protos.isEmpty()) return;
+
+        for (int i = 0; i < count; i++) {
+            GuiBlock slotRoot = new GuiBlock(id + ".slot." + i);
+            slotRoot.visible = true;
+
+            for (GuiElement proto : protos) {
+                GuiElement child = instantiate(proto, i);
+                slotRoot.add(child);
+            }
+            slotRoots.add(slotRoot);
+        }
+    }
+
+    // =================================================
+    // INSTANTIATE (DEEP CLONE + @i)
+    // =================================================
+    private GuiElement instantiate(GuiElement src, int index) {
+
+        String newId = replaceIndex(src.getId(), index);
+
+        GuiElement e;
+        if (src instanceof GuiText) e = new GuiText(newId);
+        else if (src instanceof GuiPicture) e = new GuiPicture(newId);
+        else if (src instanceof GuiButton) e = new GuiButton(newId);
+        else if (src instanceof GuiBlock) e = new GuiBlock(newId);
+        else if (src instanceof GuiGhost) e = new GuiGhost(newId);
+        else if (src instanceof GuiHalfDonut) e = new GuiHalfDonut(newId);
+        else if (src instanceof GuiPartyColor) e = new GuiPartyColor(newId);
+        else if (src instanceof GuiSlider) e = new GuiSlider(newId);
+        else if (src instanceof GuiScrollBar) e = new GuiScrollBar(newId);
+        else if (src instanceof GuiProgressBar) e = new GuiProgressBar(newId);
+        else throw new IllegalStateException("Unsupported GuiElement in GuiList: " + src.getClass());
+
+        e.copyFrom(src);
+
+        e.x = src.x;
+        e.y = src.y;
+        e.width = src.width;
+        e.height = src.height;
+
+        e.relativeWidth = src.relativeWidth;
+        e.relativeHeight = src.relativeHeight;
+        e.widthPercent = src.widthPercent;
+        e.heightPercent = src.heightPercent;
+
+        if (src.visibleBinding != null) {
+            e.setVisibleBinding(replaceIndex(src.visibleBinding, index));
+        }
+
+        // ✅ TOOLTIP @i (CRITIQUE)
+        String tipRaw = src.getTooltipRaw();
+        if (tipRaw != null && !tipRaw.isBlank()) {
+            e.setTooltip(replaceIndex(tipRaw, index));
+        }
+
+        if (e instanceof GuiText t && src instanceof GuiText s) {
+            t.setText(replaceIndex(s.getValue(), index));
+            t.setSize(s.getSize());
+            t.setMaxWidth(s.getMaxWidth());
+        }
+
+        if (e instanceof GuiPicture p && src instanceof GuiPicture s) {
+            p.setSource(replaceIndex(s.getSource(), index));
+        }
+
+        if (e instanceof GuiButton b && src instanceof GuiButton s) {
+            b.setText(replaceIndex(s.getText(), index));
+            b.setBackground(replaceIndex(s.getBackground(), index));
+            b.setTransparent(s.isTransparent());
+            b.setTextPosition(s.getTextPosition());
+            b.setEnabledBinding(replaceIndex(s.getEnabledBinding(), index));
+            b.setAction(replaceIndex(s.getAction(), index));
+        }
+
+        if (e instanceof GuiSlider sl && src instanceof GuiSlider ss) {
+            sl.copyRuntimeConfigFrom(ss, index);
+        }
+        if (e instanceof GuiScrollBar sb && src instanceof GuiScrollBar ssb) {
+            sb.copyRuntimeConfigFrom(ssb, index);
+        }
+
+        if (e instanceof GuiBlock nb && src instanceof GuiBlock sb) {
+            for (GuiElement c : sb.getChildren()) nb.add(instantiate(c, index));
+        } else if (e instanceof GuiGhost ng && src instanceof GuiGhost sg) {
+            for (GuiElement c : sg.getChildren()) ng.add(instantiate(c, index));
+        }
+
+        return e;
+    }
+
+    private static String replaceIndex(String raw, int i) {
+        if (raw == null) return null;
+        return raw.replace("@i", String.valueOf(i));
+    }
+
+    // =================================================
+    // ✅ HELPERS PUBLIC
+    // =================================================
+    public List<GuiBlock> getSlotRootsView() {
+        return Collections.unmodifiableList(slotRoots);
+    }
+
+    public int getSlotHeight() { return slotHeight; }
+    public int getSlotSpacingY() { return slotSpacingY; }
+
+    public int getLastBuiltCount() { return Math.max(0, lastBuiltCount); }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiNationalProjectsTree.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiNationalProjectsTree.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.nationalprojects.NationalProjectsTreeDataset;
+import fr.example.translations.TranslationManager;
+import fr.example.ui.NanoVGRenderer;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.nanovg.NVGColor;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+public final class GuiNationalProjectsTree extends GuiElement {
+
+    private static String CAPTURE_OWNER = null;
+
+    private static final String UNKNOWN_ICON =
+            "textures/national_projects/unknown_national_project.png";
+
+    // HOI4-like links
+    private static final float LINK_STROKE = 2f;
+    private static final float LINK_ALPHA = 0.35f;
+    private static final float EPS = 0.5f;
+
+    // Opposite marker
+    private static final float OPP_STROKE = 3f;
+    private static final float OPP_ALPHA = 0.90f;
+    private static final float OPP_CROSS = 12f;
+
+    // ✅ FIT SETTINGS
+    private static final float FIT_MARGIN = 24f;   // marge interne dans le viewport
+    private static final float MIN_SCALE = 0.12f;  // zoom-out max
+    private static final float MAX_SCALE = 1.00f;  // ne pas zoom-in au-delà de 1
+
+    private String datasetId = "national_projects.tree";
+
+    // ✅ defaults alignés avec le .gui moderne
+    private String scrollXKey = "np.tree.scrollX";
+    private String scrollYKey = "np.tree.scrollY";
+
+    // ✅ IMPORTANT: doit matcher le GAD (np.select.<id>)
+    private String selectActionPrefix = "np.select.";
+
+    // runtime
+    private String hoveredNodeId = null;
+    private String pressedNodeId = null;
+    private boolean pressed = false;
+
+    // computed each frame (render + pick)
+    private float fitScale = 1f;
+    private float centerOffsetX = 0f; // screen-space
+    private float centerOffsetY = 0f; // screen-space
+
+    public GuiNationalProjectsTree(String id) {
+        super(id);
+        this.visible = true;
+    }
+
+    @Override
+    public boolean isInteractive() { return true; }
+
+    // ---------------------------
+    // Parser API
+    // ---------------------------
+    public void setDataset(String id) { this.datasetId = (id == null ? null : id.trim()); }
+    public void setScrollX(String key) { this.scrollXKey = (key == null ? null : key.trim()); }
+    public void setScrollY(String key) { this.scrollYKey = (key == null ? null : key.trim()); }
+    public void setSelectActionPrefix(String p) { this.selectActionPrefix = (p == null ? null : p.trim()); }
+
+    public int getContentWidth() {
+        NationalProjectsTreeDataset ds = GuiContext.getDataset(datasetId);
+        if (ds == null) return 0;
+        return Math.max(0, ds.contentWidth);
+    }
+
+    public int getContentHeight() {
+        NationalProjectsTreeDataset ds = GuiContext.getDataset(datasetId);
+        if (ds == null) return 0;
+        return Math.max(0, ds.contentHeight);
+    }
+
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+        if (window == 0) return;
+
+        hoveredNodeId = computeHoveredNodeId(window);
+
+        // tooltip dynamique
+        if (hoveredNodeId != null) {
+            this.tooltipRaw = "@national_projects.node." + hoveredNodeId + ".tooltip";
+        } else {
+            this.tooltipRaw = null;
+        }
+
+        boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+
+        // guard capture
+        if (CAPTURE_OWNER != null && !id.equals(CAPTURE_OWNER) && down) {
+            pressed = false;
+            pressedNodeId = null;
+            return;
+        }
+
+        if (!down) {
+            // release
+            if (pressed) {
+                pressed = false;
+
+                String rel = computeHoveredNodeId(window);
+                if (pressedNodeId != null && pressedNodeId.equals(rel)) {
+                    GuiContext.consumeMouse();
+                    String trig = (selectActionPrefix == null ? "" : selectActionPrefix) + pressedNodeId;
+                    if (!trig.isBlank()) {
+                        GuiContext.triggerButton(trig);
+                    }
+                }
+            }
+            if (id.equals(CAPTURE_OWNER)) CAPTURE_OWNER = null;
+            pressedNodeId = null;
+            return;
+        }
+
+        // press
+        if (!pressed && hoveredNodeId != null && !GuiContext.isMouseConsumed()) {
+            CAPTURE_OWNER = id;
+            pressed = true;
+            pressedNodeId = hoveredNodeId;
+            GuiContext.consumeMouse();
+        } else if (pressed && id.equals(CAPTURE_OWNER)) {
+            GuiContext.consumeMouse();
+        }
+    }
+
+    private String computeHoveredNodeId(long window) {
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        GLFW.glfwGetCursorPos(window, cx, cy);
+        double[] fb = GuiManager.toFramebufferCoords(window, cx[0], cy[0]);
+        float mx = (float) fb[0];
+        float my = (float) fb[1];
+
+        if (!isMouseOver(mx, my)) return null;
+
+        NationalProjectsTreeDataset ds = GuiContext.getDataset(datasetId);
+        if (ds == null || ds.nodes.isEmpty()) return null;
+
+        // compute scale + centering for picking
+        computeFitTransform(ds);
+
+        // scroll in screen-space pixels (after scaling)
+        float sx = GuiContext.getInt(scrollXKey, 0);
+        float sy = GuiContext.getInt(scrollYKey, 0);
+        float[] clamped = clampScroll(ds, sx, sy);
+        sx = clamped[0];
+        sy = clamped[1];
+
+        // convert screen -> local viewport
+        float lx = mx - finalX;
+        float ly = my - finalY;
+
+        // apply center offset
+        lx -= centerOffsetX;
+        ly -= centerOffsetY;
+
+        // apply scroll (screen space)
+        lx += sx;
+        ly += sy;
+
+        // apply inverse scale => world
+        if (fitScale > 0f) {
+            lx /= fitScale;
+            ly /= fitScale;
+        }
+
+        // hit test in world space
+        for (int i = ds.nodes.size() - 1; i >= 0; i--) {
+            NationalProjectsTreeDataset.Node n = ds.nodes.get(i);
+            if (n == null || !n.visible) continue;
+
+            float nw = Math.max(1, n.w);
+            float nh = Math.max(1, n.h);
+
+            if (lx >= n.x && lx <= (n.x + nw) && ly >= n.y && ly <= (n.y + nh)) {
+                return n.id;
+            }
+        }
+        return null;
+    }
+
+    @Override public void render() {}
+
+    @Override
+    public void renderNanoVG() {
+        if (!visible) return;
+
+        NationalProjectsTreeDataset ds = GuiContext.getDataset(datasetId);
+
+        long vg = NanoVGRenderer.getContext();
+        if (vg == 0) return;
+
+        NVGColor col = NVGColor.calloc();
+
+        if (ds == null) {
+            col.free();
+            return;
+        }
+
+        // compute fit + center
+        computeFitTransform(ds);
+
+        // read scroll (screen-space)
+        float sx = GuiContext.getInt(scrollXKey, 0);
+        float sy = GuiContext.getInt(scrollYKey, 0);
+
+        // clamp + writeback (keeps scrollbars stable)
+        float[] clamped = clampScroll(ds, sx, sy);
+        sx = clamped[0];
+        sy = clamped[1];
+        if ((int)sx != GuiContext.getInt(scrollXKey, 0)) GuiContext.set(scrollXKey, Integer.toString((int) sx));
+        if ((int)sy != GuiContext.getInt(scrollYKey, 0)) GuiContext.set(scrollYKey, Integer.toString((int) sy));
+
+        nvgSave(vg);
+
+        // ✅ clip sur viewport réel (width/height)
+        nvgResetScissor(vg);
+        nvgScissor(vg, finalX, finalY, width, height);
+
+        // ✅ Transform pipeline:
+        // 1) go to viewport origin
+        nvgTranslate(vg, finalX, finalY);
+        // 2) apply centering (screen-space)
+        nvgTranslate(vg, centerOffsetX, centerOffsetY);
+        // 3) apply scroll (screen-space)
+        nvgTranslate(vg, -sx, -sy);
+        // 4) scale world->screen
+        nvgScale(vg, fitScale, fitScale);
+
+        // ===== Lines (requires) orthogonal (WORLD coords)
+        for (NationalProjectsTreeDataset.Edge e : ds.edges) {
+            if (e == null) continue;
+
+            NationalProjectsTreeDataset.Node a = ds.findNode(e.fromId);
+            NationalProjectsTreeDataset.Node b = ds.findNode(e.toId);
+            if (a == null || b == null) continue;
+            if (!a.visible || !b.visible) continue;
+
+            float ax = a.x;
+            float ay = a.y;
+            float aw = Math.max(1, a.w);
+            float ah = Math.max(1, a.h);
+
+            float bx = b.x;
+            float by = b.y;
+            float bw = Math.max(1, b.w);
+
+            float sxp = ax + aw * 0.5f;
+            float syp = ay + ah;
+
+            float exp = bx + bw * 0.5f;
+            float eyp = by;
+
+            float midY = syp + (eyp - syp) * 0.5f;
+
+            nvgStrokeWidth(vg, LINK_STROKE);
+            nvgRGBAf(1f, 1f, 1f, LINK_ALPHA, col);
+            nvgStrokeColor(vg, col);
+
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, sxp, syp);
+            nvgLineTo(vg, sxp, midY);
+            if (Math.abs(exp - sxp) > EPS) nvgLineTo(vg, exp, midY);
+            nvgLineTo(vg, exp, eyp);
+            nvgStroke(vg);
+        }
+
+        // ✅ Opposites
+        renderOpposites(vg, col, ds);
+
+        // ===== Nodes
+        for (NationalProjectsTreeDataset.Node n : ds.nodes) {
+            if (n == null || !n.visible) continue;
+
+            float x = n.x;
+            float y = n.y;
+            float w = Math.max(1, n.w);
+            float h = Math.max(1, n.h);
+
+            float alpha = 1f;
+            if (n.locked) alpha = 0.35f;
+            else if (!n.available && !n.completed && !n.active) alpha = 0.55f;
+
+            NanoVGRenderer.drawPanel(x, y, w, h, 0.70f * alpha);
+
+            nvgBeginPath(vg);
+            nvgRect(vg, x, y, w, h);
+            nvgStrokeWidth(vg, 2f);
+
+            if (n.completed)      nvgRGBAf(0.2f, 1f, 0.2f, 0.85f, col);
+            else if (n.active)    nvgRGBAf(1f, 0.85f, 0.2f, 0.90f, col);
+            else if (n.available) nvgRGBAf(1f, 1f, 1f, 0.60f, col);
+            else                  nvgRGBAf(1f, 1f, 1f, 0.25f, col);
+
+            nvgStrokeColor(vg, col);
+            nvgStroke(vg);
+
+            String icon = (n.icon == null ? "" : n.icon.trim());
+            if (icon.isEmpty()) icon = UNKNOWN_ICON;
+
+            float iconSize = Math.min(w, h) * 0.62f;
+            float ix = x + (w - iconSize) * 0.5f;
+            float iy = y + 8f;
+
+            NanoVGRenderer.drawImage(ix, iy, iconSize, iconSize, icon, 1f * alpha);
+
+            if (n.active) {
+                float p = n.progress;
+                if (p < 0f) p = 0f;
+                if (p > 1f) p = 1f;
+
+                float bh = 6f;
+                float bx = x + 6f;
+                float by = y + h - bh - 6f;
+                float bw = w - 12f;
+
+                nvgBeginPath(vg);
+                nvgRect(vg, bx, by, bw, bh);
+                nvgRGBAf(1f, 1f, 1f, 0.20f, col);
+                nvgFillColor(vg, col);
+                nvgFill(vg);
+
+                nvgBeginPath(vg);
+                nvgRect(vg, bx, by, bw * p, bh);
+                nvgRGBAf(1f, 0.85f, 0.2f, 0.85f, col);
+                nvgFillColor(vg, col);
+                nvgFill(vg);
+            }
+
+            String name = (n.name == null ? "" : n.name.trim());
+            if (!name.isEmpty()) {
+                name = TranslationManager.trAuto(name);
+
+                nvgFontSize(vg, 14f);
+                nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_BOTTOM);
+                nvgRGBAf(1f, 1f, 1f, 0.95f * alpha, col);
+                nvgFillColor(vg, col);
+
+                nvgText(vg, x + w * 0.5f, y + h - 10f, name);
+            }
+        }
+
+        nvgRestore(vg);
+        col.free();
+    }
+
+    // =========================================================
+    // FIT / SCROLL
+    // =========================================================
+
+    private void computeFitTransform(NationalProjectsTreeDataset ds) {
+        float vw = Math.max(1f, width);
+        float vh = Math.max(1f, height);
+
+        float cw = Math.max(1f, ds.contentWidth);
+        float ch = Math.max(1f, ds.contentHeight);
+
+        float availW = Math.max(1f, vw - FIT_MARGIN);
+        float availH = Math.max(1f, vh - FIT_MARGIN);
+
+        float sx = availW / cw;
+        float sy = availH / ch;
+        float s = Math.min(sx, sy);
+
+        if (s > MAX_SCALE) s = MAX_SCALE;
+        if (s < MIN_SCALE) s = MIN_SCALE;
+
+        fitScale = s;
+
+        float scaledW = cw * fitScale;
+        float scaledH = ch * fitScale;
+
+        centerOffsetX = (vw - scaledW) * 0.5f;
+        centerOffsetY = (vh - scaledH) * 0.5f;
+
+        if (centerOffsetX < 0f) centerOffsetX = 0f;
+        if (centerOffsetY < 0f) centerOffsetY = 0f;
+    }
+
+    /**
+     * Scroll en pixels écran (après scale).
+     * Clamp pour éviter de "perdre" le contenu.
+     */
+    private float[] clampScroll(NationalProjectsTreeDataset ds, float sx, float sy) {
+        float vw = Math.max(1f, width);
+        float vh = Math.max(1f, height);
+
+        float cw = Math.max(1f, ds.contentWidth) * fitScale;
+        float ch = Math.max(1f, ds.contentHeight) * fitScale;
+
+        float maxX = Math.max(0f, cw - vw);
+        float maxY = Math.max(0f, ch - vh);
+
+        if (sx < 0f) sx = 0f;
+        if (sy < 0f) sy = 0f;
+        if (sx > maxX) sx = maxX;
+        if (sy > maxY) sy = maxY;
+
+        return new float[]{sx, sy};
+    }
+
+    // =========================================================
+    // OPPOSITES
+    // =========================================================
+
+    private void renderOpposites(long vg, NVGColor col, NationalProjectsTreeDataset ds) {
+        if (ds == null || ds.nodes == null || ds.nodes.isEmpty()) return;
+
+        Set<String> drawn = new HashSet<>();
+
+        for (NationalProjectsTreeDataset.Node a : ds.nodes) {
+            if (a == null || !a.visible) continue;
+
+            String opp = (a.oppositeId == null) ? "" : a.oppositeId.trim();
+            if (opp.isEmpty()) continue;
+
+            String k1 = a.id + "||" + opp;
+            String k2 = opp + "||" + a.id;
+            if (drawn.contains(k1) || drawn.contains(k2)) continue;
+
+            NationalProjectsTreeDataset.Node b = ds.findNode(opp);
+            if (b == null || !b.visible) continue;
+
+            drawn.add(k1);
+
+            // horizontal only if same y
+            if (a.y != b.y) continue;
+
+            float ax = a.x;
+            float ay = a.y;
+            float aw = Math.max(1, a.w);
+            float ah = Math.max(1, a.h);
+
+            float bx = b.x;
+            float by = b.y;
+            float bw = Math.max(1, b.w);
+
+            float lineY = ay + ah * 0.5f;
+
+            float leftX = Math.min(ax, bx);
+            float rightX = Math.max(ax + aw, bx + bw);
+
+            float midX = leftX + (rightX - leftX) * 0.5f;
+
+            nvgStrokeWidth(vg, OPP_STROKE);
+            nvgRGBAf(1f, 0.1f, 0.1f, OPP_ALPHA, col);
+            nvgStrokeColor(vg, col);
+
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, leftX, lineY);
+            nvgLineTo(vg, rightX, lineY);
+            nvgStroke(vg);
+
+            float c = OPP_CROSS;
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, midX - c * 0.5f, lineY - c * 0.5f);
+            nvgLineTo(vg, midX + c * 0.5f, lineY + c * 0.5f);
+            nvgMoveTo(vg, midX - c * 0.5f, lineY + c * 0.5f);
+            nvgLineTo(vg, midX + c * 0.5f, lineY - c * 0.5f);
+            nvgStroke(vg);
+        }
+    }
+
+    @Override
+    public void copyFrom(GuiElement src) {
+        super.copyFrom(src);
+        if (src instanceof GuiNationalProjectsTree t) {
+            this.datasetId = t.datasetId;
+            this.scrollXKey = t.scrollXKey;
+            this.scrollYKey = t.scrollYKey;
+            this.selectActionPrefix = t.selectActionPrefix;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiPartyColor.java
+=================================================
+
+package fr.example.gui.elements;
+
+import fr.example.conditions.context.PartyContext;
+import fr.example.gui.GuiContext;
+import fr.example.parties.Party;
+import fr.example.parties.PartyRegistry;
+import fr.example.ui.NanoVGRenderer;
+import org.lwjgl.nanovg.NVGColor;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+public final class GuiPartyColor extends GuiElement {
+
+    private static final NVGColor COLOR = NVGColor.calloc();
+    private static final String FALLBACK_COLOR = "#FFFFFF";
+
+    // =========================
+    // STATE (injecté par GuiList)
+    // =========================
+    private int index = -1;
+    private boolean legalList = true;
+
+    // ✅ compat (GuiList appelle encore setPartyContext)
+    @SuppressWarnings("unused")
+    private PartyContext partyContext;
+
+    public GuiPartyColor(String id) {
+        super(id);
+        setWidth(16);
+        setHeight(16);
+    }
+
+    // =================================================
+    // COMPAT API (NE PAS SUPPRIMER)
+    // =================================================
+    public void setPartyContext(PartyContext ctx) {
+        // compat : on stocke mais on ne s’en sert plus
+        this.partyContext = ctx;
+    }
+
+    public void setIndex(int index) {
+        this.index = index;
+    }
+
+    public void setLegalList(boolean legal) {
+        this.legalList = legal;
+    }
+
+    // =================================================
+    // RENDER — NANO VG UNIQUEMENT
+    // =================================================
+    @Override
+    public void renderNanoVG() {
+
+        if (!visible) return;
+        if (index < 0) return;
+
+        // ✅ source de vérité = GuiContext (même ordre que la liste)
+        String base = legalList ? "politics.legal." : "politics.illegal.";
+        String partyId = GuiContext.get(base + index + ".id");
+
+        if (partyId == null || partyId.isBlank()) return;
+
+        Party party = PartyRegistry.get(partyId.trim());
+
+        String hex = (party != null && party.getColor() != null && !party.getColor().isBlank())
+                ? party.getColor().trim()
+                : FALLBACK_COLOR;
+
+        float[] rgb;
+        try {
+            rgb = fr.example.render.ColorUtils.hexToRGB(hex);
+        } catch (Exception e) {
+            return;
+        }
+
+        long vg = NanoVGRenderer.getContext();
+
+        nvgRGBAf(rgb[0], rgb[1], rgb[2], 1.0f, COLOR);
+
+        nvgBeginPath(vg);
+        nvgRect(vg, finalX, finalY, width, height);
+        nvgFillColor(vg, COLOR);
+        nvgFill(vg);
+    }
+
+    @Override
+    public void render() {
+        // NanoVG only
+    }
+
+    @Override
+    public void update(long window) {
+        // no-op
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiPicture.java
+=================================================
+
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.render.TextureManager;
+
+import static org.lwjgl.opengl.GL11.*;
+
+/**
+ * Élément GUI Picture.
+ *
+ * - Supporte les sources statiques
+ * - Supporte les sources dynamiques via @binding (GuiContext)
+ * - Compatible GuiList.cloneElement
+ */
+public class GuiPicture extends GuiElement {
+
+    private String source;
+
+    public GuiPicture(String id) {
+        super(id);
+    }
+
+    // =========================
+    // API PARSER / CLONE
+    // =========================
+
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    /**
+     * 🔥 OBLIGATOIRE pour GuiList.cloneElement
+     */
+    public String getSource() {
+        return source;
+    }
+
+    // =========================
+    // RENDER
+    // =========================
+
+    @Override
+    public void render() {
+
+        if (!visible || source == null) return;
+
+        // 🔥 RÉSOLUTION DES VARIABLES (@xxx)
+        String resolved = GuiContext.resolve(source);
+
+        // rien à afficher (pas encore injecté)
+        if (resolved == null || resolved.isBlank()) return;
+
+        // sécurité : si encore un @ → non résolu
+        if (resolved.contains("@")) return;
+
+        // texture inexistante
+        if (!TextureManager.exists(resolved)) return;
+
+        // =========================
+        // RENDER OPENGL
+        // =========================
+
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        glEnable(GL_TEXTURE_2D);
+        TextureManager.bind(resolved);
+
+        glColor4f(1f, 1f, 1f, 1f);
+
+        glBegin(GL_QUADS);
+        glTexCoord2f(0f, 0f);
+        glVertex2f(finalX, finalY);
+
+        glTexCoord2f(1f, 0f);
+        glVertex2f(finalX + width, finalY);
+
+        glTexCoord2f(1f, 1f);
+        glVertex2f(finalX + width, finalY + height);
+
+        glTexCoord2f(0f, 1f);
+        glVertex2f(finalX, finalY + height);
+        glEnd();
+
+        glDisable(GL_TEXTURE_2D);
+        glDisable(GL_BLEND);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiProgressBar.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiProgressBar.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * GuiProgressBar — COS WM
+ *
+ * Élément non-interactif:
+ * - progress (binding) => 0..1 OU 0..100 (auto-détect)
+ * - color = "#RRGGBB" ou "#AARRGGBB" ou "RRGGBB" / "AARRGGBB"
+ * - background optionnel (sinon gris translucide)
+ */
+public final class GuiProgressBar extends GuiElement {
+
+    private String colorHex = "#33CC33";
+    private String backgroundHex = "#44000000"; // gris sombre translucide
+    private String progressBinding;             // ex: "@policy.np.@i.progress"
+    private String borderHex = "#66000000";
+    private boolean drawBorder = true;
+
+    public GuiProgressBar(String id) {
+        super(id);
+    }
+
+    // =========================
+    // PARSER API
+    // =========================
+    public void setColor(String hex) {
+        if (hex == null) return;
+        String t = hex.trim();
+        if (!t.isEmpty()) this.colorHex = t;
+    }
+
+    public void setBackground(String hex) {
+        if (hex == null) return;
+        String t = hex.trim();
+        if (!t.isEmpty()) this.backgroundHex = t;
+    }
+
+    /** "value" dans le .gui */
+    public void setValue(String binding) {
+        if (binding == null) return;
+        String t = binding.trim();
+        this.progressBinding = t.isEmpty() ? null : t;
+    }
+
+    public void setBorder(String hex) {
+        if (hex == null) return;
+        String t = hex.trim();
+        if (!t.isEmpty()) this.borderHex = t;
+    }
+
+    public void setDrawBorder(boolean v) {
+        this.drawBorder = v;
+    }
+
+    public String getColor() { return colorHex; }
+    public String getBackground() { return backgroundHex; }
+    public String getValue() { return progressBinding; }
+
+    // =========================
+    // COPY (GuiList.instantiate)
+    // =========================
+    @Override
+    public void copyFrom(GuiElement src) {
+        super.copyFrom(src);
+        if (src instanceof GuiProgressBar b) {
+            this.colorHex = b.colorHex;
+            this.backgroundHex = b.backgroundHex;
+            this.progressBinding = b.progressBinding;
+            this.borderHex = b.borderHex;
+            this.drawBorder = b.drawBorder;
+        }
+    }
+
+    // =========================
+    // RENDER
+    // =========================
+    @Override
+    public void render() {
+        if (!visible) return;
+
+        float p = resolveProgress01();
+
+        int x = finalX;
+        int y = finalY;
+        int w = Math.max(0, width);
+        int h = Math.max(0, height);
+
+        if (w <= 0 || h <= 0) return;
+
+        // background
+        float[] bg = parseHexToRGBA(backgroundHex);
+        drawQuad(x, y, w, h, bg);
+
+        // fill
+        int fw = Math.max(0, Math.round(w * p));
+        if (fw > 0) {
+            float[] fg = parseHexToRGBA(colorHex);
+            drawQuad(x, y, fw, h, fg);
+        }
+
+        // border
+        if (drawBorder) {
+            float[] bc = parseHexToRGBA(borderHex);
+            drawRectBorder(x, y, w, h, bc);
+        }
+    }
+
+    private float resolveProgress01() {
+        if (progressBinding == null || progressBinding.isBlank()) return 0f;
+
+        String raw = GuiContext.resolveInline(progressBinding);
+        if (raw == null) return 0f;
+
+        float v;
+        try {
+            v = Float.parseFloat(raw.trim());
+        } catch (Exception e) {
+            return 0f;
+        }
+
+        // auto-detect: 0..100 => percent
+        if (v > 1.0001f) v = v / 100f;
+
+        if (v < 0f) v = 0f;
+        if (v > 1f) v = 1f;
+        return v;
+    }
+
+    private static void drawQuad(int x, int y, int w, int h, float[] rgba) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(rgba[0], rgba[1], rgba[2], rgba[3]);
+
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glVertex2f(x, y);
+        GL11.glVertex2f(x + w, y);
+        GL11.glVertex2f(x + w, y + h);
+        GL11.glVertex2f(x, y + h);
+        GL11.glEnd();
+
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+    }
+
+    private static void drawRectBorder(int x, int y, int w, int h, float[] rgba) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(rgba[0], rgba[1], rgba[2], rgba[3]);
+
+        GL11.glBegin(GL11.GL_LINE_LOOP);
+        GL11.glVertex2f(x, y);
+        GL11.glVertex2f(x + w, y);
+        GL11.glVertex2f(x + w, y + h);
+        GL11.glVertex2f(x, y + h);
+        GL11.glEnd();
+
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+    }
+
+    /**
+     * Supports:
+     * - "#RRGGBB"
+     * - "#AARRGGBB"
+     * - "RRGGBB"
+     * - "AARRGGBB"
+     */
+    private static float[] parseHexToRGBA(String hex) {
+        String s = (hex == null) ? "" : hex.trim();
+        if (s.startsWith("#")) s = s.substring(1);
+
+        int a = 0xFF, r = 0x66, g = 0x66, b = 0x66; // default
+
+        try {
+            if (s.length() == 6) {
+                int v = Integer.parseUnsignedInt(s, 16);
+                r = (v >> 16) & 0xFF;
+                g = (v >> 8) & 0xFF;
+                b = (v) & 0xFF;
+            } else if (s.length() == 8) {
+                long v = Long.parseUnsignedLong(s, 16);
+                a = (int) ((v >> 24) & 0xFF);
+                r = (int) ((v >> 16) & 0xFF);
+                g = (int) ((v >> 8) & 0xFF);
+                b = (int) (v & 0xFF);
+            }
+        } catch (Exception ignored) {}
+
+        return new float[] { r / 255f, g / 255f, b / 255f, a / 255f };
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiScrollBar.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiScrollBar.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.GuiOverlayManager;
+import fr.example.gui.GuiScreen;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * GuiScrollBar — scrollbar vertical (contrôle un offset scrollY en pixels).
+ *
+ * - bindKey : clé GuiContext qui stocke l'offset (STRING)
+ * - targetId (optionnel) : id d'une GuiList pour calculer content/view sizes automatiquement
+ *
+ * Drag frame-based, capture unique.
+ */
+public final class GuiScrollBar extends GuiElement {
+
+    private static String CAPTURE_OWNER = null;
+
+    private String bindKey;   // ex: "market.list.scrollY"
+    private String targetId;  // ex: "market_list"
+
+    private boolean dragging = false;
+    private float grabDy = 0f; // souris - knobTop
+
+    public GuiScrollBar(String id) {
+        super(id);
+        this.visible = true;
+    }
+
+    @Override
+    public boolean isInteractive() { return true; }
+
+    // =================================================
+    // PARSER API
+    // =================================================
+    public void setBind(String key) { this.bindKey = (key == null ? null : key.trim()); }
+    public void setTarget(String id) { this.targetId = (id == null ? null : id.trim()); }
+
+    public void copyRuntimeConfigFrom(GuiScrollBar src, int index) {
+        if (src == null) return;
+        this.bindKey = replaceIndex(src.bindKey, index);
+        this.targetId = replaceIndex(src.targetId, index);
+    }
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+        if (window == 0) return;
+        if (bindKey == null || bindKey.isBlank()) return;
+
+        // mouse
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        GLFW.glfwGetCursorPos(window, cx, cy);
+        double[] fb = GuiManager.toFramebufferCoords(window, cx[0], cy[0]);
+        double mx = fb[0];
+        double my = fb[1];
+
+        boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean over = isMouseOver(mx, my);
+
+        // sizes
+        Sizes s = resolveSizes();
+        int maxOffset = Math.max(0, s.content - s.view);
+
+        // clamp offset
+        int offset = GuiContext.getInt(bindKey, 0);
+        if (offset < 0) offset = 0;
+        if (offset > maxOffset) offset = maxOffset;
+        GuiContext.set(bindKey, String.valueOf(offset));
+
+        // knob geometry
+        Knob k = computeKnob(offset, maxOffset, s.view, s.content);
+
+        // capture guard
+        if (CAPTURE_OWNER != null && !id.equals(CAPTURE_OWNER) && down) return;
+
+        if (!dragging) {
+            if (down && over && !GuiContext.isMouseConsumed()) {
+                CAPTURE_OWNER = id;
+                dragging = true;
+                GuiContext.consumeMouse();
+
+                // si click sur knob => grabDy local, sinon jump
+                if (my >= k.knobY && my <= k.knobY + k.knobH) {
+                    grabDy = (float) (my - k.knobY);
+                } else {
+                    grabDy = k.knobH * 0.5f;
+                    // jump vers click
+                    setOffsetFromKnobTop((float) my - grabDy, maxOffset, k.trackTop, k.trackSpan);
+                }
+            }
+        } else {
+            GuiContext.consumeMouse();
+
+            if (down) {
+                setOffsetFromKnobTop((float) my - grabDy, maxOffset, k.trackTop, k.trackSpan);
+            } else {
+                dragging = false;
+                if (id.equals(CAPTURE_OWNER)) CAPTURE_OWNER = null;
+            }
+        }
+    }
+
+    private void setOffsetFromKnobTop(float knobTop, int maxOffset, float trackTop, float trackSpan) {
+        if (maxOffset <= 0) {
+            GuiContext.set(bindKey, "0");
+            return;
+        }
+        float t = (knobTop - trackTop) / Math.max(1f, trackSpan);
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+
+        int offset = Math.round(t * maxOffset);
+        if (offset < 0) offset = 0;
+        if (offset > maxOffset) offset = maxOffset;
+
+        GuiContext.set(bindKey, String.valueOf(offset));
+    }
+
+    // =================================================
+    // SIZE RESOLUTION
+    // =================================================
+    private Sizes resolveSizes() {
+        int view = Math.max(0, this.height);
+        int content = view;
+
+        GuiList list = findTargetList();
+        if (list != null) {
+            int count = Math.max(0, list.getLastBuiltCount());
+            int stepY = Math.max(1, list.getSlotHeight() + list.getSlotSpacingY());
+
+            int cols = Math.max(0, list.getMaxXslot());
+            if (cols > 0) {
+                int rows = (int) Math.ceil(count / (double) Math.max(1, cols));
+                content = Math.max(0, rows * stepY);
+            } else {
+                content = Math.max(0, count * stepY);
+            }
+
+            view = Math.max(0, list.getFinalHeight());
+        }
+
+        return new Sizes(view, content);
+    }
+
+    private GuiList findTargetList() {
+        if (targetId == null || targetId.isBlank()) return null;
+
+        // 1) tab actif
+        if (GuiOverlayManager.hasActiveTab()) {
+            GuiScreen tab = GuiOverlayManager.getActiveTab();
+            if (tab != null) {
+                var e = tab.findElement(targetId);
+                if (e instanceof GuiList l) return l;
+            }
+        }
+
+        // 2) current screen
+        GuiScreen s = GuiManager.getCurrentScreen();
+        if (s != null) {
+            var e = s.findElement(targetId);
+            if (e instanceof GuiList l) return l;
+        }
+
+        return null;
+    }
+
+    // =================================================
+    // KNOB COMPUTE
+    // =================================================
+    private Knob computeKnob(int offset, int maxOffset, int view, int content) {
+        int x = finalX;
+        int y = finalY;
+        int w = Math.max(1, width);
+        int h = Math.max(1, height);
+
+        float trackTop = y;
+        float trackH = h;
+
+        int knobH;
+        if (content <= 0 || content <= view) {
+            knobH = h;
+        } else {
+            float ratio = view / (float) content;
+            knobH = Math.max(14, Math.round(h * ratio));
+            if (knobH > h) knobH = h;
+        }
+
+        float span = Math.max(0f, trackH - knobH);
+
+        float t = (maxOffset <= 0) ? 0f : (offset / (float) maxOffset);
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+
+        float knobY = trackTop + t * span;
+
+        return new Knob(x, y, w, h, knobY, knobH, trackTop, span);
+    }
+
+    // =================================================
+    // RENDER (OpenGL simple)
+    // =================================================
+    @Override
+    public void render() {
+        if (!visible) return;
+
+        Sizes s = resolveSizes();
+        int maxOffset = Math.max(0, s.content - s.view);
+        int offset = GuiContext.getInt(bindKey, 0);
+        if (offset < 0) offset = 0;
+        if (offset > maxOffset) offset = maxOffset;
+
+        Knob k = computeKnob(offset, maxOffset, s.view, s.content);
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glBegin(GL11.GL_QUADS);
+
+        // track
+        GL11.glColor4f(0.22f, 0.22f, 0.22f, 0.85f);
+        GL11.glVertex2f(k.x, k.y);
+        GL11.glVertex2f(k.x + k.w, k.y);
+        GL11.glVertex2f(k.x + k.w, k.y + k.h);
+        GL11.glVertex2f(k.x, k.y + k.h);
+
+        // knob
+        if (dragging) GL11.glColor4f(0.95f, 0.95f, 0.95f, 1f);
+        else GL11.glColor4f(0.80f, 0.80f, 0.80f, 1f);
+
+        GL11.glVertex2f(k.x, k.knobY);
+        GL11.glVertex2f(k.x + k.w, k.knobY);
+        GL11.glVertex2f(k.x + k.w, k.knobY + k.knobH);
+        GL11.glVertex2f(k.x, k.knobY + k.knobH);
+
+        GL11.glEnd();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+
+        renderDebug();
+    }
+
+    @Override
+    public void renderNanoVG() {}
+
+    @Override
+    public void copyFrom(GuiElement src) {
+        super.copyFrom(src);
+        if (src instanceof GuiScrollBar sb) {
+            this.bindKey = sb.bindKey;
+            this.targetId = sb.targetId;
+        }
+    }
+
+    private static String replaceIndex(String raw, int i) {
+        if (raw == null) return null;
+        return raw.replace("@i", String.valueOf(i));
+    }
+
+    private record Sizes(int view, int content) {}
+    private record Knob(int x, int y, int w, int h,
+                        float knobY, int knobH,
+                        float trackTop, float trackSpan) {}
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiSlider.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiSlider.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * GuiSlider — slider "valeur" (taxes, budget, etc.)
+ *
+ * - Drag souris (frame-based) : poll GLFW
+ * - Bind dans GuiContext (STRING ONLY)
+ * - Action (optionnel) : déclenchée pendant drag (au changement) + release
+ *
+ * ✅ Fix COS WM :
+ * - min/max peuvent être des bindings "@..."
+ * - min/max/value sont résolus à CHAQUE frame
+ * - dispatch action au changement (pas spam)
+ * - capture unique (owner) + consumeMouse() pendant drag
+ */
+public final class GuiSlider extends GuiElement {
+
+    // capture globale (évite 2 sliders actifs)
+    private static String CAPTURE_OWNER = null;
+
+    // ✅ raw values (peuvent être "10" ou "@economy.tax.lower.min")
+    private String minRaw = "0";
+    private String maxRaw = "100";
+    private String stepRaw = "1";
+
+    /** clé GuiContext */
+    private String bindKey;
+
+    /** prefix action (optionnel) */
+    private String action;
+
+    // runtime
+    private boolean dragging = false;
+    private float dragGrabDx = 0f; // offset souris-knob (pour drag fluide)
+
+    // anti-spam action pendant drag
+    private String lastDispatchedValue = null;
+
+    public GuiSlider(String id) {
+        super(id);
+        this.visible = true;
+    }
+
+    @Override
+    public boolean isInteractive() { return true; }
+
+    // =================================================
+    // PARSER API
+    // =================================================
+    public void setMin(float v) { this.minRaw = String.valueOf(v); }
+    public void setMax(float v) { this.maxRaw = String.valueOf(v); }
+    public void setStep(float v) { this.stepRaw = String.valueOf(v <= 0f ? 1f : v); }
+
+    // ✅ si ton GuiParser sait passer des strings (ex: "@key"), il peut appeler ça
+    public void setMin(String v) { this.minRaw = safeRaw(v, "0"); }
+    public void setMax(String v) { this.maxRaw = safeRaw(v, "100"); }
+    public void setStep(String v) { this.stepRaw = safeRaw(v, "1"); }
+
+    public void setBind(String key) { this.bindKey = (key == null ? null : key.trim()); }
+    public void setAction(String a) { this.action = (a == null ? null : a.trim()); }
+
+    /** utilisé par GuiList.instantiate pour remplacer @i si besoin */
+    public void copyRuntimeConfigFrom(GuiSlider src, int index) {
+        if (src == null) return;
+        this.minRaw = replaceIndex(src.minRaw, index);
+        this.maxRaw = replaceIndex(src.maxRaw, index);
+        this.stepRaw = replaceIndex(src.stepRaw, index);
+
+        this.bindKey = replaceIndex(src.bindKey, index);
+        this.action = replaceIndex(src.action, index);
+    }
+
+    // =================================================
+    // UPDATE (input frame-based)
+    // =================================================
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+        if (window == 0) return;
+
+        // ✅ resolve min/max/step chaque frame (bindings)
+        float min = resolveFloat(minRaw, 0f);
+        float max = resolveFloat(maxRaw, 100f);
+        float step = resolveFloat(stepRaw, 1f);
+        if (step <= 0f) step = 1f;
+
+        if (max < min) {
+            float t = min;
+            min = max;
+            max = t;
+        }
+
+        // resync depuis bind (si pas dragging)
+        float curValue = readValue(min);
+        curValue = clamp(curValue, min, max);
+
+        if (!dragging) {
+            // IMPORTANT : si les lois changent min/max, on re-clamp et on réécrit
+            float clamped = clamp(snap(curValue, min, max, step), min, max);
+            if (Math.abs(clamped - curValue) > 0.0001f) {
+                writeValue(clamped);
+                curValue = clamped;
+            }
+        }
+
+        // mouse pos
+        double[] cx = new double[1];
+        double[] cy = new double[1];
+        GLFW.glfwGetCursorPos(window, cx, cy);
+        double[] fb = GuiManager.toFramebufferCoords(window, cx[0], cy[0]);
+        double mx = fb[0];
+        double my = fb[1];
+
+        boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean over = isMouseOver(mx, my);
+
+        // si quelqu'un d'autre capture, on ne fait rien tant que bouton down
+        if (CAPTURE_OWNER != null && !id.equals(CAPTURE_OWNER) && down) {
+            return;
+        }
+
+        if (!dragging) {
+            if (down && over && !GuiContext.isMouseConsumed()) {
+                // capture
+                CAPTURE_OWNER = id;
+                dragging = true;
+                GuiContext.consumeMouse();
+                lastDispatchedValue = null;
+
+                float knobX = knobCenterXForValue(curValue, min, max);
+                dragGrabDx = (float) (mx - knobX);
+
+                // update immédiat au click
+                setValueFromMouse((float) mx - dragGrabDx, min, max, step, true);
+            }
+        } else {
+            // dragging
+            GuiContext.consumeMouse();
+
+            if (down) {
+                setValueFromMouse((float) mx - dragGrabDx, min, max, step, false);
+            } else {
+                // release
+                dragging = false;
+                if (id.equals(CAPTURE_OWNER)) CAPTURE_OWNER = null;
+
+                // commit final (au cas où)
+                if (action != null && !action.isBlank()) {
+                    float v = clamp(readValue(min), min, max);
+                    String out = formatValue(v);
+                    GuiContext.triggerButton(action + "." + out);
+                }
+
+                lastDispatchedValue = null;
+            }
+        }
+    }
+
+    private void setValueFromMouse(float mouseX, float min, float max, float step, boolean forceDispatch) {
+        float left = finalX;
+        float right = finalX + Math.max(1, width);
+
+        float t = (mouseX - left) / Math.max(1f, (right - left));
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+
+        float v = min + t * (max - min);
+        v = snap(v, min, max, step);
+        v = clamp(v, min, max);
+
+        // bind (optimistic)
+        writeValue(v);
+
+        // action (au changement seulement)
+        if (action != null && !action.isBlank()) {
+            String out = formatValue(v);
+            if (forceDispatch || lastDispatchedValue == null || !lastDispatchedValue.equals(out)) {
+                lastDispatchedValue = out;
+                GuiContext.triggerButton(action + "." + out);
+            }
+        }
+    }
+
+    // =================================================
+    // VALUE HELPERS
+    // =================================================
+    private float resolveFloat(String raw, float def) {
+        if (raw == null) return def;
+        String r = raw.trim();
+        if (r.isEmpty()) return def;
+
+        // binding "@key"
+        if (r.startsWith("@")) {
+            String key = r.substring(1).trim();
+            if (key.isEmpty()) return def;
+            return GuiContext.getFloat(key, def);
+        }
+
+        try {
+            return Float.parseFloat(r);
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    private float snap(float v, float min, float max, float step) {
+        if (step <= 0f) return clamp(v, min, max);
+        float snapped = Math.round((v - min) / step) * step + min;
+        return clamp(snapped, min, max);
+    }
+
+    private float clamp(float v, float min, float max) {
+        if (v < min) return min;
+        if (v > max) return max;
+        return v;
+    }
+
+    private float readValue(float defaultValue) {
+        if (bindKey == null || bindKey.isBlank()) return defaultValue;
+        return GuiContext.getFloat(bindKey, defaultValue);
+    }
+
+    private void writeValue(float v) {
+        if (bindKey == null || bindKey.isBlank()) return;
+        GuiContext.set(bindKey, formatValue(v));
+    }
+
+    private String formatValue(float v) {
+        float r = Math.round(v);
+        if (Math.abs(v - r) < 0.0001f) return String.valueOf((int) r);
+        return String.valueOf(v);
+    }
+
+    private float knobCenterXForValue(float v, float min, float max) {
+        float t = (max == min) ? 0f : ((v - min) / (max - min));
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+        return finalX + t * Math.max(1, width);
+    }
+
+    // =================================================
+    // RENDER (OpenGL simple)
+    // =================================================
+    @Override
+    public void render() {
+        if (!visible) return;
+
+        float min = resolveFloat(minRaw, 0f);
+        float max = resolveFloat(maxRaw, 100f);
+        if (max < min) { float t = min; min = max; max = t; }
+
+        float v = clamp(readValue(min), min, max);
+
+        float t = (max == min) ? 0f : ((v - min) / (max - min));
+        if (t < 0f) t = 0f;
+        if (t > 1f) t = 1f;
+
+        int x = finalX;
+        int y = finalY;
+        int w = Math.max(1, width);
+        int h = Math.max(1, height);
+
+        int trackH = Math.max(4, h / 4);
+        int trackY = y + h / 2 - trackH / 2;
+
+        int knobW = Math.max(10, h);
+        int knobH = Math.max(10, h);
+
+        int knobX = (int) (x + t * w - knobW / 2);
+        int knobY = y + h / 2 - knobH / 2;
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glBegin(GL11.GL_QUADS);
+
+        // track background
+        GL11.glColor4f(0.25f, 0.25f, 0.25f, 0.9f);
+        GL11.glVertex2f(x, trackY);
+        GL11.glVertex2f(x + w, trackY);
+        GL11.glVertex2f(x + w, trackY + trackH);
+        GL11.glVertex2f(x, trackY + trackH);
+
+        // fill
+        GL11.glColor4f(0.55f, 0.55f, 0.55f, 0.95f);
+        GL11.glVertex2f(x, trackY);
+        GL11.glVertex2f(x + t * w, trackY);
+        GL11.glVertex2f(x + t * w, trackY + trackH);
+        GL11.glVertex2f(x, trackY + trackH);
+
+        // knob
+        if (dragging) GL11.glColor4f(0.95f, 0.95f, 0.95f, 1f);
+        else GL11.glColor4f(0.85f, 0.85f, 0.85f, 1f);
+
+        GL11.glVertex2f(knobX, knobY);
+        GL11.glVertex2f(knobX + knobW, knobY);
+        GL11.glVertex2f(knobX + knobW, knobY + knobH);
+        GL11.glVertex2f(knobX, knobY + knobH);
+
+        GL11.glEnd();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+
+        renderDebug();
+    }
+
+    @Override
+    public void renderNanoVG() {
+        // optionnel (migration NanoVG plus tard)
+    }
+
+    // =================================================
+    // CLONE SUPPORT
+    // =================================================
+    @Override
+    public void copyFrom(GuiElement src) {
+        super.copyFrom(src);
+        if (src instanceof GuiSlider s) {
+            this.minRaw = s.minRaw;
+            this.maxRaw = s.maxRaw;
+            this.stepRaw = s.stepRaw;
+            this.bindKey = s.bindKey;
+            this.action = s.action;
+        }
+    }
+
+    // =================================================
+    // UTILS
+    // =================================================
+    private static String replaceIndex(String raw, int i) {
+        if (raw == null) return null;
+        return raw.replace("@i", String.valueOf(i));
+    }
+
+    private static String safeRaw(String v, String def) {
+        if (v == null) return def;
+        String r = v.trim();
+        return r.isEmpty() ? def : r;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiText.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiText.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.translations.TranslationManager;
+import fr.example.ui.NanoVGRenderer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+/**
+ * Texte GUI robuste.
+ *
+ * - Compatible GuiParser
+ * - Supporte @bindings
+ * - Supporte traductions (AUTO + "$key")
+ * - Supporte couleurs §X ... §! (via NanoVGRenderer)
+ * - ✅ Supporte max_width : wrap auto si dépassement
+ *
+ * ✅ IMPORTANT : le texte UI se dessine en renderNanoVG()
+ */
+public class GuiText extends GuiElement {
+
+    private String value;
+    private int size = 16;
+
+    /**
+     * ✅ Largeur max en px pour le wrapping.
+     * 0 = désactivé (comportement actuel).
+     */
+    private int maxWidth = 0;
+
+    private boolean loggedOnce = false;
+
+    public GuiText(String id) {
+        super(id);
+    }
+
+    public void setText(String text) {
+        setValue(text);
+    }
+
+    public void setValue(String value) {
+        this.value = value;
+        loggedOnce = false;
+    }
+
+    public void setSize(int size) {
+        this.size = Math.max(8, size);
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public String getValue() {
+        return value;
+    }
+
+    // =================================================
+    // ✅ MAX WIDTH API
+    // =================================================
+    public void setMaxWidth(int w) {
+        this.maxWidth = Math.max(0, w);
+    }
+
+    public int getMaxWidth() {
+        return maxWidth;
+    }
+
+    /**
+     * ⚠️ Ne plus dessiner le texte ici (phase OpenGL textures).
+     * Le texte est NanoVG -> rendu dans renderNanoVG().
+     */
+    @Override
+    public void render() {
+        // volontairement vide
+    }
+
+    @Override
+    public void renderNanoVG() {
+
+        if (!visible || value == null) return;
+
+        // 1) resolve @key (full replace)
+        String resolved = GuiContext.resolve(value);
+
+        // 2) ✅ resolve inline @key encore présents (ex: YML contient "@stability")
+        resolved = GuiContext.resolveInlineBindings(resolved);
+
+        if (resolved == null) return;
+
+        // si ça contient ENCORE '@', on log mais on ne bloque plus tout
+        if (resolved.contains("@")) {
+            if (!loggedOnce && GuiContext.isDebugGuiEnabled()) {
+                System.err.println("[GUI][TEXT] valeur partiellement non résolue : raw=" + value + " resolved=" + resolved);
+                loggedOnce = true;
+            }
+            // on continue : on affiche quand même (sinon UI disparaît)
+        }
+
+        // traduction auto
+        resolved = TranslationManager.trAuto(resolved);
+        if (resolved == null || resolved.isBlank()) return;
+
+        float lineH = (float) size + 4f;
+        float baseX = finalX;
+        float baseY = finalY;
+
+        // =================================================
+        // ✅ MULTI-LIGNES : split par \n + wrap optionnel
+        // =================================================
+        String[] paragraphs = resolved.split("\n", -1);
+
+        List<String> finalLines = new ArrayList<>();
+
+        int wrapW = (maxWidth > 0 ? maxWidth : 0);
+        for (String p : paragraphs) {
+            if (p == null) p = "";
+
+            if (wrapW > 0) {
+                finalLines.addAll(wrapParagraph(p, wrapW, size));
+            } else {
+                finalLines.add(p);
+            }
+        }
+
+        for (int i = 0; i < finalLines.size(); i++) {
+            String line = finalLines.get(i);
+            if (line == null) line = "";
+
+            NanoVGRenderer.drawText(
+                    baseX,
+                    baseY + i * lineH,
+                    line,
+                    size
+            );
+        }
+    }
+
+    // =================================================
+    // WRAP
+    // =================================================
+    private static List<String> wrapParagraph(String text, int maxW, int fontSize) {
+        List<String> out = new ArrayList<>();
+        if (text == null) {
+            out.add("");
+            return out;
+        }
+
+        String trimmed = text;
+        if (trimmed.isEmpty()) {
+            out.add("");
+            return out;
+        }
+
+        // split words (simple)
+        String[] words = trimmed.split(" ");
+        StringBuilder line = new StringBuilder();
+
+        for (String w : words) {
+            if (w == null) w = "";
+
+            if (line.length() == 0) {
+                // ligne vide -> tente de mettre le mot
+                if (fits(w, maxW, fontSize)) {
+                    line.append(w);
+                } else {
+                    // mot trop long -> hard wrap par chars
+                    hardWrapWord(out, w, maxW, fontSize);
+                }
+                continue;
+            }
+
+            String candidate = line + " " + w;
+            if (fits(candidate, maxW, fontSize)) {
+                line.append(" ").append(w);
+            } else {
+                // push current line
+                out.add(line.toString());
+                line.setLength(0);
+
+                // start new line with word
+                if (fits(w, maxW, fontSize)) {
+                    line.append(w);
+                } else {
+                    hardWrapWord(out, w, maxW, fontSize);
+                }
+            }
+        }
+
+        if (line.length() > 0) {
+            out.add(line.toString());
+        }
+
+        return out;
+    }
+
+    private static void hardWrapWord(List<String> out, String w, int maxW, int fontSize) {
+        if (w == null) {
+            out.add("");
+            return;
+        }
+        String rest = w;
+
+        while (!rest.isEmpty()) {
+            int cut = bestCutIndex(rest, maxW, fontSize);
+            if (cut <= 0) cut = Math.min(1, rest.length());
+
+            String part = rest.substring(0, cut);
+            out.add(part);
+
+            rest = rest.substring(cut);
+        }
+    }
+
+    private static int bestCutIndex(String s, int maxW, int fontSize) {
+        // essaie de trouver le plus grand prefix qui rentre
+        int lo = 1;
+        int hi = s.length();
+        int best = 0;
+
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            String sub = s.substring(0, mid);
+            if (fits(sub, maxW, fontSize)) {
+                best = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return best;
+    }
+
+    private static boolean fits(String s, int maxW, int fontSize) {
+        float w = measureWidth(s, fontSize);
+        if (w <= 0f) {
+            // fallback heuristique si la mesure NanoVG renvoie 0
+            float approx = (s != null ? s.length() : 0) * (fontSize * 0.6f);
+            return approx <= maxW;
+        }
+        return w <= maxW;
+    }
+
+    private static float measureWidth(String raw, int fontSize) {
+        if (raw == null) return 0f;
+
+        // on retire les codes couleur §X / §! pour la mesure
+        String s = stripColorCodes(raw);
+
+        long vg = NanoVGRenderer.getContext();
+        if (vg == 0L) return 0f;
+
+        try {
+            nvgFontSize(vg, fontSize);
+
+            float[] bounds = new float[4];
+            // width ≈ bounds[2] - bounds[0]
+            nvgTextBounds(vg, 0f, 0f, s, bounds);
+            return Math.max(0f, bounds[2] - bounds[0]);
+        } catch (Throwable t) {
+            return 0f;
+        }
+    }
+
+    private static String stripColorCodes(String s) {
+        if (s == null || s.isEmpty()) return s;
+
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '§') {
+                // skip '§' and next char if exists
+                if (i + 1 < s.length()) i++;
+                continue;
+            }
+            out.append(c);
+        }
+        return out.toString();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\GuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/gui/GuiActionDispatcher.java
+package fr.example.gui;
+
+import fr.example.GameContext;
+import fr.example.GameState;
+import fr.example.GameStateManager;
+import fr.example.decisions.gui.DecisionGuiActionDispatcher;
+import fr.example.diplomacy.DiplomacyGuiActionDispatcher;
+import fr.example.events.gui.EventGuiActionDispatcher;
+import fr.example.gui.advisors.AdvisorGuiActionDispatcher;
+import fr.example.gui.buildings.BuildingsGuiActionDispatcher;
+import fr.example.gui.economy.EconomyGuiActionDispatcher;
+import fr.example.gui.laws.LawsGuiActionDispatcher;
+import fr.example.gui.market.MarketGuiActionDispatcher;
+import fr.example.gui.market.MarketTradeGuiActionDispatcher;
+import fr.example.gui.nationalsituation.NationalSituationGuiController;
+import fr.example.gui.nationalprojects.NationalProjectsGuiActionDispatcher;
+import fr.example.gui.parties.PartiesGuiActionDispatcher;
+import fr.example.gui.retrocede.RetrocedeGuiActionDispatcher;
+import fr.example.gui.territories.TerritoriesGuiActionDispatcher;
+import fr.example.map.country.selection.CountrySelectionController;
+import fr.example.time.TimeGuiActionDispatcher;
+
+import java.util.*;
+
+public final class GuiActionDispatcher {
+
+    private GuiActionDispatcher() {}
+
+    public static void update(Set<String> clicked) {
+
+        if (clicked == null || clicked.isEmpty()) return;
+
+        List<String> actions = normalize(clicked);
+        if (actions.isEmpty()) return;
+
+        String chosen = chooseBestAction(actions);
+        if (chosen == null) return;
+
+        System.out.println("[GAD] dispatch=" + chosen);
+
+        // =================================================
+        // GAME FLOW
+        // =================================================
+        if ("play_game".equals(chosen)) {
+            CountrySelectionController.confirm();
+            GameStateManager.set(GameState.IN_GAME);
+            return;
+        }
+
+        // =================================================
+        // CLOSE TAB
+        // =================================================
+        if ("close.tab".equals(chosen) || "close_tab".equals(chosen)) {
+            GuiOverlayManager.closeTab();
+            AdvisorGuiActionDispatcher.handle("close_tab", null);
+            return;
+        }
+
+        // =================================================
+        // EVENTS (POPUP/TAB)
+        // =================================================
+        if (chosen.startsWith("event.option_")
+                || "close.popup".equals(chosen)
+                || "close_popup".equals(chosen)
+                || "minimize.popup".equals(chosen)
+                || "minimize_popup".equals(chosen)) {
+            EventGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // TIME
+        // =================================================
+        if (chosen.startsWith("time.")) {
+            TimeGuiActionDispatcher.handle(chosen, GameContext.getTimeEngine());
+            return;
+        }
+
+        // =================================================
+        // DIPLO
+        // =================================================
+        if (chosen.startsWith("diplo.")) {
+            DiplomacyGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // RETROCEDE
+        // =================================================
+        if (chosen.startsWith("retrocede.")) {
+            RetrocedeGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // OPEN_TAB.*
+        // =================================================
+        if (chosen.startsWith("open_tab.")) {
+            handleOpenTab(chosen);
+            return;
+        }
+
+        // =================================================
+        // OPEN.POLICY (topbar)
+        // =================================================
+        if ("open.policy".equals(chosen)) {
+            GuiManager.open("policy");
+            return;
+        }
+
+        // =================================================
+        // ✅ NATIONAL PROJECTS (depuis policy slots)
+        // =================================================
+        if ("open.national_projects".equals(chosen)
+                || chosen.startsWith("open.national_projects.")) {
+            GuiManager.open("national_projects");
+            return;
+        }
+
+        // =================================================
+        // BUILDINGS
+        // =================================================
+        if ("buildings_open".equals(chosen)) {
+            GuiManager.open("buildings");
+            return;
+        }
+        if (chosen.startsWith("buildings.")) {
+            BuildingsGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // MARKET TOPBAR / NAV (aliases)
+        // =================================================
+        // ✅ tes boutons GUI peuvent envoyer "open.market_trade"
+        // ✅ et "open.market"
+        if ("open.market".equals(chosen)) {
+            MarketGuiActionDispatcher.handle("market.open", null);
+            return;
+        }
+        if ("open.market_trade".equals(chosen)) {
+            // alias -> nouveau namespace
+            MarketTradeGuiActionDispatcher.handle("market_trade.open", null);
+            return;
+        }
+
+        // =================================================
+        // MARKET (main)
+        // =================================================
+        if (chosen.startsWith("market.")) {
+            dispatchMarket(chosen);
+            return;
+        }
+
+        // =================================================
+        // MARKET_TRADE / MARKET_NEGOCIATION (separé)
+        // =================================================
+        if (chosen.startsWith("market_trade.")) {
+            dispatchMarketTrade(chosen);
+            return;
+        }
+
+        // =================================================
+        // ECONOMY
+        // =================================================
+        if (chosen.startsWith("economy.")) {
+            dispatchEconomy(chosen);
+            return;
+        }
+
+        // =================================================
+        // TERRITORIES
+        // =================================================
+        if (chosen.startsWith("territories.")) {
+            TerritoriesGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // DECISIONS
+        // =================================================
+        if (isDecisionsAction(chosen)) {
+            dispatchDecisions(chosen);
+            return;
+        }
+
+        // =================================================
+        // LAWS
+        // =================================================
+        if (isLawsAction(chosen)) {
+            dispatchLaws(chosen);
+            return;
+        }
+
+        // =================================================
+        // ADVISORS
+        // =================================================
+        if (isAdvisorsAction(chosen)) {
+            dispatchAdvisors(chosen);
+            return;
+        }
+
+        // =================================================
+        // ✅ NATIONAL PROJECTS (selection + start + complete + popup close)
+        // =================================================
+        if (chosen.startsWith("np.select.")
+                || chosen.startsWith("np.start.")
+                || chosen.startsWith("np.complete.")
+                || "np.popup.close".equals(chosen)
+                || "np.start_selected".equals(chosen)
+                || "np.start".equals(chosen)) {
+            NationalProjectsGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // PARTIES
+        // =================================================
+        if (isPartiesAction(chosen)) {
+            PartiesGuiActionDispatcher.handle(chosen);
+            return;
+        }
+
+        // =================================================
+        // fallback open/close générique
+        // =================================================
+        if (chosen.startsWith("open.")) {
+            GuiManager.open(chosen.substring("open.".length()));
+            return;
+        }
+        if (chosen.startsWith("close.")) {
+            GuiManager.close();
+        }
+    }
+
+    // =================================================
+    // ECONOMY (suffix number)
+    // =================================================
+    private static void dispatchEconomy(String raw) {
+
+        String action = raw;
+        String arg = null;
+
+        int lastDot = raw.lastIndexOf('.');
+        if (lastDot > 0 && lastDot < raw.length() - 1) {
+            String suffix = raw.substring(lastDot + 1);
+            boolean isNumber = suffix.chars().allMatch(Character::isDigit);
+            if (isNumber) {
+                action = raw.substring(0, lastDot);
+                arg = suffix;
+            }
+        }
+
+        EconomyGuiActionDispatcher.handle(action, arg);
+    }
+
+    // =================================================
+    // PRIORITY PICKER
+    // =================================================
+    private static String chooseBestAction(List<String> actions) {
+
+        String a = findExact(actions, "play_game");
+        if (a != null) return a;
+
+        a = findExact(actions, "close.tab", "close_tab");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "event.option_");
+        if (a != null) return a;
+
+        a = findExact(actions, "close.popup", "close_popup");
+        if (a != null) return a;
+
+        a = findExact(actions, "minimize.popup", "minimize_popup");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "time.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "diplo.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "retrocede.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "open_tab.");
+        if (a != null) return a;
+
+        // ✅ topbar policy
+        a = findExact(actions, "open.policy");
+        if (a != null) return a;
+
+        // ✅ topbar market
+        a = findExact(actions, "open.market_trade", "open.market");
+        if (a != null) return a;
+
+        // ✅ NP depuis policy (accepte legacy suffix)
+        a = findExact(actions, "open.national_projects");
+        if (a != null) return a;
+        a = findPrefix(actions, "open.national_projects.");
+        if (a != null) return a;
+
+        // ✅ NP in-screen (select/start/complete/popup close)
+        a = findExact(actions, "np.popup.close", "np.start_selected", "np.start");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "np.complete.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "np.start.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "np.select.");
+        if (a != null) return a;
+
+        a = findExact(actions, "buildings_open");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "buildings.");
+        if (a != null) return a;
+
+        // ✅ market trade first (prevents future hijacks)
+        a = findPrefix(actions, "market_trade.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "market.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "economy.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "territories.");
+        if (a != null) return a;
+
+        a = findDecisionsBest(actions);
+        if (a != null) return a;
+
+        a = findLawsBest(actions);
+        if (a != null) return a;
+
+        a = findAdvisorsBest(actions);
+        if (a != null) return a;
+
+        a = findPartiesBest(actions);
+        if (a != null) return a;
+
+        a = findPrefix(actions, "open.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "close.");
+        if (a != null) return a;
+
+        System.out.println("[GAD] clicked=" + actions);
+        return null;
+    }
+
+    private static List<String> normalize(Set<String> clicked) {
+        List<String> out = new ArrayList<>();
+        for (String s : clicked) {
+            if (s == null) continue;
+            String r = s.trim();
+            if (!r.isEmpty()) out.add(r);
+        }
+        out.sort(String::compareTo);
+        return out;
+    }
+
+    // =================================================
+    // OPEN_TAB ROUTING
+    // =================================================
+    private static void handleOpenTab(String raw) {
+
+        String tab = raw.substring("open_tab.".length()).trim();
+
+        switch (tab) {
+            case "decisions" -> DecisionGuiActionDispatcher.handle("decisions_open.decisions_categories", null);
+            case "laws" -> LawsGuiActionDispatcher.handle("open_tab.laws", null);
+            case "advisors" -> AdvisorGuiActionDispatcher.handle("open_slots", null);
+
+            case "national_situation" -> {
+                GuiManager.openTab("national_situation");
+                NationalSituationGuiController.onOpen();
+            }
+
+            case "parties" -> GuiManager.openTab("parties");
+            case "retrocede" -> GuiManager.openTab("retrocede");
+
+            default -> {
+                if (!tab.isEmpty()) GuiManager.openTab(tab);
+            }
+        }
+    }
+
+    // =================================================
+    // MARKET (main) — suffix number
+    // =================================================
+    private static void dispatchMarket(String raw) {
+
+        String action = raw;
+        String arg = null;
+
+        int lastDot = raw.lastIndexOf('.');
+        if (lastDot > 0 && lastDot < raw.length() - 1) {
+            String suffix = raw.substring(lastDot + 1);
+            boolean isNumber = suffix.chars().allMatch(Character::isDigit);
+            if (isNumber) {
+                action = raw.substring(0, lastDot);
+                arg = suffix;
+            }
+        }
+
+        MarketGuiActionDispatcher.handle(action, arg);
+    }
+
+    // =================================================
+    // MARKET_TRADE — suffix number
+    // =================================================
+    private static void dispatchMarketTrade(String raw) {
+
+        String action = raw;
+        String arg = null;
+
+        int lastDot = raw.lastIndexOf('.');
+        if (lastDot > 0 && lastDot < raw.length() - 1) {
+            String suffix = raw.substring(lastDot + 1);
+            boolean isNumber = suffix.chars().allMatch(Character::isDigit);
+            if (isNumber) {
+                action = raw.substring(0, lastDot);
+                arg = suffix;
+            }
+        }
+
+        MarketTradeGuiActionDispatcher.handle(action, arg);
+    }
+
+    // =================================================
+    // DECISIONS
+    // =================================================
+    private static boolean isDecisionsAction(String s) {
+        return s.equals("decisions_open.decisions_categories")
+                || s.equals("back.to.categories")
+                || s.startsWith("decision_categories.select_category.")
+                || s.startsWith("decisions.take.")
+                || s.startsWith("decision_categories.")
+                || s.startsWith("decisions.");
+    }
+
+    private static String findDecisionsBest(List<String> actions) {
+        String a = findExact(actions, "decisions_open.decisions_categories");
+        if (a != null) return a;
+
+        a = findExact(actions, "back.to.categories");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "decision_categories.select_category.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "decisions.take.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "decision_categories.");
+        if (a != null) return a;
+
+        return findPrefix(actions, "decisions.");
+    }
+
+    private static void dispatchDecisions(String raw) {
+
+        if (raw.startsWith("decision_categories.select_category.")) {
+            String arg = raw.substring("decision_categories.select_category.".length());
+            DecisionGuiActionDispatcher.handle("decision_categories.select_category", arg);
+            return;
+        }
+
+        if (raw.startsWith("decisions.take.")) {
+            String arg = raw.substring("decisions.take.".length());
+            DecisionGuiActionDispatcher.handle("decisions.take", arg);
+            return;
+        }
+
+        DecisionGuiActionDispatcher.handle(raw, null);
+    }
+
+    // =================================================
+    // LAWS
+    // =================================================
+    private static boolean isLawsAction(String s) {
+        return s.equals("open_tab.laws")
+                || s.startsWith("laws.open_list.")
+                || s.startsWith("laws.");
+    }
+
+    private static String findLawsBest(List<String> actions) {
+        String a = findExact(actions, "open_tab.laws");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "laws.open_list.");
+        if (a != null) return a;
+
+        return findPrefix(actions, "laws.");
+    }
+
+    private static void dispatchLaws(String raw) {
+
+        if ("open_tab.laws".equals(raw)) {
+            LawsGuiActionDispatcher.handle("open_tab.laws", null);
+            return;
+        }
+
+        if (raw.startsWith("laws.open_list.")) {
+            String idxOrSlot = raw.substring("laws.open_list.".length());
+            LawsGuiActionDispatcher.handle("laws.open_list", idxOrSlot);
+            return;
+        }
+
+        LawsGuiActionDispatcher.handle(raw, null);
+    }
+
+    // =================================================
+    // ADVISORS
+    // =================================================
+    private static boolean isAdvisorsAction(String s) {
+        return s.equals("advisor_button")
+                || s.equals("open_tab.advisors")
+                || s.startsWith("advisors.slot.")
+                || s.startsWith("advisors.pick.")
+                || s.startsWith("advisors.choose_ministry.")
+                || s.startsWith("advisors.");
+    }
+
+    private static String findAdvisorsBest(List<String> actions) {
+
+        String a = findExact(actions, "advisor_button", "open_tab.advisors");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "advisors.slot.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "advisors.pick.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "advisors.choose_ministry.");
+        if (a != null) return a;
+
+        return findPrefix(actions, "advisors.");
+    }
+
+    private static void dispatchAdvisors(String raw) {
+
+        if ("advisor_button".equals(raw) || "open_tab.advisors".equals(raw)) {
+            AdvisorGuiActionDispatcher.handle("open_slots", null);
+            return;
+        }
+
+        if (raw.startsWith("advisors.slot.")) {
+            String rc = raw.substring("advisors.slot.".length());
+            AdvisorGuiActionDispatcher.handle("slot_rowcol", rc);
+            return;
+        }
+
+        if (raw.startsWith("advisors.pick.")) {
+            String idx = raw.substring("advisors.pick.".length());
+            AdvisorGuiActionDispatcher.handle("pick", idx);
+            return;
+        }
+
+        if (raw.startsWith("advisors.choose_ministry.")) {
+            String m = raw.substring("advisors.choose_ministry.".length());
+            AdvisorGuiActionDispatcher.handle("choose_ministry", m);
+            return;
+        }
+
+        if (raw.startsWith("advisors.")) {
+            String payload = raw.substring("advisors.".length());
+            String action = firstToken(payload);
+            String arg = remainderAfterFirstToken(payload);
+            AdvisorGuiActionDispatcher.handle(action, arg);
+        }
+    }
+
+    // =================================================
+    // PARTIES
+    // =================================================
+    private static boolean isPartiesAction(String s) {
+        return s.startsWith("politics.party.open.")
+                || s.startsWith("parties.open.")
+                || s.startsWith("party_open.");
+    }
+
+    private static String findPartiesBest(List<String> actions) {
+        String a = findPrefix(actions, "politics.party.open.");
+        if (a != null) return a;
+
+        a = findPrefix(actions, "parties.open.");
+        if (a != null) return a;
+
+        return findPrefix(actions, "party_open.");
+    }
+
+    // =================================================
+    // HELPERS
+    // =================================================
+    private static String findExact(List<String> actions, String... exact) {
+        for (String e : exact) {
+            for (String aa : actions) {
+                if (e.equals(aa)) return aa;
+            }
+        }
+        return null;
+    }
+
+    private static String findPrefix(List<String> actions, String prefix) {
+        for (String aa : actions) {
+            if (aa.startsWith(prefix)) return aa;
+        }
+        return null;
+    }
+
+    private static String firstToken(String s) {
+        if (s == null) return null;
+        int idx = s.indexOf('.');
+        return (idx == -1) ? s : s.substring(0, idx);
+    }
+
+    private static String remainderAfterFirstToken(String s) {
+        if (s == null) return null;
+        int idx = s.indexOf('.');
+        if (idx == -1 || idx >= s.length() - 1) return null;
+        return s.substring(idx + 1);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\GuiContext.java
+=================================================
+
+// file: src/main/java/fr/example/gui/GuiContext.java
+package fr.example.gui;
+
+import fr.example.conditions.ConditionContext;
+
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Contexte GUI global (frame-based).
+ * HUB UNIQUE du système GUI – RÉFÉRENCE COS WM.
+ *
+ * - Stockage STRING (bindings, text, lists)
+ * - Stockage DATASETS (donuts, charts, graphs)
+ * - Résolution @bindings (inline)
+ * - Input GUI frame-based
+ * - Conditions centralisées
+ *
+ * ⚠️ RÈGLE ABSOLUE :
+ * - AUCUN dispatch d'actions ici.
+ * - GuiContext ne fait QUE stocker/consommer l'input.
+ * - Le dispatch se fait dans GuiActionDispatcher.
+ *
+ * ✅ FIX LAKULAK:
+ * - évite ConcurrentModificationException pendant render (resolve/clearPrefix/etc.)
+ * - protège values/datasets/clickedButtons via un LOCK unique
+ * - resolve() travaille sur un snapshot immuable
+ *
+ * ✅ FIX POPUPS STACK:
+ * - snapshot/restore complet values+datasets pour permettre plusieurs popups
+ *   qui utilisent les mêmes clés (ex: np.popup.*) sans se marcher dessus.
+ */
+public final class GuiContext {
+
+    // =================================================
+    // THREAD SAFETY (LAKULAK FIX)
+    // =================================================
+    private static final Object LOCK = new Object();
+
+    // =================================================
+    // GUI VALUES (STRING)
+    // =================================================
+    private static final Map<String, String> values =
+            new HashMap<>();
+
+    // =================================================
+    // GUI DATASETS / OBJECTS
+    // =================================================
+    private static final Map<String, Object> datasets =
+            new HashMap<>();
+
+    // =================================================
+    // CONDITIONS
+    // =================================================
+    private static final ConditionContext conditionContext =
+            new ConditionContext();
+
+    // =================================================
+    // INPUT (FRAME)
+    // =================================================
+    private static boolean mouseConsumed = false;
+
+    /** Boutons cliqués pendant la frame */
+    private static final Set<String> clickedButtons =
+            new HashSet<>();
+
+    public static boolean DEBUG_CLICK_ZONES = true;
+
+    // =================================================
+    // DEBUG
+    // =================================================
+    private static boolean debugGui = false;
+
+    // =================================================
+    // INLINE BINDING @key (pour tooltips / texts YML)
+    // =================================================
+    private static final Pattern INLINE_BINDING =
+            Pattern.compile("@([a-zA-Z0-9_\\.]+)");
+
+    private GuiContext() {}
+
+    /**
+     * Remplace tous les @key par GuiContext.get(key).
+     * Si la value est absente -> remplace par "".
+     * (Ne fait AUCUN dispatch, juste string replace)
+     */
+    public static String resolveInlineBindings(String raw) {
+        if (raw == null) return null;
+        if (raw.indexOf('@') < 0) return raw;
+
+        Matcher m = INLINE_BINDING.matcher(raw);
+        StringBuffer sb = new StringBuffer();
+
+        while (m.find()) {
+            String key = m.group(1);
+            String v = get(key);
+            if (v == null) v = "";
+            m.appendReplacement(sb, Matcher.quoteReplacement(v));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    // =================================================
+    // ✅ SNAPSHOT / RESTORE (pour popups stack)
+    // =================================================
+    public static final class Snapshot {
+        private final Map<String, String> valuesSnap;
+        private final Map<String, Object> datasetsSnap;
+
+        private Snapshot(Map<String, String> v, Map<String, Object> d) {
+            this.valuesSnap = v;
+            this.datasetsSnap = d;
+        }
+    }
+
+    /** Snapshot complet (values + datasets). */
+    public static Snapshot snapshotAll() {
+        synchronized (LOCK) {
+            return new Snapshot(new HashMap<>(values), new HashMap<>(datasets));
+        }
+    }
+
+    /** Restore complet (values + datasets). */
+    public static void restoreAll(Snapshot snap) {
+        if (snap == null) return;
+        synchronized (LOCK) {
+            values.clear();
+            values.putAll(snap.valuesSnap);
+
+            datasets.clear();
+            datasets.putAll(snap.datasetsSnap);
+        }
+    }
+
+    // =================================================
+    // CLEAR PREFIX (LISTS / REFRESH)
+    // =================================================
+    public static void clearPrefix(String prefix) {
+
+        if (prefix == null || prefix.isBlank()) return;
+
+        synchronized (LOCK) {
+            Iterator<String> it = values.keySet().iterator();
+            while (it.hasNext()) {
+                String key = it.next();
+                if (key != null && key.startsWith(prefix)) {
+                    it.remove();
+                }
+            }
+        }
+
+        if (debugGui) {
+            System.out.println("[GUI][CTX] Cleared prefix: " + prefix);
+        }
+    }
+
+    // =================================================
+    // DATA – STRING (CORE API)
+    // =================================================
+    public static void set(String key, String value) {
+        if (key == null) return;
+        synchronized (LOCK) {
+            values.put(key, value);
+        }
+    }
+
+    public static String get(String key) {
+        if (key == null) return null;
+        synchronized (LOCK) {
+            return values.get(key);
+        }
+    }
+
+    public static String getOrDefault(String key, String def) {
+        if (key == null) return def;
+        synchronized (LOCK) {
+            return values.getOrDefault(key, def);
+        }
+    }
+
+    public static boolean has(String key) {
+        if (key == null) return false;
+        synchronized (LOCK) {
+            return values.containsKey(key);
+        }
+    }
+
+    public static void remove(String key) {
+        if (key == null) return;
+        synchronized (LOCK) {
+            values.remove(key);
+        }
+    }
+
+    public static void clearAllValues() {
+        synchronized (LOCK) {
+            values.clear();
+        }
+    }
+
+    // =================================================
+    // DATA – TYPÉS (SAFE HELPERS)
+    // =================================================
+    public static int getInt(String key, int def) {
+        String v = getResolved(key);
+        if (v == null) return def;
+        try {
+            return Integer.parseInt(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    public static long getLong(String key, long def) {
+        String v = getResolved(key);
+        if (v == null) return def;
+        try {
+            return Long.parseLong(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    public static float getFloat(String key, float def) {
+        String v = getResolved(key);
+        if (v == null) return def;
+        try {
+            return Float.parseFloat(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    public static double getDouble(String key, double def) {
+        String v = getResolved(key);
+        if (v == null) return def;
+        try {
+            return Double.parseDouble(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    public static boolean getBoolean(String key, boolean def) {
+        String v = getResolved(key);
+        if (v == null) return def;
+
+        String t = v.trim();
+        if (t.equalsIgnoreCase("true")) return true;
+        if (t.equalsIgnoreCase("false")) return false;
+        if (t.equals("1")) return true;
+        if (t.equals("0")) return false;
+
+        return def;
+    }
+
+    // =================================================
+    // DATASETS / OBJECTS (DONUTS / CHARTS / GRAPHS)
+    // =================================================
+    public static void setDataset(String id, Object dataset) {
+        if (id == null) return;
+
+        synchronized (LOCK) {
+            if (dataset == null) {
+                datasets.remove(id);
+            } else {
+                datasets.put(id, dataset);
+            }
+        }
+
+        if (debugGui) {
+            System.out.println(
+                    "[GUI][CTX] setDataset id=" + id
+                            + " -> "
+                            + (dataset == null ? "null" : dataset.getClass().getSimpleName())
+            );
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> T getDataset(String id) {
+        if (id == null) return null;
+        synchronized (LOCK) {
+            return (T) datasets.get(id);
+        }
+    }
+
+    public static void clearDataset(String id) {
+        if (id == null) return;
+        synchronized (LOCK) {
+            datasets.remove(id);
+        }
+    }
+
+    public static void clearAllDatasets() {
+        synchronized (LOCK) {
+            datasets.clear();
+        }
+    }
+
+    // =================================================
+    // COMPAT API (setObject/getObject) — alias dataset
+    // =================================================
+    public static void setObject(String id, Object obj) {
+        setDataset(id, obj);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> T getObject(String id) {
+        if (id == null) return null;
+        synchronized (LOCK) {
+            return (T) datasets.get(id);
+        }
+    }
+
+    public static void clearObject(String id) {
+        clearDataset(id);
+    }
+
+    // =================================================
+    // RESOLVE (@bindings)
+    // =================================================
+
+    /**
+     * Résout une string contenant des tokens "@key" en les remplaçant par values.get(key).
+     * - Ne touche qu'aux STRINGS.
+     * - Remplacement "long keys first" pour éviter collisions.
+     * - ✅ FIX LAKULAK : snapshot sous LOCK -> plus de CME pendant render
+     */
+    public static String resolve(String raw) {
+
+        if (raw == null || raw.isBlank()) return raw;
+
+        String result = raw;
+
+        // ✅ snapshot immuable (évite CME si un autre thread fait set/remove)
+        final List<Map.Entry<String, String>> entries;
+        synchronized (LOCK) {
+            entries = new ArrayList<>(new HashMap<>(values).entrySet());
+        }
+
+        // clés longues d'abord
+        entries.sort((a, b) -> Integer.compare(
+                (b.getKey() == null ? 0 : b.getKey().length()),
+                (a.getKey() == null ? 0 : a.getKey().length())
+        ));
+
+        for (Map.Entry<String, String> e : entries) {
+            String k = e.getKey();
+            String v = e.getValue();
+            if (k == null || v == null) continue;
+            result = result.replace("@" + k, v);
+        }
+
+        return result;
+    }
+
+    /**
+     * Retourne values.get(key) avec résolution si la valeur commence par "@"
+     * (chaînage sécurisé).
+     */
+    public static String getResolved(String key) {
+        if (key == null) return null;
+
+        final String v;
+        synchronized (LOCK) {
+            v = values.get(key);
+        }
+        if (v == null) return null;
+
+        // chaîne "@other"
+        String cur = v.trim();
+        int guard = 0;
+
+        while (cur.startsWith("@") && guard < 16) {
+            String k2 = cur.substring(1).trim();
+            if (k2.isEmpty()) break;
+
+            final String v2;
+            synchronized (LOCK) {
+                v2 = values.get(k2);
+            }
+            if (v2 == null) break;
+
+            cur = v2.trim();
+            guard++;
+        }
+
+        return cur;
+    }
+
+    /**
+     * Résout une action potentiellement composée (ex: "buildings.inc.@buildings.rows.@i.id").
+     */
+    public static String resolveInline(String raw) {
+        if (raw == null) return null;
+        String r = raw.trim();
+        if (r.isEmpty()) return r;
+
+        if (r.contains("@")) r = resolve(r);
+
+        // si c'est exactement "@xxx"
+        if (r.startsWith("@") && r.indexOf(' ') < 0) {
+            String k = r.substring(1).trim();
+            String v = getResolved(k);
+            if (v != null) return v;
+        }
+
+        return r;
+    }
+
+    // =================================================
+    // CONDITIONS
+    // =================================================
+    public static ConditionContext getConditionContext() {
+        return conditionContext;
+    }
+
+    // =================================================
+    // INPUT SOURIS
+    // =================================================
+    public static void consumeMouse() {
+        synchronized (LOCK) {
+            mouseConsumed = true;
+        }
+    }
+
+    public static boolean isMouseConsumed() {
+        synchronized (LOCK) {
+            return mouseConsumed;
+        }
+    }
+
+    // =================================================
+    // BOUTONS
+    // =================================================
+    public static void triggerButton(String id) {
+        if (id == null) return;
+        synchronized (LOCK) {
+            clickedButtons.add(id);
+        }
+    }
+
+    /** Consomme UN bouton (usage classique) */
+    public static boolean isButtonClicked(String id) {
+        if (id == null) return false;
+        synchronized (LOCK) {
+            return clickedButtons.remove(id);
+        }
+    }
+
+    /** Alias compat (certains anciens codes appellent consumeButton) */
+    public static boolean consumeButton(String id) {
+        return isButtonClicked(id);
+    }
+
+    /**
+     * ✅ Consomme TOUS les boutons cliqués (dispatchers)
+     */
+    public static Set<String> consumeClickedButtons() {
+
+        synchronized (LOCK) {
+            if (clickedButtons.isEmpty()) {
+                return Collections.emptySet();
+            }
+
+            Set<String> out = new HashSet<>(clickedButtons);
+            clickedButtons.clear();
+            return out;
+        }
+    }
+
+    public static Set<String> peekClickedButtons() {
+        synchronized (LOCK) {
+            if (clickedButtons.isEmpty()) return Collections.emptySet();
+            return Collections.unmodifiableSet(new HashSet<>(clickedButtons));
+        }
+    }
+
+    // =================================================
+    // FRAME MOUSE (compat)
+    // =================================================
+    private static int MOUSE_X, MOUSE_Y;
+    private static boolean MOUSE_LEFT_DOWN;
+
+    public static void setFrameMouse(int x, int y, boolean leftDown) {
+        synchronized (LOCK) {
+            MOUSE_X = x; MOUSE_Y = y; MOUSE_LEFT_DOWN = leftDown;
+        }
+    }
+    public static int getMouseX() { synchronized (LOCK) { return MOUSE_X; } }
+    public static int getMouseY() { synchronized (LOCK) { return MOUSE_Y; } }
+    public static boolean isMouseLeftDown() { synchronized (LOCK) { return MOUSE_LEFT_DOWN; } }
+
+    // =================================================
+    // FRAME RESET
+    // =================================================
+    public static void resetFrameInput() {
+        synchronized (LOCK) {
+            mouseConsumed = false;
+            clickedButtons.clear();
+        }
+        // ⚠️ datasets NON reset ici (persistants tant que non remplacés)
+    }
+
+    // =================================================
+    // DEBUG
+    // =================================================
+    public static boolean isDebugGuiEnabled() {
+        return debugGui;
+    }
+
+    public static void setDebugGuiEnabled(boolean enabled) {
+        debugGui = enabled;
+    }
+
+    public static Map<String, String> debugSnapshot() {
+        synchronized (LOCK) {
+            return Map.copyOf(values);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\GuiContextValuesSnapshot.java
+=================================================
+
+package fr.example.gui;
+
+import java.util.Map;
+
+final class GuiContextValuesSnapshot {
+
+    private GuiContextValuesSnapshot() {}
+
+    static boolean isEmpty() {
+        return GuiContext.debugSnapshot().isEmpty();
+    }
+
+    static Map<String, String> snapshot() {
+        return GuiContext.debugSnapshot();
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\GuiDebug.java
+=================================================
+
+package fr.example.gui;
+
+import fr.example.map.country.selection.CountrySelectionController;
+import fr.example.map.country.CountryData;
+
+import java.util.Map;
+
+public final class GuiDebug {
+
+    private GuiDebug() {}
+
+    public static void logDiplomacyContext() {
+
+        System.out.println("========== GUI DEBUG : diplomacy ==========");
+
+        // =========================
+        // COUNTRY SELECTION
+        // =========================
+        CountryData selected =
+                CountrySelectionController.getSelected();
+
+        if (selected == null) {
+            System.out.println("[GUI][CTX] Selected country : NONE");
+        } else {
+            System.out.println(
+                    "[GUI][CTX] Selected country : "
+                            + selected.getId()
+                            + " | name=" + selected.getName()
+            );
+        }
+
+        // =========================
+        // GUI CONTEXT VALUES
+        // =========================
+        if (GuiContextValuesSnapshot.isEmpty()) {
+            System.out.println("[GUI][CTX] GuiContext.values : EMPTY");
+        } else {
+            System.out.println("[GUI][CTX] GuiContext.values :");
+            for (Map.Entry<String, String> e :
+                    GuiContextValuesSnapshot.snapshot().entrySet()) {
+
+                System.out.println(
+                        "  @" + e.getKey() + " = " + e.getValue()
+                );
+            }
+        }
+
+        // =========================
+        // SANITY CHECK
+        // =========================
+        check("country_name");
+        check("country_flag");
+        check("country_flag_path");
+
+        System.out.println("==========================================");
+    }
+
+    private static void check(String key) {
+        String raw = "@" + key;
+        String resolved = GuiContext.resolve(raw);
+
+        if (resolved == null || resolved.contains("@")) {
+            System.err.println(
+                    "[GUI][WARN] @" + key + " NOT RESOLVED"
+            );
+        } else {
+            System.out.println(
+                    "[GUI][OK] @" + key + " -> " + resolved
+            );
+        }
+    }
+}
+
+

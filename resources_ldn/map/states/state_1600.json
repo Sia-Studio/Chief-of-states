@@ -1,0 +1,16 @@
+{
+  "id" : "state_1600",
+  "owner" : "SAL",
+  "type" : "land",
+  "cantons" : [ 1793, 1795, 1848, 1818, 1839 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "SAL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

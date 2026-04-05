@@ -1,0 +1,16 @@
+{
+  "id" : "state_479",
+  "owner" : "ART",
+  "type" : "land",
+  "cantons" : [ 555 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KAS" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,27 @@
+Maintenant il faut ajouter ces caractères de couleur sachant que la couleur par défaut est blanche même si on peut mettre §W
+lettre majuscule = couleur foncé et lettre minuscule = couleur claire
+§R = Rouge
+§Y = Jaune
+§B = Bleu
+§N = Noir
+§G = Vert
+§W = Blanc
+§P = Violet
+§O = Orange
+§M = Marron
+§U = Rose
+§I = Bordeaux
+§A = Gris
+§D = doré
+§T = Magenta
+§S = Jaune désert #FFFF99
+§C = Cyan
+§K = Kaki #808000
+§H = Purpur #CC99FF
+§E = Beige #FFCC99
+§Q = Vert plaine #99CC00
+§H = Vert pomme #CCFFCC
+§! = fin du texte coloré
+exemple
+"§RLalala§! Bibibi"
+Lalala est mit en rouge et Bibibi sera mis en blanc (couleur par défaut)

@@ -1,0 +1,16 @@
+{
+  "id" : "state_521",
+  "owner" : "RIA",
+  "type" : "land",
+  "cantons" : [ 600 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MED" ],
+  "fragile_claim" : [ "RIA" ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

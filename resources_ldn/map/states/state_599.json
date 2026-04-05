@@ -1,0 +1,16 @@
+{
+  "id" : "state_599",
+  "owner" : "TTD",
+  "type" : "land",
+  "cantons" : [ 683 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "TTD" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

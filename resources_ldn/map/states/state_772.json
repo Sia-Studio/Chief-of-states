@@ -1,0 +1,16 @@
+{
+  "id" : "state_772",
+  "owner" : "KUO",
+  "type" : "land",
+  "cantons" : [ 860 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KUO" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

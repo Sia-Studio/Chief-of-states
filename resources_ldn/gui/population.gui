@@ -1,0 +1,346 @@
+gui "population" {
+
+  blocks_input = true
+
+  ghost "layout_root" {
+    x = 0
+    y = 157
+    width = 840
+    height = 763
+  }
+
+  picture "bg" {
+    source = "textures/gui/background.png"
+    x = 0
+    y = 157
+    width = 840
+    height = 763
+  }
+
+  text "title" {
+    value = "POPULATION"
+    x = 20
+    y = 165
+    size = 22
+  }
+
+  text "country" {
+    value = "@population.country_name"
+    x = 20
+    y = 192
+    size = 18
+  }
+
+  button "close.gui" {
+    background = "textures/gui/close_button.png"
+    x = 780
+    y = 167
+    width = 48
+    height = 48
+    action = "close.gui"
+  }
+
+  # ===========================
+  # SUMMARY
+  # ===========================
+  text "sum_total" {
+    value = "Population : @population.total"
+    x = 20
+    y = 230
+    size = 16
+  }
+
+  text "sum_employed" {
+    value = "Employés : @population.employed"
+    x = 20
+    y = 252
+    size = 16
+  }
+
+  text "sum_unemployed" {
+    value = "Sans-emploi : @population.unemployed"
+    x = 20
+    y = 274
+    size = 16
+  }
+
+  text "sum_retired" {
+    value = "Retraités : @population.retired"
+    x = 20
+    y = 296
+    size = 16
+  }
+
+  text "sum_disabled" {
+    value = "Handicapés : @population.disabled"
+    x = 20
+    y = 318
+    size = 16
+  }
+
+  text "sum_children" {
+    value = "Enfants : @population.children"
+    x = 20
+    y = 340
+    size = 16
+  }
+
+  text "tax_rate" {
+    value = "Impôt (taux) : @population.tax_rate"
+    x = 20
+    y = 368
+    size = 14
+  }
+
+  # ===========================
+  # CONSOMMATION (Standard of Living)
+  # ===========================
+  text "consumption_title" {
+    value = "CONSOMMATION :"
+    x = 20
+    y = 388
+    size = 14
+  }
+
+  text "lower_class" {
+    value = "lower_class"
+    x = 20
+    y = 404
+    size = 14
+  }
+
+  text "middle_class" {
+    value = "middle_class"
+    x = 20
+    y = 484
+    size = 14
+  }
+
+  text "upper_class" {
+    value = "upper_class"
+    x = 20
+    y = 564
+    size = 14
+  }
+
+  # -------- LOWER (horizontal + scroll_x) --------
+  list "population.spend.lower_list" {
+    x = 20
+    y = 422
+    width = 360
+    height = 44
+
+    slot_height = 44
+    slot_width = 42
+    slot_spacing_x = 0
+    slot_spacing_y = 0
+
+    # ✅ grid 1 ligne -> horizontal
+    max_y_slot = 1
+    max_x_slot = 999
+
+    count = "@population.spend.lower.count"
+    scroll_x = "population.spend.lower.scrollX"
+
+    block {
+      picture "spend_icon" {
+        x = 0
+        y = 4
+        width = 36
+        height = 36
+        source = "@population.spend.lower.@i.icon"
+        tooltip = "@population.spend.lower.@i.tooltip"
+      }
+
+      text "spend_pct" {
+        x = 22
+        y = 26
+        value = "@population.spend.lower.@i.percent"
+        size = 12
+        tooltip = "@population.spend.lower.@i.tooltip"
+      }
+    }
+  }
+
+  # -------- MIDDLE (horizontal + scroll_x) --------
+  list "population.spend.middle_list" {
+    x = 20
+    y = 502
+    width = 360
+    height = 44
+
+    slot_height = 44
+    slot_width = 42
+    slot_spacing_x = 0
+    slot_spacing_y = 0
+
+    max_y_slot = 1
+    max_x_slot = 999
+
+    count = "@population.spend.middle.count"
+    scroll_x = "population.spend.middle.scrollX"
+
+    block {
+      picture "spend_icon" {
+        x = 0
+        y = 4
+        width = 36
+        height = 36
+        source = "@population.spend.middle.@i.icon"
+        tooltip = "@population.spend.middle.@i.tooltip"
+      }
+
+      text "spend_pct" {
+        x = 22
+        y = 26
+        value = "@population.spend.middle.@i.percent"
+        size = 12
+        tooltip = "@population.spend.middle.@i.tooltip"
+      }
+    }
+  }
+
+  # -------- UPPER (horizontal + scroll_x) --------
+  list "population.spend.upper_list" {
+    x = 20
+    y = 582
+    width = 360
+    height = 44
+
+    slot_height = 44
+    slot_width = 42
+    slot_spacing_x = 0
+    slot_spacing_y = 0
+
+    max_y_slot = 1
+    max_x_slot = 999
+
+    count = "@population.spend.upper.count"
+    scroll_x = "population.spend.upper.scrollX"
+
+    block {
+      picture "spend_icon" {
+        x = 0
+        y = 4
+        width = 36
+        height = 36
+        source = "@population.spend.upper.@i.icon"
+        tooltip = "@population.spend.upper.@i.tooltip"
+      }
+
+      text "spend_pct" {
+        x = 22
+        y = 26
+        value = "@population.spend.upper.@i.percent"
+        size = 12
+        tooltip = "@population.spend.upper.@i.tooltip"
+      }
+    }
+  }
+
+  # ===========================
+  # JOBS LIST
+  # ===========================
+  text "jobs_title" {
+    value = "EMPLOIS :"
+    x = 20
+    y = 644
+    size = 14
+  }
+
+  text "jobs_h_count" {
+    value = "Nb"
+    x = 150
+    y = 644
+    size = 14
+  }
+
+  text "jobs_h_class" {
+    value = "Classe"
+    x = 320
+    y = 644
+    size = 14
+  }
+
+  text "jobs_h_salary" {
+    value = "Salaire"
+    x = 530
+    y = 644
+    size = 14
+  }
+
+  text "jobs_h_tax" {
+    value = "Impôt"
+    x = 640
+    y = 644
+    size = 14
+  }
+
+  list "population.jobs" {
+    x = 20
+    y = 664
+    width = 560
+    height = 240
+
+    slot_height = 26
+    slot_spacing_y = 2
+
+    count = "@population.jobs.count"
+    scroll_y = "population.jobs.scrollY"
+
+    block {
+
+      button "population.job.open.@population.jobs.@i.id" {
+        x = 0
+        y = 0
+        width = 560
+        height = 26
+        transparent = true
+      }
+
+      text "job_name" {
+        value = "@population.jobs.@i.name"
+        x = 6
+        y = 0
+        size = 16
+      }
+
+      text "job_count" {
+        value = "@population.jobs.@i.count"
+        x = 130
+        y = 0
+        size = 14
+      }
+
+      text "job_class" {
+        value = "@population.jobs.@i.class"
+        x = 300
+        y = 0
+        size = 14
+      }
+
+      text "job_salary" {
+        value = "@population.jobs.@i.salary"
+        x = 510
+        y = 0
+        size = 14
+      }
+
+      text "job_tax" {
+        value = "@population.jobs.@i.tax"
+        x = 620
+        y = 0
+        size = 14
+      }
+    }
+  }
+
+  scrollbar "population.jobs.scrollbar" {
+    x = 785
+    y = 664
+    width = 10
+    height = 240
+    bind = "population.jobs.scrollY"
+    target = "population.jobs"
+  }
+}

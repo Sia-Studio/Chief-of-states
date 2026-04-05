@@ -1,0 +1,77 @@
+{
+  "slot": "trade_laws",
+  "default": "free_trade",
+  "laws": [
+    {
+      "id": "free_trade",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 0,
+      "effect": {},
+      "modifier": {
+        "min_export": 0.5,
+        "max_export": 0.8,
+
+        "min_custom_duty": 0.0,
+        "max_custom_duty": 0.10,
+
+        "industry_output": 0.15,
+        "research_speed": 0.05
+      },
+      "conditions": {}
+    },
+    {
+      "id": "mercantilism",
+      "icon": "textures/laws/mercantilism.png",
+      "cost": 0,
+      "effect": {},
+      "modifier": {
+        "min_export": 0.7,
+        "max_export": 1.0,
+
+        "min_custom_duty": 0.0,
+        "max_custom_duty": 0.30,
+
+        "industry_output": 0.10
+      },
+      "conditions": {
+        "industry_gt": 50
+      }
+    },
+    {
+      "id": "protectionism",
+      "icon": "textures/laws/protectionism.png",
+      "cost": 0,
+      "effect": {},
+      "modifier": {
+        "min_export": 0.2,
+        "max_export": 0.6,
+
+        "min_custom_duty": 0.0,
+        "max_custom_duty": 1.0,
+
+        "industry_output": 0.05,
+        "military_factories_output": 0.05
+      },
+      "conditions": {}
+    },
+    {
+      "id": "trade_isolationism",
+      "icon": "textures/laws/trade_isolationism.png",
+      "cost": 0,
+      "effect": {},
+      "modifier": {
+        "min_export": 0.0,
+        "max_export": 0.0,
+
+        "min_custom_duty": 0.0,
+        "max_custom_duty": 0.0,
+
+        "military_factories_output": 0.10,
+        "consumer_goods_factor": -0.05
+      },
+      "conditions": {
+        "ideology": "totalitarian"
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "parties": [
+    {
+      "id": "WAN_drastist_union",
+      "color": "#2FFF6E",
+      "icon": "textures/gui/parties/party_liberal.png",
+      "ideology": "Drastism",
+      "position": 0
+    },
+    {
+      "id": "WAN_communist_party",
+      "color": "#F61919",
+      "icon": "textures/gui/parties/party_conservative.png",
+      "ideology": "Communism",
+      "position": -10
+    },
+    {
+      "id": "WAN_neutral_party",
+      "color": "#B35EA6",
+      "icon": "textures/gui/parties/party_workers.png",
+      "ideology": "Socialism",
+      "position": 10
+    },
+    {
+      "id": "WAN_independant_party",
+      "color": "#ACACAC",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": 20
+    },
+	{
+      "id": "WAN_democratic_party",
+      "color": "#5EBAD5",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Liberalism",
+      "position": 30
+    },
+	{
+      "id": "WAN_republican_party",
+      "color": "#DC5A7E",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Conservatism",
+      "position": 40
+    },
+	{
+      "id": "WAN_lakien_party",
+      "color": "#865E45",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 50
+    },
+	{
+      "id": "WAN_regalian_party",
+      "color": "#895084",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Nationalism",
+      "position": 45
+    }
+  ]
+}

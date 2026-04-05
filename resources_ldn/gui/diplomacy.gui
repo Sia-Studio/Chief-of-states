@@ -1,0 +1,319 @@
+# file: resources_ldn/gui/diplomacy.gui
+gui "diplomacy" {
+
+    blocks_input = true
+
+    ghost "layout_root" {
+        x = 0
+        y = 157
+        width = 620
+        height = 563
+    }
+
+    picture "bg" {
+        source = "textures/gui/background.png"
+        x = 0
+        y = 157
+        width = 620
+        height = 563
+    }
+
+    button "close.gui" {
+        background = "textures/gui/close_button.png"
+        x = 560
+        y = 167
+        width = 48
+        height = 48
+    }
+
+    text "title" {
+        value = "DIPLOMATIE"
+        x = 20
+        y = 165
+        size = 22
+    }
+
+    text "country_name" {
+        value = "@diplo_country_name"
+        x = 20
+        y = 195
+        size = 18
+        max_width = 560
+    }
+
+    text "relation" {
+        value = "Relation: @diplo_relation"
+        x = 20
+        y = 220
+        size = 16
+    }
+
+    text "opinion" {
+        value = "Opinion: @diplo_opinion"
+        x = 20
+        y = 245
+        size = 16
+    }
+
+    picture "presidential_office_picture" {
+        source = "textures/offices/presidential_office.png"
+        x = 200
+        y = 280
+        width = 166
+        height = 208
+    }
+
+    picture "head_office_picture" {
+        source = "@diplo_head_office_picture"
+        x = 200
+        y = 280
+        width = 166
+        height = 208
+    }
+
+    picture "head_portrait" {
+        source = "@diplo_head_portrait"
+        x = 200
+        y = 280
+        width = 166
+        height = 208
+    }
+
+    button "head_portrait_click" {
+        x = 200
+        y = 280
+        width = 166
+        height = 208
+        transparent = true
+        right_click_action = "character.open.@diplo_country_id.@diplo_head_role_key"
+        tooltip = "Clic droit : ouvrir la fiche du personnage"
+    }
+
+    text "head_name" {
+        value = "@diplo_head_name"
+        x = 200
+        y = 495
+        size = 14
+        max_width = 170
+    }
+
+    picture "second_office_picture" {
+        source = "@diplo_second_office_picture"
+        x = 20
+        y = 280
+        width = 166
+        height = 208
+    }
+
+    picture "second_portrait" {
+        source = "@diplo_second_portrait"
+        x = 20
+        y = 280
+        width = 166
+        height = 208
+    }
+
+    button "second_portrait_click" {
+        x = 20
+        y = 280
+        width = 166
+        height = 208
+        transparent = true
+        right_click_action = "character.open.@diplo_country_id.@diplo_second_role_key"
+        tooltip = "Clic droit : ouvrir la fiche du personnage"
+    }
+
+    text "second_name" {
+        value = "@diplo_second_name"
+        x = 20
+        y = 495
+        size = 14
+        max_width = 170
+    }
+
+    half_donut "diplo_public_support" {
+        x = 380
+        y = 280
+        width = 220
+        height = 110
+        side = left
+        data = "diplo.party_ctx"
+    }
+
+    half_donut "diplo_political_force" {
+        x = 380
+        y = 410
+        width = 220
+        height = 110
+        side = right
+        data = "diplo.party_ctx"
+    }
+
+    text "diplo_public_support_label" {
+        value = "Soutien public"
+        x = 410
+        y = 390
+        size = 14
+    }
+
+    text "diplo_political_force_label" {
+        value = "Force politique"
+        x = 410
+        y = 520
+        size = 14
+    }
+
+    text "legal_title" {
+        value = "PARTIS LEGAUX"
+        x = 20
+        y = 535
+        size = 14
+    }
+
+    text "illegal_title" {
+        value = "PARTIS ILLEGAUX"
+        x = 315
+        y = 535
+        size = 14
+    }
+
+    list "diplo.politics.legal" {
+        x = 10
+        y = 560
+        width = 275
+        height = 135
+        slot_height = 22
+        slot_spacing_y = 0
+        count = "@diplo.politics.legal.count"
+        scroll_y = "diplo.policy.legal.scrollY"
+
+        block {
+
+            picture "slot_bg" {
+                source = "@diplo.politics.legal.@i.slot_background"
+                x = 0
+                y = 0
+                width = 270
+                height = 22
+            }
+
+            button "diplo.politics.legal.open_btn.@i" {
+                x = 0
+                y = 0
+                width = 270
+                height = 22
+                transparent = true
+                action = "diplo.party.open.@diplo.politics.legal.@i.id"
+                tooltip = "@diplo.politics.legal.@i.status_tooltip"
+            }
+
+            party_color "diplo.politics.legal.@i.color" {
+                x = 8
+                y = 5
+                width = 14
+                height = 14
+            }
+
+            text "party_name" {
+                value = "@diplo.politics.legal.@i.party_name"
+                x = 28
+                y = 4
+                size = 14
+                max_width = 132
+            }
+
+            text "support" {
+                value = "@diplo.politics.legal.@i.support"
+                x = 170
+                y = 4
+                size = 12
+            }
+
+            text "force" {
+                value = "@diplo.politics.legal.@i.force"
+                x = 222
+                y = 4
+                size = 12
+            }
+        }
+    }
+
+    scrollbar "diplo.policy.legal.scrollbar" {
+        x = 288
+        y = 560
+        width = 10
+        height = 135
+        bind = "diplo.policy.legal.scrollY"
+        target = "diplo.politics.legal"
+    }
+
+    list "diplo.politics.illegal" {
+        x = 305
+        y = 560
+        width = 275
+        height = 135
+        slot_height = 22
+        slot_spacing_y = 0
+        count = "@diplo.politics.illegal.count"
+        scroll_y = "diplo.policy.illegal.scrollY"
+
+        block {
+
+            picture "slot_bg" {
+                source = "@diplo.politics.illegal.@i.slot_background"
+                x = 0
+                y = 0
+                width = 270
+                height = 22
+            }
+
+            button "diplo.politics.illegal.open_btn.@i" {
+                x = 0
+                y = 0
+                width = 270
+                height = 22
+                transparent = true
+                action = "diplo.party.open.@diplo.politics.illegal.@i.id"
+                tooltip = "@diplo.politics.illegal.@i.status_tooltip"
+            }
+
+            party_color "diplo.politics.illegal.@i.color" {
+                x = 8
+                y = 5
+                width = 14
+                height = 14
+            }
+
+            text "party_name" {
+                value = "@diplo.politics.illegal.@i.party_name"
+                x = 28
+                y = 4
+                size = 14
+                max_width = 150
+            }
+
+            text "support" {
+                value = "@diplo.politics.illegal.@i.support"
+                x = 190
+                y = 4
+                size = 12
+            }
+
+            text "force" {
+                value = "@diplo.politics.illegal.@i.force"
+                x = 232
+                y = 4
+                size = 12
+            }
+        }
+    }
+
+    scrollbar "diplo.policy.illegal.scrollbar" {
+        x = 583
+        y = 560
+        width = 10
+        height = 135
+        bind = "diplo.policy.illegal.scrollY"
+        target = "diplo.politics.illegal"
+    }
+}

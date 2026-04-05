@@ -1,0 +1,16 @@
+{
+  "id" : "state_206",
+  "owner" : "SAE",
+  "type" : "land",
+  "cantons" : [ 261 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "SAE" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

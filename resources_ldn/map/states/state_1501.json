@@ -1,0 +1,16 @@
+{
+  "id" : "state_1501",
+  "owner" : "KNT",
+  "type" : "land",
+  "cantons" : [ 1672, 1674, 1685, 1691, 1692 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KNT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

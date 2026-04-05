@@ -1,0 +1,16 @@
+{
+  "id" : "state_1805",
+  "owner" : "BUE",
+  "type" : "land",
+  "cantons" : [ 2008 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KIL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

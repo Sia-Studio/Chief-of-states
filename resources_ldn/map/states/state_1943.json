@@ -1,0 +1,16 @@
+{
+  "id" : "state_1943",
+  "owner" : "ESK",
+  "type" : "land",
+  "cantons" : [ 2155 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "FEN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

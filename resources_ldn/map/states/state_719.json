@@ -1,0 +1,16 @@
+{
+  "id" : "state_719",
+  "owner" : "LUV",
+  "type" : "land",
+  "cantons" : [ 807 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "LUV" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "parties": [
+	{
+      "id": "SWA_popular_party",
+      "color": "#314D97",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideologies": [ "Conservatism", "Monarchism" ],
+      "position": 50
+    }
+  ]
+}

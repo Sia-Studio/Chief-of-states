@@ -1,0 +1,16 @@
+{
+  "id" : "state_976",
+  "owner" : "MES",
+  "type" : "land",
+  "cantons" : [ 1079 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "MES" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id" : "state_1521",
+  "owner" : "THE",
+  "type" : "land",
+  "cantons" : [ 1721, 1724, 1694 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "THE" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

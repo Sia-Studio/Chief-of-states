@@ -1,0 +1,16 @@
+{
+  "id" : "state_515",
+  "owner" : "KHU",
+  "type" : "land",
+  "cantons" : [ 594 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KHU" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

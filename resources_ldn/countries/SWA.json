@@ -1,0 +1,26 @@
+{
+  "id" : "SWA",
+  "hexa" : "#CBB534",
+  "capital" : 508,
+  "ruling_party" : "SWA_popular_party",
+  "characters" : [ "SWA_Callixto_Arias", "SWA_Carlos_Alfonso_de_Sepiecia_Antina" ],
+  "culture" : "Swavian",
+   "laws": {
+    "representation": "rep_monarchy",
+    "executive": "exec_parliamentary"
+  },
+  "politics" : {
+    "parties_popularities" : {
+      "SWA_popular_party" : 10,
+      "party_workers" : 10,
+      "party_green" : 10,
+      "party_fascist" : 10,
+      "party_agrarian" : 10,
+      "party_drastist" : 10,
+      "party_communist" : 10,
+      "party_radical" : 10
+    },
+    "legal_parties" : [ "party_drastist", "party_communist", "party_workers", "party_radical", "party_liberal", "SWA_popular_party", "party_fascist", "party_agrarian", "party_green" ],
+    "illegal_parties" : [ ]
+  }
+}

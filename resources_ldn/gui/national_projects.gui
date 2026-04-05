@@ -1,0 +1,127 @@
+gui "national_projects" {
+
+  blocks_input = true
+  #movable = true
+
+  ghost "layout_root" {
+    x = 0
+    y = 110
+    width = 1.0
+    height = 0.85
+  }
+
+  picture "bg" {
+    source = "textures/gui/background_dark.png"
+    x = 0
+    y = 110
+    width = 1.0
+    height = 0.85
+  }
+
+  button "close.gui" {
+    background = "textures/gui/close_button.png"
+    anchor = RIGHT_TOP
+    x = -58
+    y = 90
+    width = 48
+    height = 48
+    action = "close.gui"
+  }
+
+  # ==================================================
+  # LEFT PANEL (selected project)
+  # ==================================================
+  block {
+    x = 10
+    y = 90
+    width = 320
+    height = 0.60
+
+    picture "left_bg" {
+      source = "textures/gui/background.png"
+      x = 0
+      y = 0
+      width = 320
+      height = 0.60
+    }
+
+    picture "np_icon_frame" {
+      source = "textures/gui/focus_icon_frame.png"
+      x = 12
+      y = 12
+      width = 64
+      height = 64
+    }
+
+    picture "np_icon" {
+      source = "@np.selected.icon"
+      x = 12
+      y = 12
+      width = 64
+      height = 64
+    }
+
+    text "np_name" {
+      value = "@np.selected.name"
+      x = 90
+      y = 22
+      size = 18
+    }
+
+    text "np_time" {
+      value = "@np.selected.time"
+      x = 90
+      y = 48
+      size = 14
+    }
+
+    text "np_desc" {
+      value = "@np.selected.desc"
+      x = 12
+      y = 92
+      size = 14
+      max_width = 300
+    }
+
+    # ✅ y en pixels (pas d'expression)
+    button "np_start" {
+      text = "Lancer"
+      x = 12
+      y = 380
+      width = 300
+      height = 40
+      action = "@np.selected.start_action"
+      tooltip = "&start_project"
+    }
+  }
+
+  # ==================================================
+  # RIGHT CANVAS (tree)
+  # ==================================================
+  national_projects_tree "np.tree" {
+    x = 340
+    y = 90
+    width = 0.66
+    height = 0.52
+
+    # ✅ FIX: dataset aligné avec le controller (GuiContext.setDataset("national_projects.tree", ds))
+    dataset = "national_projects.tree"
+
+    scroll_x = "np.tree.scrollX"
+    scroll_y = "np.tree.scrollY"
+    select_action_prefix = "np.select."
+  }
+
+  # ==================================================
+  # V SCROLL ONLY (pour l’instant)
+  # ==================================================
+  scrollbar "np.vscroll" {
+    x = 0
+    y = 90
+    anchor = RIGHT_TOP
+    width = 12
+    height = 0.52
+    bind = "np.tree.scrollY"
+    target = "np.tree"
+  }
+}

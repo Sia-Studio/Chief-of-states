@@ -1,0 +1,16 @@
+{
+  "id" : "state_68",
+  "owner" : "HOT",
+  "type" : "land",
+  "cantons" : [ 178, 170, 109 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "HOT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id" : "state_613",
+  "owner" : "YAR",
+  "type" : "land",
+  "cantons" : [ 697 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "YAR", "ESK", "EUS" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

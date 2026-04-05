@@ -1,0 +1,48 @@
+Déjà présent
+
+ressources pour l'export
+stabilité
+soutien à la guerre
+gain de poids politique ->
+gain d'influence politique
+gain de points d'administration
+
+A mettre en place
+
+Facteur d'usine de bien de consommation ->
+Augmentation artificielle des prix
+Réduction artificielle des prix
+dépenses publiques
+recettes publiques
+taxe supplémentaire de tel élément
+taxe supplémentaire de tel bâtiment
+prestation d'aide sociale
+taux de monnayage
+investissement privé
+investissement privé pour tel type de bâtiment
+
+vitesse de construction
+vitesse de construction de tel bâtiment
+
+productions des usines - productions des chantiers navals ->
+production des usines
+production de tel type de bâtiment
+productivité de base
+gain de productivité
+limite de productivité
+
+
+niveau de vie
+pourcentage de niveau de vie supplémentaire
+pourcentage de niveau de vie supplémentaire de tel type de classe
+
+
+
+A mettre en place plus tard
+
+vitesse de recherche
+opinion grâce aux accords commerciaux
+
+Militaires :
+
+attrition des divisions/besoin de logistique

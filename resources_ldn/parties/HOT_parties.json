@@ -1,0 +1,11 @@
+{
+  "parties": [
+	{
+      "id": "HOT_party_of_the_national_supremacy",
+      "color": "#865E45",
+      "icon": "textures/gui/parties/party_green.png",
+      "ideology": "Fascism",
+      "position": 100
+    }
+  ]
+}

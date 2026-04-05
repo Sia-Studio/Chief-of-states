@@ -1,0 +1,16 @@
+{
+  "id" : "state_1634",
+  "owner" : "KEL",
+  "type" : "land",
+  "cantons" : [ 1831 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "TAR" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

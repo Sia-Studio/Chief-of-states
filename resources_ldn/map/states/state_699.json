@@ -1,0 +1,16 @@
+{
+  "id" : "state_699",
+  "owner" : "KAY",
+  "type" : "land",
+  "cantons" : [ 786 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KAY" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

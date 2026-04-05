@@ -1,0 +1,16 @@
+{
+  "id" : "state_614",
+  "owner" : "LAN",
+  "type" : "land",
+  "cantons" : [ 698 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "LAN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

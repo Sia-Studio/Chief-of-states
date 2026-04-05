@@ -1,0 +1,9936 @@
+[ {
+  "id" : "state_23",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 51, 39, 25, 44 ]
+}, {
+  "id" : "state_1471",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1643 ]
+}, {
+  "id" : "state_1213",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1367 ]
+}, {
+  "id" : "state_113",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 162 ]
+}, {
+  "id" : "state_465",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 540 ]
+}, {
+  "id" : "state_882",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 978 ]
+}, {
+  "id" : "state_299",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 368 ]
+}, {
+  "id" : "state_1965",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2186 ]
+}, {
+  "id" : "state_1720",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1925 ]
+}, {
+  "id" : "state_1481",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1653 ]
+}, {
+  "id" : "state_1394",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1562 ]
+}, {
+  "id" : "state_1775",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1982 ]
+}, {
+  "id" : "state_357",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 430 ]
+}, {
+  "id" : "state_955",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1059 ]
+}, {
+  "id" : "state_1753",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1959 ]
+}, {
+  "id" : "state_1404",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1574 ]
+}, {
+  "id" : "state_623",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 707 ]
+}, {
+  "id" : "state_1576",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1771, 1772 ]
+}, {
+  "id" : "state_1833",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2042 ]
+}, {
+  "id" : "state_76",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 118 ]
+}, {
+  "id" : "state_1944",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2161 ]
+}, {
+  "id" : "state_921",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1092, 1021 ]
+}, {
+  "id" : "state_254",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 314 ]
+}, {
+  "id" : "state_1505",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1681 ]
+}, {
+  "id" : "state_134",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 186 ]
+}, {
+  "id" : "state_136",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 188 ]
+}, {
+  "id" : "state_340",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 412 ]
+}, {
+  "id" : "state_1751",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1957 ]
+}, {
+  "id" : "state_104",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 152 ]
+}, {
+  "id" : "state_1288",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1450 ]
+}, {
+  "id" : "state_1945",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2162, 2171 ]
+}, {
+  "id" : "state_1254",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1410 ]
+}, {
+  "id" : "state_452",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 526 ]
+}, {
+  "id" : "state_936",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1037 ]
+}, {
+  "id" : "state_798",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 887 ]
+}, {
+  "id" : "state_1151",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1297 ]
+}, {
+  "id" : "state_1276",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1436 ]
+}, {
+  "id" : "state_1409",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1579 ]
+}, {
+  "id" : "state_328",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 398 ]
+}, {
+  "id" : "state_852",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 948 ]
+}, {
+  "id" : "state_311",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 380 ]
+}, {
+  "id" : "state_475",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 550 ]
+}, {
+  "id" : "state_453",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 527 ]
+}, {
+  "id" : "state_884",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 980 ]
+}, {
+  "id" : "state_1534",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1721 ]
+}, {
+  "id" : "state_815",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 904 ]
+}, {
+  "id" : "state_733",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 821 ]
+}, {
+  "id" : "state_1332",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1495 ]
+}, {
+  "id" : "state_155",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 207 ]
+}, {
+  "id" : "state_1061",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1186 ]
+}, {
+  "id" : "state_817",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 906 ]
+}, {
+  "id" : "state_1405",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1575 ]
+}, {
+  "id" : "state_1592",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1789 ]
+}, {
+  "id" : "state_1146",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1291 ]
+}, {
+  "id" : "state_147",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 199 ]
+}, {
+  "id" : "state_1529",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1711 ]
+}, {
+  "id" : "state_1954",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2173 ]
+}, {
+  "id" : "state_1803",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2011 ]
+}, {
+  "id" : "state_614",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 698 ]
+}, {
+  "id" : "state_1638",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1840 ]
+}, {
+  "id" : "state_688",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 774 ]
+}, {
+  "id" : "state_1415",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1585 ]
+}, {
+  "id" : "state_991",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1100 ]
+}, {
+  "id" : "state_39",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 68 ]
+}, {
+  "id" : "state_1136",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1278 ]
+}, {
+  "id" : "state_222",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 278 ]
+}, {
+  "id" : "state_1285",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1446 ]
+}, {
+  "id" : "state_1574",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1769 ]
+}, {
+  "id" : "state_1845",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2056 ]
+}, {
+  "id" : "state_1339",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1503 ]
+}, {
+  "id" : "state_1039",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1156 ]
+}, {
+  "id" : "state_1976",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2199 ]
+}, {
+  "id" : "state_1221",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1376 ]
+}, {
+  "id" : "state_651",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 736 ]
+}, {
+  "id" : "state_627",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 711 ]
+}, {
+  "id" : "state_1449",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1620 ]
+}, {
+  "id" : "state_1815",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2049, 2023, 2027 ]
+}, {
+  "id" : "state_1331",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1494 ]
+}, {
+  "id" : "state_1618",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1819 ]
+}, {
+  "id" : "state_336",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 408 ]
+}, {
+  "id" : "state_1628",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1830 ]
+}, {
+  "id" : "state_1922",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2138 ]
+}, {
+  "id" : "state_556",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 638 ]
+}, {
+  "id" : "state_868",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 964 ]
+}, {
+  "id" : "state_851",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 947 ]
+}, {
+  "id" : "state_1444",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1615 ]
+}, {
+  "id" : "state_1659",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1863 ]
+}, {
+  "id" : "state_45",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 161, 165, 121, 138, 78 ]
+}, {
+  "id" : "state_601",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 685 ]
+}, {
+  "id" : "state_1495",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1669 ]
+}, {
+  "id" : "state_1389",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1557 ]
+}, {
+  "id" : "state_1653",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1857 ]
+}, {
+  "id" : "state_1224",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1379 ]
+}, {
+  "id" : "state_780",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 868 ]
+}, {
+  "id" : "state_986",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1095 ]
+}, {
+  "id" : "state_1608",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1807 ]
+}, {
+  "id" : "state_541",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 621 ]
+}, {
+  "id" : "state_1201",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1354 ]
+}, {
+  "id" : "state_370",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 443 ]
+}, {
+  "id" : "state_1554",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1745, 1812 ]
+}, {
+  "id" : "state_1693",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1898 ]
+}, {
+  "id" : "state_403",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 476 ]
+}, {
+  "id" : "state_400",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 473 ]
+}, {
+  "id" : "state_979",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1087 ]
+}, {
+  "id" : "state_1266",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1425 ]
+}, {
+  "id" : "state_512",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 591 ]
+}, {
+  "id" : "state_1617",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1818 ]
+}, {
+  "id" : "state_1368",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1541, 1534 ]
+}, {
+  "id" : "state_1299",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1461 ]
+}, {
+  "id" : "state_1398",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1567 ]
+}, {
+  "id" : "state_1477",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1649, 1677, 1662 ]
+}, {
+  "id" : "state_1553",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1744, 1760, 1764, 1797, 1815, 1784 ]
+}, {
+  "id" : "state_1589",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1786 ]
+}, {
+  "id" : "state_1493",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1667 ]
+}, {
+  "id" : "state_1737",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1943 ]
+}, {
+  "id" : "state_1763",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1970 ]
+}, {
+  "id" : "state_26",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 31 ]
+}, {
+  "id" : "state_638",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 722 ]
+}, {
+  "id" : "state_1052",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1173, 1290 ]
+}, {
+  "id" : "state_490",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 568 ]
+}, {
+  "id" : "state_1311",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1474 ]
+}, {
+  "id" : "state_242",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 302 ]
+}, {
+  "id" : "state_458",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 533 ]
+}, {
+  "id" : "state_706",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 793 ]
+}, {
+  "id" : "state_1909",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2122 ]
+}, {
+  "id" : "state_1107",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1242 ]
+}, {
+  "id" : "state_1116",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1254 ]
+}, {
+  "id" : "state_1436",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1607 ]
+}, {
+  "id" : "state_547",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 628 ]
+}, {
+  "id" : "state_366",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 439 ]
+}, {
+  "id" : "state_635",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 719 ]
+}, {
+  "id" : "state_1741",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1947 ]
+}, {
+  "id" : "state_407",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 480 ]
+}, {
+  "id" : "state_1340",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1504 ]
+}, {
+  "id" : "state_82",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 125 ]
+}, {
+  "id" : "state_665",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 750 ]
+}, {
+  "id" : "state_760",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 848 ]
+}, {
+  "id" : "state_1640",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1842 ]
+}, {
+  "id" : "state_1245",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1401 ]
+}, {
+  "id" : "state_544",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 625 ]
+}, {
+  "id" : "state_930",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1030 ]
+}, {
+  "id" : "state_163",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 215 ]
+}, {
+  "id" : "state_918",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1018 ]
+}, {
+  "id" : "state_480",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 556 ]
+}, {
+  "id" : "state_712",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 799 ]
+}, {
+  "id" : "state_822",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 911 ]
+}, {
+  "id" : "state_633",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 717 ]
+}, {
+  "id" : "state_513",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 592 ]
+}, {
+  "id" : "state_990",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1099 ]
+}, {
+  "id" : "state_938",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1041 ]
+}, {
+  "id" : "state_800",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 889 ]
+}, {
+  "id" : "state_794",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 883 ]
+}, {
+  "id" : "state_1148",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1293 ]
+}, {
+  "id" : "state_477",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 553 ]
+}, {
+  "id" : "state_1907",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2120 ]
+}, {
+  "id" : "state_602",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 686 ]
+}, {
+  "id" : "state_323",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 392 ]
+}, {
+  "id" : "state_1281",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1441 ]
+}, {
+  "id" : "state_1428",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1598 ]
+}, {
+  "id" : "state_1522",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1730, 1700, 1727 ]
+}, {
+  "id" : "state_1661",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1865 ]
+}, {
+  "id" : "state_51",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 85, 91, 107 ]
+}, {
+  "id" : "state_1058",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1183 ]
+}, {
+  "id" : "state_22",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 32, 23, 59 ]
+}, {
+  "id" : "state_226",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 282 ]
+}, {
+  "id" : "state_1791",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1999 ]
+}, {
+  "id" : "state_1180",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1331 ]
+}, {
+  "id" : "state_1446",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1617 ]
+}, {
+  "id" : "state_834",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 925 ]
+}, {
+  "id" : "state_1005",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1118 ]
+}, {
+  "id" : "state_1967",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2188 ]
+}, {
+  "id" : "state_1500",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1675 ]
+}, {
+  "id" : "state_455",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 530 ]
+}, {
+  "id" : "state_1038",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1155 ]
+}, {
+  "id" : "state_1117",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1255 ]
+}, {
+  "id" : "state_1890",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2103 ]
+}, {
+  "id" : "state_560",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 642 ]
+}, {
+  "id" : "state_308",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 377 ]
+}, {
+  "id" : "state_1439",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1610 ]
+}, {
+  "id" : "state_321",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 390 ]
+}, {
+  "id" : "state_1287",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1449 ]
+}, {
+  "id" : "state_662",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 747 ]
+}, {
+  "id" : "state_879",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 975 ]
+}, {
+  "id" : "state_207",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 262 ]
+}, {
+  "id" : "state_388",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 461 ]
+}, {
+  "id" : "state_1570",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1765 ]
+}, {
+  "id" : "state_1822",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2031 ]
+}, {
+  "id" : "state_945",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1048 ]
+}, {
+  "id" : "state_1961",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2181 ]
+}, {
+  "id" : "state_68",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 178, 170, 109 ]
+}, {
+  "id" : "state_1290",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1452 ]
+}, {
+  "id" : "state_1559",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1750 ]
+}, {
+  "id" : "state_1098",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1230 ]
+}, {
+  "id" : "state_71",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 112, 116 ]
+}, {
+  "id" : "state_906",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1187, 1219, 1252, 1223, 1128, 1161, 1004, 1036, 1069, 1166, 1039, 1199, 1040, 1104, 1074, 1266, 1012, 1172, 1109, 1111, 1050, 1082, 1148, 1276 ]
+}, {
+  "id" : "state_1239",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1395 ]
+}, {
+  "id" : "state_795",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 884 ]
+}, {
+  "id" : "state_1138",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1280 ]
+}, {
+  "id" : "state_1750",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1956 ]
+}, {
+  "id" : "state_663",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 748 ]
+}, {
+  "id" : "state_1307",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1470 ]
+}, {
+  "id" : "state_386",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 459 ]
+}, {
+  "id" : "state_1043",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1160 ]
+}, {
+  "id" : "state_1293",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1455 ]
+}, {
+  "id" : "state_1634",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1836 ]
+}, {
+  "id" : "state_1371",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1537 ]
+}, {
+  "id" : "state_1953",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2170 ]
+}, {
+  "id" : "state_905",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1003 ]
+}, {
+  "id" : "state_1605",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1804 ]
+}, {
+  "id" : "state_202",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 257 ]
+}, {
+  "id" : "state_1547",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1738 ]
+}, {
+  "id" : "state_730",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 818 ]
+}, {
+  "id" : "state_1686",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1891 ]
+}, {
+  "id" : "state_582",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 666 ]
+}, {
+  "id" : "state_685",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 771 ]
+}, {
+  "id" : "state_618",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 702 ]
+}, {
+  "id" : "state_1615",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1816 ]
+}, {
+  "id" : "state_1175",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1323 ]
+}, {
+  "id" : "state_1550",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1741 ]
+}, {
+  "id" : "state_892",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 989 ]
+}, {
+  "id" : "state_468",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 543 ]
+}, {
+  "id" : "state_55",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 90 ]
+}, {
+  "id" : "state_451",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 525 ]
+}, {
+  "id" : "state_1537",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1724 ]
+}, {
+  "id" : "state_177",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 229 ]
+}, {
+  "id" : "state_1675",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2048, 1880 ]
+}, {
+  "id" : "state_1131",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1272 ]
+}, {
+  "id" : "state_950",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1080, 1117, 1054 ]
+}, {
+  "id" : "state_1418",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1588 ]
+}, {
+  "id" : "state_673",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 759 ]
+}, {
+  "id" : "state_719",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 807 ]
+}, {
+  "id" : "state_1652",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1856 ]
+}, {
+  "id" : "state_95",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 141 ]
+}, {
+  "id" : "state_409",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 482 ]
+}, {
+  "id" : "state_353",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 426 ]
+}, {
+  "id" : "state_840",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 932 ]
+}, {
+  "id" : "state_1346",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1510 ]
+}, {
+  "id" : "state_1385",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1553 ]
+}, {
+  "id" : "state_1426",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1596 ]
+}, {
+  "id" : "state_228",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 284 ]
+}, {
+  "id" : "state_424",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 497 ]
+}, {
+  "id" : "state_653",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 738 ]
+}, {
+  "id" : "state_1265",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1424 ]
+}, {
+  "id" : "state_1795",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2003 ]
+}, {
+  "id" : "state_445",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 518 ]
+}, {
+  "id" : "state_1837",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2046 ]
+}, {
+  "id" : "state_738",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 826 ]
+}, {
+  "id" : "state_1707",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1912 ]
+}, {
+  "id" : "state_422",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 495 ]
+}, {
+  "id" : "state_1294",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1456 ]
+}, {
+  "id" : "state_1828",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2179, 2037, 2172, 2191 ]
+}, {
+  "id" : "state_485",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 562 ]
+}, {
+  "id" : "state_1261",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1419 ]
+}, {
+  "id" : "state_1170",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1318 ]
+}, {
+  "id" : "state_827",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 916 ]
+}, {
+  "id" : "state_192",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 246 ]
+}, {
+  "id" : "state_554",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 636 ]
+}, {
+  "id" : "state_1516",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1694 ]
+}, {
+  "id" : "state_214",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 270 ]
+}, {
+  "id" : "state_484",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 561 ]
+}, {
+  "id" : "state_1194",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1346 ]
+}, {
+  "id" : "state_1185",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1337 ]
+}, {
+  "id" : "state_1875",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2088 ]
+}, {
+  "id" : "state_244",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 304 ]
+}, {
+  "id" : "state_1111",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1250, 1246 ]
+}, {
+  "id" : "state_650",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 735 ]
+}, {
+  "id" : "state_1001",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1113 ]
+}, {
+  "id" : "state_1384",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1551 ]
+}, {
+  "id" : "state_381",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 454 ]
+}, {
+  "id" : "state_768",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 856 ]
+}, {
+  "id" : "state_90",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 134 ]
+}, {
+  "id" : "state_1262",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1420 ]
+}, {
+  "id" : "state_922",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1022 ]
+}, {
+  "id" : "state_1353",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1517 ]
+}, {
+  "id" : "state_75",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 117 ]
+}, {
+  "id" : "state_316",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 385 ]
+}, {
+  "id" : "state_430",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 503 ]
+}, {
+  "id" : "state_824",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 913 ]
+}, {
+  "id" : "state_13",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 13 ]
+}, {
+  "id" : "state_1719",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1924 ]
+}, {
+  "id" : "state_1690",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1895 ]
+}, {
+  "id" : "state_358",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 431 ]
+}, {
+  "id" : "state_1846",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2057 ]
+}, {
+  "id" : "state_845",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 940 ]
+}, {
+  "id" : "state_808",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 897 ]
+}, {
+  "id" : "state_288",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 357 ]
+}, {
+  "id" : "state_776",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 864, 929, 934, 919, 936, 923 ]
+}, {
+  "id" : "state_1901",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2114 ]
+}, {
+  "id" : "state_1202",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1355 ]
+}, {
+  "id" : "state_1581",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1777 ]
+}, {
+  "id" : "state_219",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 275, 287 ]
+}, {
+  "id" : "state_1142",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1286 ]
+}, {
+  "id" : "state_1960",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2180 ]
+}, {
+  "id" : "state_37",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 66 ]
+}, {
+  "id" : "state_810",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 899 ]
+}, {
+  "id" : "state_1351",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1515 ]
+}, {
+  "id" : "state_1588",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1785 ]
+}, {
+  "id" : "state_1933",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2150 ]
+}, {
+  "id" : "state_1024",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1140 ]
+}, {
+  "id" : "state_577",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 661 ]
+}, {
+  "id" : "state_1496",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1670 ]
+}, {
+  "id" : "state_619",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 703 ]
+}, {
+  "id" : "state_1037",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1154 ]
+}, {
+  "id" : "state_929",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1029 ]
+}, {
+  "id" : "state_1725",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1930 ]
+}, {
+  "id" : "state_478",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 554 ]
+}, {
+  "id" : "state_1176",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1324 ]
+}, {
+  "id" : "state_1850",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2062 ]
+}, {
+  "id" : "state_1015",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1129 ]
+}, {
+  "id" : "state_1044",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1162 ]
+}, {
+  "id" : "state_1784",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1992 ]
+}, {
+  "id" : "state_1275",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1435 ]
+}, {
+  "id" : "state_946",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1049 ]
+}, {
+  "id" : "state_1685",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1890 ]
+}, {
+  "id" : "state_1502",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1678 ]
+}, {
+  "id" : "state_1754",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1960 ]
+}, {
+  "id" : "state_1597",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1794 ]
+}, {
+  "id" : "state_787",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 876 ]
+}, {
+  "id" : "state_1225",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1380 ]
+}, {
+  "id" : "state_692",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 778 ]
+}, {
+  "id" : "state_354",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 427 ]
+}, {
+  "id" : "state_1222",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1377 ]
+}, {
+  "id" : "state_212",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 268 ]
+}, {
+  "id" : "state_28",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 35 ]
+}, {
+  "id" : "state_500",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 578 ]
+}, {
+  "id" : "state_268",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 330 ]
+}, {
+  "id" : "state_717",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 805 ]
+}, {
+  "id" : "state_1400",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1569 ]
+}, {
+  "id" : "state_59",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 96 ]
+}, {
+  "id" : "state_1696",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1901 ]
+}, {
+  "id" : "state_1925",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2141 ]
+}, {
+  "id" : "state_1757",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1963 ]
+}, {
+  "id" : "state_1906",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2119 ]
+}, {
+  "id" : "state_206",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 261 ]
+}, {
+  "id" : "state_106",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 154 ]
+}, {
+  "id" : "state_1492",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1666 ]
+}, {
+  "id" : "state_1031",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1147 ]
+}, {
+  "id" : "state_237",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 297 ]
+}, {
+  "id" : "state_489",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 566 ]
+}, {
+  "id" : "state_1074",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1201 ]
+}, {
+  "id" : "state_1207",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1361 ]
+}, {
+  "id" : "state_535",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 615 ]
+}, {
+  "id" : "state_1538",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1725 ]
+}, {
+  "id" : "state_1410",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1580 ]
+}, {
+  "id" : "state_1886",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2099 ]
+}, {
+  "id" : "state_89",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 133 ]
+}, {
+  "id" : "state_1401",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1570 ]
+}, {
+  "id" : "state_129",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 181 ]
+}, {
+  "id" : "state_243",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 303 ]
+}, {
+  "id" : "state_916",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1015 ]
+}, {
+  "id" : "state_421",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 494 ]
+}, {
+  "id" : "state_38",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 67, 72 ]
+}, {
+  "id" : "state_1959",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2178 ]
+}, {
+  "id" : "state_185",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 238 ]
+}, {
+  "id" : "state_857",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 953 ]
+}, {
+  "id" : "state_1756",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1962 ]
+}, {
+  "id" : "state_595",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 679 ]
+}, {
+  "id" : "state_140",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 192 ]
+}, {
+  "id" : "state_18",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 18, 24, 58 ]
+}, {
+  "id" : "state_337",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 409 ]
+}, {
+  "id" : "state_1397",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1566 ]
+}, {
+  "id" : "state_350",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 423 ]
+}, {
+  "id" : "state_1499",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1674 ]
+}, {
+  "id" : "state_1593",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1790 ]
+}, {
+  "id" : "state_529",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 608 ]
+}, {
+  "id" : "state_965",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1070 ]
+}, {
+  "id" : "state_1242",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1398 ]
+}, {
+  "id" : "state_1361",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1527 ]
+}, {
+  "id" : "state_1578",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1774 ]
+}, {
+  "id" : "state_745",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 833 ]
+}, {
+  "id" : "state_1709",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1914 ]
+}, {
+  "id" : "state_648",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 733 ]
+}, {
+  "id" : "state_469",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 544 ]
+}, {
+  "id" : "state_1860",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2073 ]
+}, {
+  "id" : "state_405",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 528, 519, 478 ]
+}, {
+  "id" : "state_1328",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1491 ]
+}, {
+  "id" : "state_1423",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1593 ]
+}, {
+  "id" : "state_901",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 998 ]
+}, {
+  "id" : "state_801",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 890 ]
+}, {
+  "id" : "state_1076",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1203, 1205, 1262, 1215 ]
+}, {
+  "id" : "state_1952",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2169 ]
+}, {
+  "id" : "state_1819",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2028 ]
+}, {
+  "id" : "state_963",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1067 ]
+}, {
+  "id" : "state_1010",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1123 ]
+}, {
+  "id" : "state_540",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 620 ]
+}, {
+  "id" : "state_312",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 381 ]
+}, {
+  "id" : "state_1030",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1146 ]
+}, {
+  "id" : "state_1523",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1703 ]
+}, {
+  "id" : "state_1938",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2155 ]
+}, {
+  "id" : "state_1839",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2050 ]
+}, {
+  "id" : "state_1016",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1130 ]
+}, {
+  "id" : "state_1318",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1481 ]
+}, {
+  "id" : "state_1435",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1606 ]
+}, {
+  "id" : "state_274",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 340 ]
+}, {
+  "id" : "state_258",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 319 ]
+}, {
+  "id" : "state_1443",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1614 ]
+}, {
+  "id" : "state_741",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 829 ]
+}, {
+  "id" : "state_1913",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2126 ]
+}, {
+  "id" : "state_908",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1006 ]
+}, {
+  "id" : "state_1066",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1192 ]
+}, {
+  "id" : "state_1760",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1966 ]
+}, {
+  "id" : "state_1849",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2061 ]
+}, {
+  "id" : "state_335",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 407 ]
+}, {
+  "id" : "state_1920",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2136 ]
+}, {
+  "id" : "state_1880",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2093 ]
+}, {
+  "id" : "state_1869",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2082 ]
+}, {
+  "id" : "state_1682",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1887 ]
+}, {
+  "id" : "state_1020",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1134 ]
+}, {
+  "id" : "state_1507",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1683 ]
+}, {
+  "id" : "state_1758",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1964 ]
+}, {
+  "id" : "state_188",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 241 ]
+}, {
+  "id" : "state_411",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 484 ]
+}, {
+  "id" : "state_1540",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1729 ]
+}, {
+  "id" : "state_1209",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1363 ]
+}, {
+  "id" : "state_1658",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1862 ]
+}, {
+  "id" : "state_744",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 832 ]
+}, {
+  "id" : "state_957",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1061 ]
+}, {
+  "id" : "state_294",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 363 ]
+}, {
+  "id" : "state_1139",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1281 ]
+}, {
+  "id" : "state_1842",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2053 ]
+}, {
+  "id" : "state_1637",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1839 ]
+}, {
+  "id" : "state_874",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 970 ]
+}, {
+  "id" : "state_1212",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1366 ]
+}, {
+  "id" : "state_833",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 924 ]
+}, {
+  "id" : "state_684",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 770 ]
+}, {
+  "id" : "state_1853",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2065, 2132, 2127 ]
+}, {
+  "id" : "state_130",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 182 ]
+}, {
+  "id" : "state_194",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 248 ]
+}, {
+  "id" : "state_1283",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1444 ]
+}, {
+  "id" : "state_390",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 463 ]
+}, {
+  "id" : "state_1584",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1780 ]
+}, {
+  "id" : "state_1425",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1595 ]
+}, {
+  "id" : "state_701",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 788 ]
+}, {
+  "id" : "state_1680",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1885 ]
+}, {
+  "id" : "state_1322",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1485 ]
+}, {
+  "id" : "state_1556",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1747 ]
+}, {
+  "id" : "state_1442",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1613 ]
+}, {
+  "id" : "state_1424",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1594 ]
+}, {
+  "id" : "state_1462",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1633 ]
+}, {
+  "id" : "state_128",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 180 ]
+}, {
+  "id" : "state_1159",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1306 ]
+}, {
+  "id" : "state_1515",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1693 ]
+}, {
+  "id" : "state_964",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1068 ]
+}, {
+  "id" : "state_565",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 649 ]
+}, {
+  "id" : "state_571",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 655 ]
+}, {
+  "id" : "state_1883",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2096 ]
+}, {
+  "id" : "state_1739",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1945 ]
+}, {
+  "id" : "state_1008",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1121 ]
+}, {
+  "id" : "state_970",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1076 ]
+}, {
+  "id" : "state_1858",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2070 ]
+}, {
+  "id" : "state_961",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1065 ]
+}, {
+  "id" : "state_563",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 647 ]
+}, {
+  "id" : "state_1177",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1325 ]
+}, {
+  "id" : "state_793",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 882 ]
+}, {
+  "id" : "state_1513",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1691 ]
+}, {
+  "id" : "state_774",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 862 ]
+}, {
+  "id" : "state_1125",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1264 ]
+}, {
+  "id" : "state_1731",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1936 ]
+}, {
+  "id" : "state_1437",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1608 ]
+}, {
+  "id" : "state_248",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 308 ]
+}, {
+  "id" : "state_402",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 475 ]
+}, {
+  "id" : "state_1354",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1518 ]
+}, {
+  "id" : "state_1752",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1958 ]
+}, {
+  "id" : "state_1635",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1837 ]
+}, {
+  "id" : "state_1056",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1178 ]
+}, {
+  "id" : "state_528",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 607 ]
+}, {
+  "id" : "state_931",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1031 ]
+}, {
+  "id" : "state_343",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 416 ]
+}, {
+  "id" : "state_210",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 265 ]
+}, {
+  "id" : "state_1466",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1637 ]
+}, {
+  "id" : "state_611",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 695 ]
+}, {
+  "id" : "state_1092",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1224 ]
+}, {
+  "id" : "state_58",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 95 ]
+}, {
+  "id" : "state_696",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 783 ]
+}, {
+  "id" : "state_985",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1094 ]
+}, {
+  "id" : "state_521",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 600 ]
+}, {
+  "id" : "state_1549",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1740 ]
+}, {
+  "id" : "state_763",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 851 ]
+}, {
+  "id" : "state_217",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 273 ]
+}, {
+  "id" : "state_598",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 682 ]
+}, {
+  "id" : "state_718",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 806 ]
+}, {
+  "id" : "state_1133",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1274 ]
+}, {
+  "id" : "state_1355",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1519 ]
+}, {
+  "id" : "state_1295",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1457 ]
+}, {
+  "id" : "state_52",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 86 ]
+}, {
+  "id" : "state_1300",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1463 ]
+}, {
+  "id" : "state_1817",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2025 ]
+}, {
+  "id" : "state_761",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 849 ]
+}, {
+  "id" : "state_1504",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1680 ]
+}, {
+  "id" : "state_397",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 470 ]
+}, {
+  "id" : "state_608",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 692 ]
+}, {
+  "id" : "state_1939",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2156 ]
+}, {
+  "id" : "state_1622",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1823 ]
+}, {
+  "id" : "state_592",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 676 ]
+}, {
+  "id" : "state_1236",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1392 ]
+}, {
+  "id" : "state_877",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 973 ]
+}, {
+  "id" : "state_714",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 801 ]
+}, {
+  "id" : "state_1169",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1316 ]
+}, {
+  "id" : "state_260",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 321 ]
+}, {
+  "id" : "state_1399",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1568 ]
+}, {
+  "id" : "state_603",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 687 ]
+}, {
+  "id" : "state_767",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 855 ]
+}, {
+  "id" : "state_978",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1086 ]
+}, {
+  "id" : "state_231",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 289 ]
+}, {
+  "id" : "state_524",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 603 ]
+}, {
+  "id" : "state_855",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 951 ]
+}, {
+  "id" : "state_597",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 681 ]
+}, {
+  "id" : "state_420",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 493 ]
+}, {
+  "id" : "state_1620",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1821 ]
+}, {
+  "id" : "state_327",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 396 ]
+}, {
+  "id" : "state_1508",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1684 ]
+}, {
+  "id" : "state_1774",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1981 ]
+}, {
+  "id" : "state_1755",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1961 ]
+}, {
+  "id" : "state_732",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 820 ]
+}, {
+  "id" : "state_1818",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2026 ]
+}, {
+  "id" : "state_296",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 365 ]
+}, {
+  "id" : "state_436",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 509 ]
+}, {
+  "id" : "state_939",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1042 ]
+}, {
+  "id" : "state_1303",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1466 ]
+}, {
+  "id" : "state_1349",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1513 ]
+}, {
+  "id" : "state_179",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 231 ]
+}, {
+  "id" : "state_341",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 414 ]
+}, {
+  "id" : "state_1127",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1268 ]
+}, {
+  "id" : "state_1919",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2135 ]
+}, {
+  "id" : "state_737",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 825 ]
+}, {
+  "id" : "state_628",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 712 ]
+}, {
+  "id" : "state_1028",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1144 ]
+}, {
+  "id" : "state_1702",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1907 ]
+}, {
+  "id" : "state_1914",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2128 ]
+}, {
+  "id" : "state_1878",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2091 ]
+}, {
+  "id" : "state_1708",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1913 ]
+}, {
+  "id" : "state_914",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1013 ]
+}, {
+  "id" : "state_997",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1107 ]
+}, {
+  "id" : "state_1411",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1581 ]
+}, {
+  "id" : "state_599",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 683 ]
+}, {
+  "id" : "state_184",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 236 ]
+}, {
+  "id" : "state_646",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 731 ]
+}, {
+  "id" : "state_434",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 507 ]
+}, {
+  "id" : "state_1986",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2209 ]
+}, {
+  "id" : "state_1326",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1489 ]
+}, {
+  "id" : "state_687",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 773 ]
+}, {
+  "id" : "state_1155",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1302 ]
+}, {
+  "id" : "state_325",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 394 ]
+}, {
+  "id" : "state_1407",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1577 ]
+}, {
+  "id" : "state_966",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1071 ]
+}, {
+  "id" : "state_1571",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1766 ]
+}, {
+  "id" : "state_1237",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1393 ]
+}, {
+  "id" : "state_291",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 360 ]
+}, {
+  "id" : "state_167",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 219 ]
+}, {
+  "id" : "state_750",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 838 ]
+}, {
+  "id" : "state_1893",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2106 ]
+}, {
+  "id" : "state_1453",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1624 ]
+}, {
+  "id" : "state_1123",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1261 ]
+}, {
+  "id" : "state_661",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 746 ]
+}, {
+  "id" : "state_878",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 974 ]
+}, {
+  "id" : "state_889",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 986 ]
+}, {
+  "id" : "state_743",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 831 ]
+}, {
+  "id" : "state_178",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 230 ]
+}, {
+  "id" : "state_491",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 569 ]
+}, {
+  "id" : "state_1165",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1312 ]
+}, {
+  "id" : "state_203",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 258 ]
+}, {
+  "id" : "state_246",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 306 ]
+}, {
+  "id" : "state_734",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 822 ]
+}, {
+  "id" : "state_1179",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1328 ]
+}, {
+  "id" : "state_1184",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1336 ]
+}, {
+  "id" : "state_1320",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1483 ]
+}, {
+  "id" : "state_932",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1032 ]
+}, {
+  "id" : "state_943",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1046 ]
+}, {
+  "id" : "state_1697",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1902 ]
+}, {
+  "id" : "state_149",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 201 ]
+}, {
+  "id" : "state_558",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 640 ]
+}, {
+  "id" : "state_462",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 537 ]
+}, {
+  "id" : "state_173",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 225 ]
+}, {
+  "id" : "state_110",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 158 ]
+}, {
+  "id" : "state_682",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 768 ]
+}, {
+  "id" : "state_975",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1083 ]
+}, {
+  "id" : "state_1973",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2196 ]
+}, {
+  "id" : "state_1699",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1904 ]
+}, {
+  "id" : "state_581",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 665 ]
+}, {
+  "id" : "state_161",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 213 ]
+}, {
+  "id" : "state_615",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 699 ]
+}, {
+  "id" : "state_710",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 797 ]
+}, {
+  "id" : "state_1681",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1886 ]
+}, {
+  "id" : "state_1461",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1632 ]
+}, {
+  "id" : "state_1378",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1545 ]
+}, {
+  "id" : "state_1448",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1619 ]
+}, {
+  "id" : "state_1527",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1709 ]
+}, {
+  "id" : "state_433",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 506 ]
+}, {
+  "id" : "state_1738",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1944 ]
+}, {
+  "id" : "state_502",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 580 ]
+}, {
+  "id" : "state_1269",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1428 ]
+}, {
+  "id" : "state_1843",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2054 ]
+}, {
+  "id" : "state_1304",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1467 ]
+}, {
+  "id" : "state_426",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 499 ]
+}, {
+  "id" : "state_1296",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1458 ]
+}, {
+  "id" : "state_977",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1085 ]
+}, {
+  "id" : "state_1798",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2006 ]
+}, {
+  "id" : "state_1857",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2069 ]
+}, {
+  "id" : "state_631",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 715 ]
+}, {
+  "id" : "state_569",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 653 ]
+}, {
+  "id" : "state_16",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 16, 48, 64 ]
+}, {
+  "id" : "state_1330",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1493 ]
+}, {
+  "id" : "state_893",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 990 ]
+}, {
+  "id" : "state_170",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 288, 222 ]
+}, {
+  "id" : "state_555",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 637 ]
+}, {
+  "id" : "state_1153",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1299 ]
+}, {
+  "id" : "state_1721",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1926 ]
+}, {
+  "id" : "state_1297",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1459 ]
+}, {
+  "id" : "state_1412",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1582 ]
+}, {
+  "id" : "state_1560",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1751 ]
+}, {
+  "id" : "state_1356",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1520 ]
+}, {
+  "id" : "state_1096",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1228 ]
+}, {
+  "id" : "state_1329",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1492 ]
+}, {
+  "id" : "state_1069",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1195 ]
+}, {
+  "id" : "state_1362",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1528 ]
+}, {
+  "id" : "state_522",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 601 ]
+}, {
+  "id" : "state_924",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1024 ]
+}, {
+  "id" : "state_861",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 957 ]
+}, {
+  "id" : "state_499",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 577 ]
+}, {
+  "id" : "state_1745",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1951 ]
+}, {
+  "id" : "state_1896",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2109 ]
+}, {
+  "id" : "state_501",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 579 ]
+}, {
+  "id" : "state_53",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 87 ]
+}, {
+  "id" : "state_765",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 853 ]
+}, {
+  "id" : "state_464",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 539 ]
+}, {
+  "id" : "state_604",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 688 ]
+}, {
+  "id" : "state_64",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 102 ]
+}, {
+  "id" : "state_1114",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1249 ]
+}, {
+  "id" : "state_1319",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1482 ]
+}, {
+  "id" : "state_472",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 547 ]
+}, {
+  "id" : "state_1279",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1439 ]
+}, {
+  "id" : "state_642",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 726 ]
+}, {
+  "id" : "state_1019",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1133 ]
+}, {
+  "id" : "state_1783",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1991 ]
+}, {
+  "id" : "state_1350",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1523, 1514 ]
+}, {
+  "id" : "state_1469",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1640 ]
+}, {
+  "id" : "state_725",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 813 ]
+}, {
+  "id" : "state_636",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 720 ]
+}, {
+  "id" : "state_1813",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2021 ]
+}, {
+  "id" : "state_1732",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1937 ]
+}, {
+  "id" : "state_726",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 814 ]
+}, {
+  "id" : "state_858",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 954 ]
+}, {
+  "id" : "state_1614",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1814 ]
+}, {
+  "id" : "state_115",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 164 ]
+}, {
+  "id" : "state_593",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 677 ]
+}, {
+  "id" : "state_659",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 744 ]
+}, {
+  "id" : "state_956",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1060 ]
+}, {
+  "id" : "state_146",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 198 ]
+}, {
+  "id" : "state_923",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1023 ]
+}, {
+  "id" : "state_647",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 732 ]
+}, {
+  "id" : "state_278",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 345 ]
+}, {
+  "id" : "state_169",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 221 ]
+}, {
+  "id" : "state_1705",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1910 ]
+}, {
+  "id" : "state_42",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 73 ]
+}, {
+  "id" : "state_805",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 894 ]
+}, {
+  "id" : "state_1740",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1946 ]
+}, {
+  "id" : "state_1911",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2124 ]
+}, {
+  "id" : "state_264",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 326 ]
+}, {
+  "id" : "state_667",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 753 ]
+}, {
+  "id" : "state_709",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 802, 796 ]
+}, {
+  "id" : "state_947",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1051 ]
+}, {
+  "id" : "state_32",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 97, 54 ]
+}, {
+  "id" : "state_1219",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1374 ]
+}, {
+  "id" : "state_1249",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1405 ]
+}, {
+  "id" : "state_1908",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2121 ]
+}, {
+  "id" : "state_1864",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2077 ]
+}, {
+  "id" : "state_1613",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1813 ]
+}, {
+  "id" : "state_912",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1010 ]
+}, {
+  "id" : "state_1985",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2208 ]
+}, {
+  "id" : "state_168",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 220 ]
+}, {
+  "id" : "state_1978",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2201 ]
+}, {
+  "id" : "state_324",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 393 ]
+}, {
+  "id" : "state_151",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 203 ]
+}, {
+  "id" : "state_1565",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1757 ]
+}, {
+  "id" : "state_1616",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1817 ]
+}, {
+  "id" : "state_537",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 617 ]
+}, {
+  "id" : "state_697",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 784 ]
+}, {
+  "id" : "state_1006",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1119 ]
+}, {
+  "id" : "state_232",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 290 ]
+}, {
+  "id" : "state_250",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 310 ]
+}, {
+  "id" : "state_1871",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2084 ]
+}, {
+  "id" : "state_842",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 935 ]
+}, {
+  "id" : "state_1723",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1928 ]
+}, {
+  "id" : "state_1562",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1753 ]
+}, {
+  "id" : "state_345",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 418 ]
+}, {
+  "id" : "state_495",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 573 ]
+}, {
+  "id" : "state_48",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 81 ]
+}, {
+  "id" : "state_1372",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1538 ]
+}, {
+  "id" : "state_404",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 477 ]
+}, {
+  "id" : "state_971",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1077, 1135 ]
+}, {
+  "id" : "state_1729",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1934 ]
+}, {
+  "id" : "state_1877",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2090 ]
+}, {
+  "id" : "state_1975",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2198 ]
+}, {
+  "id" : "state_1253",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1409 ]
+}, {
+  "id" : "state_435",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 508 ]
+}, {
+  "id" : "state_255",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 315 ]
+}, {
+  "id" : "state_105",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 153 ]
+}, {
+  "id" : "state_1623",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1825 ]
+}, {
+  "id" : "state_1717",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1922 ]
+}, {
+  "id" : "state_93",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 139 ]
+}, {
+  "id" : "state_1465",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1636 ]
+}, {
+  "id" : "state_1381",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1548 ]
+}, {
+  "id" : "state_267",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 329 ]
+}, {
+  "id" : "state_1112",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1247 ]
+}, {
+  "id" : "state_819",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 908 ]
+}, {
+  "id" : "state_224",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 280 ]
+}, {
+  "id" : "state_1093",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1225 ]
+}, {
+  "id" : "state_183",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 235 ]
+}, {
+  "id" : "state_1670",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1874 ]
+}, {
+  "id" : "state_1898",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2111 ]
+}, {
+  "id" : "state_235",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 294 ]
+}, {
+  "id" : "state_1821",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2030 ]
+}, {
+  "id" : "state_20",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 20, 26 ]
+}, {
+  "id" : "state_860",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 956 ]
+}, {
+  "id" : "state_910",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1008 ]
+}, {
+  "id" : "state_1684",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1889 ]
+}, {
+  "id" : "state_454",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 529 ]
+}, {
+  "id" : "state_1887",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2100 ]
+}, {
+  "id" : "state_1452",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1623 ]
+}, {
+  "id" : "state_1231",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1386, 1434 ]
+}, {
+  "id" : "state_518",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 597 ]
+}, {
+  "id" : "state_1568",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1761 ]
+}, {
+  "id" : "state_1934",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2151 ]
+}, {
+  "id" : "state_251",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 311 ]
+}, {
+  "id" : "state_1825",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2034 ]
+}, {
+  "id" : "state_1525",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1707 ]
+}, {
+  "id" : "state_1045",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1163 ]
+}, {
+  "id" : "state_1059",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1184 ]
+}, {
+  "id" : "state_1829",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2038 ]
+}, {
+  "id" : "state_1726",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1931 ]
+}, {
+  "id" : "state_707",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 794 ]
+}, {
+  "id" : "state_1541",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1731 ]
+}, {
+  "id" : "state_117",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 167 ]
+}, {
+  "id" : "state_1464",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1635 ]
+}, {
+  "id" : "state_1712",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1917 ]
+}, {
+  "id" : "state_1862",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2075 ]
+}, {
+  "id" : "state_266",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 328 ]
+}, {
+  "id" : "state_24",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 28 ]
+}, {
+  "id" : "state_1669",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1873 ]
+}, {
+  "id" : "state_19",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 19, 40 ]
+}, {
+  "id" : "state_902",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 999 ]
+}, {
+  "id" : "state_1807",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2015 ]
+}, {
+  "id" : "state_534",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 614 ]
+}, {
+  "id" : "state_1517",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1695 ]
+}, {
+  "id" : "state_1874",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2087 ]
+}, {
+  "id" : "state_1337",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1500 ]
+}, {
+  "id" : "state_1086",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1216, 1300, 1334, 1326 ]
+}, {
+  "id" : "state_88",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 132 ]
+}, {
+  "id" : "state_1447",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1618 ]
+}, {
+  "id" : "state_870",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 966 ]
+}, {
+  "id" : "state_1257",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1413 ]
+}, {
+  "id" : "state_1981",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2204 ]
+}, {
+  "id" : "state_1135",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1277 ]
+}, {
+  "id" : "state_1197",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1350 ]
+}, {
+  "id" : "state_887",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 984, 1017, 1002 ]
+}, {
+  "id" : "state_1759",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1965 ]
+}, {
+  "id" : "state_527",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 606 ]
+}, {
+  "id" : "state_1545",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1736 ]
+}, {
+  "id" : "state_553",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 635 ]
+}, {
+  "id" : "state_1987",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2210 ]
+}, {
+  "id" : "state_286",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 353 ]
+}, {
+  "id" : "state_1128",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1269 ]
+}, {
+  "id" : "state_1521",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1699 ]
+}, {
+  "id" : "state_302",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 371 ]
+}, {
+  "id" : "state_545",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 626 ]
+}, {
+  "id" : "state_1255",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1411 ]
+}, {
+  "id" : "state_429",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 612, 502, 622 ]
+}, {
+  "id" : "state_775",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 863 ]
+}, {
+  "id" : "state_1688",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1893 ]
+}, {
+  "id" : "state_148",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 200 ]
+}, {
+  "id" : "state_1971",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2194 ]
+}, {
+  "id" : "state_802",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 891 ]
+}, {
+  "id" : "state_283",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 350 ]
+}, {
+  "id" : "state_318",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 387 ]
+}, {
+  "id" : "state_473",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 548 ]
+}, {
+  "id" : "state_935",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1035 ]
+}, {
+  "id" : "state_515",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 594 ]
+}, {
+  "id" : "state_1065",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1191 ]
+}, {
+  "id" : "state_215",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 271 ]
+}, {
+  "id" : "state_1017",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1131 ]
+}, {
+  "id" : "state_156",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 208 ]
+}, {
+  "id" : "state_1964",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2185 ]
+}, {
+  "id" : "state_828",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 917 ]
+}, {
+  "id" : "state_926",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1026 ]
+}, {
+  "id" : "state_1601",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1824, 1845, 1799, 1801, 1854 ]
+}, {
+  "id" : "state_1000",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1112 ]
+}, {
+  "id" : "state_368",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 441 ]
+}, {
+  "id" : "state_1905",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2118 ]
+}, {
+  "id" : "state_786",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 875 ]
+}, {
+  "id" : "state_199",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 253 ]
+}, {
+  "id" : "state_150",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 296, 202, 316 ]
+}, {
+  "id" : "state_8",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 8 ]
+}, {
+  "id" : "state_1233",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1389 ]
+}, {
+  "id" : "state_1585",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1781 ]
+}, {
+  "id" : "state_1205",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1359 ]
+}, {
+  "id" : "state_1166",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1313 ]
+}, {
+  "id" : "state_1599",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1796 ]
+}, {
+  "id" : "state_844",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1136, 938, 1179 ]
+}, {
+  "id" : "state_561",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 645 ]
+}, {
+  "id" : "state_1082",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1211 ]
+}, {
+  "id" : "state_1054",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1175 ]
+}, {
+  "id" : "state_1611",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1810 ]
+}, {
+  "id" : "state_1936",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2153 ]
+}, {
+  "id" : "state_378",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 451 ]
+}, {
+  "id" : "state_196",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 250 ]
+}, {
+  "id" : "state_221",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 277 ]
+}, {
+  "id" : "state_632",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 716 ]
+}, {
+  "id" : "state_1191",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1343 ]
+}, {
+  "id" : "state_1272",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1431 ]
+}, {
+  "id" : "state_1104",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1237 ]
+}, {
+  "id" : "state_942",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1045 ]
+}, {
+  "id" : "state_806",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 895 ]
+}, {
+  "id" : "state_1546",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1737 ]
+}, {
+  "id" : "state_182",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 256, 234, 237 ]
+}, {
+  "id" : "state_1974",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2197 ]
+}, {
+  "id" : "state_98",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 145 ]
+}, {
+  "id" : "state_789",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 878 ]
+}, {
+  "id" : "state_346",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 419 ]
+}, {
+  "id" : "state_1121",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1259 ]
+}, {
+  "id" : "state_1590",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1787 ]
+}, {
+  "id" : "state_820",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 909 ]
+}, {
+  "id" : "state_1234",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1390 ]
+}, {
+  "id" : "state_1243",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1399 ]
+}, {
+  "id" : "state_1810",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2018 ]
+}, {
+  "id" : "state_43",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 76 ]
+}, {
+  "id" : "state_715",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 803 ]
+}, {
+  "id" : "state_507",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 585 ]
+}, {
+  "id" : "state_1781",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1989 ]
+}, {
+  "id" : "state_594",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 678 ]
+}, {
+  "id" : "state_1053",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1174 ]
+}, {
+  "id" : "state_1671",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1875 ]
+}, {
+  "id" : "state_1956",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2175 ]
+}, {
+  "id" : "state_1270",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1429 ]
+}, {
+  "id" : "state_897",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 994 ]
+}, {
+  "id" : "state_47",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 80, 92 ]
+}, {
+  "id" : "state_913",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1011 ]
+}, {
+  "id" : "state_1049",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1169 ]
+}, {
+  "id" : "state_1360",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1526 ]
+}, {
+  "id" : "state_1188",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1340 ]
+}, {
+  "id" : "state_772",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 860 ]
+}, {
+  "id" : "state_1575",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1770 ]
+}, {
+  "id" : "state_444",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 517 ]
+}, {
+  "id" : "state_1314",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1477 ]
+}, {
+  "id" : "state_585",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 669 ]
+}, {
+  "id" : "state_876",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 972 ]
+}, {
+  "id" : "state_1730",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1935 ]
+}, {
+  "id" : "state_1968",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2189 ]
+}, {
+  "id" : "state_1454",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1625 ]
+}, {
+  "id" : "state_981",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1089 ]
+}, {
+  "id" : "state_1764",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1971 ]
+}, {
+  "id" : "state_903",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1000 ]
+}, {
+  "id" : "state_917",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1016 ]
+}, {
+  "id" : "state_77",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 119 ]
+}, {
+  "id" : "state_415",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 488 ]
+}, {
+  "id" : "state_1013",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1126, 1238 ]
+}, {
+  "id" : "state_1003",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1115 ]
+}, {
+  "id" : "state_395",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 468 ]
+}, {
+  "id" : "state_704",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 791 ]
+}, {
+  "id" : "state_1714",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1919 ]
+}, {
+  "id" : "state_907",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1005 ]
+}, {
+  "id" : "state_1034",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1151 ]
+}, {
+  "id" : "state_191",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 245 ]
+}, {
+  "id" : "state_1779",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1987 ]
+}, {
+  "id" : "state_119",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 169 ]
+}, {
+  "id" : "state_1309",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1472 ]
+}, {
+  "id" : "state_81",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 124 ]
+}, {
+  "id" : "state_1503",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1679 ]
+}, {
+  "id" : "state_797",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 886 ]
+}, {
+  "id" : "state_911",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1009 ]
+}, {
+  "id" : "state_459",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 534 ]
+}, {
+  "id" : "state_1694",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1899 ]
+}, {
+  "id" : "state_1216",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1370 ]
+}, {
+  "id" : "state_1208",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1362 ]
+}, {
+  "id" : "state_1801",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2009 ]
+}, {
+  "id" : "state_848",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 944 ]
+}, {
+  "id" : "state_533",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 613 ]
+}, {
+  "id" : "state_91",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 136 ]
+}, {
+  "id" : "state_488",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 565 ]
+}, {
+  "id" : "state_980",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1088 ]
+}, {
+  "id" : "state_746",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 834 ]
+}, {
+  "id" : "state_1579",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1775 ]
+}, {
+  "id" : "state_1958",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2177 ]
+}, {
+  "id" : "state_419",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 492 ]
+}, {
+  "id" : "state_520",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 599 ]
+}, {
+  "id" : "state_189",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 242 ]
+}, {
+  "id" : "state_1286",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1447 ]
+}, {
+  "id" : "state_1643",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1846 ]
+}, {
+  "id" : "state_856",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 952 ]
+}, {
+  "id" : "state_1097",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1229 ]
+}, {
+  "id" : "state_1577",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1773 ]
+}, {
+  "id" : "state_1632",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1834 ]
+}, {
+  "id" : "state_1665",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1869 ]
+}, {
+  "id" : "state_10",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 10 ]
+}, {
+  "id" : "state_1863",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2076 ]
+}, {
+  "id" : "state_1172",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1320 ]
+}, {
+  "id" : "state_257",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 318 ]
+}, {
+  "id" : "state_825",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 914 ]
+}, {
+  "id" : "state_1844",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2055 ]
+}, {
+  "id" : "state_1162",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1309 ]
+}, {
+  "id" : "state_332",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 403, 404, 413 ]
+}, {
+  "id" : "state_70",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 111 ]
+}, {
+  "id" : "state_160",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 212 ]
+}, {
+  "id" : "state_655",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 740 ]
+}, {
+  "id" : "state_1970",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2193 ]
+}, {
+  "id" : "state_276",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 342 ]
+}, {
+  "id" : "state_1679",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1884 ]
+}, {
+  "id" : "state_1770",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1977 ]
+}, {
+  "id" : "state_1567",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1759 ]
+}, {
+  "id" : "state_413",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 486 ]
+}, {
+  "id" : "state_678",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 764 ]
+}, {
+  "id" : "state_620",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 704 ]
+}, {
+  "id" : "state_1021",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1137 ]
+}, {
+  "id" : "state_1867",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2080 ]
+}, {
+  "id" : "state_736",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 824 ]
+}, {
+  "id" : "state_211",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 267 ]
+}, {
+  "id" : "state_372",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 445 ]
+}, {
+  "id" : "state_832",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 922 ]
+}, {
+  "id" : "state_1386",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1554 ]
+}, {
+  "id" : "state_790",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 879 ]
+}, {
+  "id" : "state_974",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1081 ]
+}, {
+  "id" : "state_247",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 307 ]
+}, {
+  "id" : "state_1417",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1587, 1604 ]
+}, {
+  "id" : "state_364",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 437 ]
+}, {
+  "id" : "state_1645",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1848 ]
+}, {
+  "id" : "state_1068",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1194 ]
+}, {
+  "id" : "state_1673",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1877 ]
+}, {
+  "id" : "state_186",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 239 ]
+}, {
+  "id" : "state_644",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 729 ]
+}, {
+  "id" : "state_998",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1108 ]
+}, {
+  "id" : "state_236",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 295 ]
+}, {
+  "id" : "state_1199",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1352 ]
+}, {
+  "id" : "state_1280",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1440 ]
+}, {
+  "id" : "state_349",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 422 ]
+}, {
+  "id" : "state_1561",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1752 ]
+}, {
+  "id" : "state_245",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 305 ]
+}, {
+  "id" : "state_393",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 466 ]
+}, {
+  "id" : "state_460",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 535 ]
+}, {
+  "id" : "state_818",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 907 ]
+}, {
+  "id" : "state_1144",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1288 ]
+}, {
+  "id" : "state_1631",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1833 ]
+}, {
+  "id" : "state_297",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 366 ]
+}, {
+  "id" : "state_1855",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2067 ]
+}, {
+  "id" : "state_1420",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1590 ]
+}, {
+  "id" : "state_309",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 378 ]
+}, {
+  "id" : "state_12",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 12 ]
+}, {
+  "id" : "state_15",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 83, 52, 22, 38, 71, 103, 27, 29, 15, 127 ]
+}, {
+  "id" : "state_157",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 209 ]
+}, {
+  "id" : "state_1278",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1438 ]
+}, {
+  "id" : "state_1598",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1795 ]
+}, {
+  "id" : "state_1748",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1954 ]
+}, {
+  "id" : "state_1402",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1571 ]
+}, {
+  "id" : "state_1777",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1984 ]
+}, {
+  "id" : "state_35",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 63 ]
+}, {
+  "id" : "state_1367",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1533 ]
+}, {
+  "id" : "state_1882",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2095 ]
+}, {
+  "id" : "state_1812",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2020 ]
+}, {
+  "id" : "state_1132",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1273 ]
+}, {
+  "id" : "state_315",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 384 ]
+}, {
+  "id" : "state_617",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 701 ]
+}, {
+  "id" : "state_1489",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1661 ]
+}, {
+  "id" : "state_532",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 611 ]
+}, {
+  "id" : "state_384",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 457 ]
+}, {
+  "id" : "state_757",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 845 ]
+}, {
+  "id" : "state_1889",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2102 ]
+}, {
+  "id" : "state_637",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 721 ]
+}, {
+  "id" : "state_711",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 798 ]
+}, {
+  "id" : "state_446",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 520 ]
+}, {
+  "id" : "state_1298",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1460 ]
+}, {
+  "id" : "state_1824",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2033 ]
+}, {
+  "id" : "state_50",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 84 ]
+}, {
+  "id" : "state_1260",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1418 ]
+}, {
+  "id" : "state_382",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 455 ]
+}, {
+  "id" : "state_218",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 274 ]
+}, {
+  "id" : "state_605",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 689 ]
+}, {
+  "id" : "state_1022",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1138 ]
+}, {
+  "id" : "state_1363",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1529 ]
+}, {
+  "id" : "state_1341",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1505 ]
+}, {
+  "id" : "state_1912",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2125 ]
+}, {
+  "id" : "state_1941",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2158 ]
+}, {
+  "id" : "state_319",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 388 ]
+}, {
+  "id" : "state_1079",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1208 ]
+}, {
+  "id" : "state_493",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 571 ]
+}, {
+  "id" : "state_279",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 346 ]
+}, {
+  "id" : "state_1089",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1220 ]
+}, {
+  "id" : "state_816",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 905 ]
+}, {
+  "id" : "state_1531",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1715 ]
+}, {
+  "id" : "state_1105",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1239 ]
+}, {
+  "id" : "state_1413",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1583 ]
+}, {
+  "id" : "state_649",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 734 ]
+}, {
+  "id" : "state_1122",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1260 ]
+}, {
+  "id" : "state_142",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 194 ]
+}, {
+  "id" : "state_11",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 11 ]
+}, {
+  "id" : "state_36",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 65 ]
+}, {
+  "id" : "state_1657",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1861 ]
+}, {
+  "id" : "state_125",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 176 ]
+}, {
+  "id" : "state_1077",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1204 ]
+}, {
+  "id" : "state_1603",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1802 ]
+}, {
+  "id" : "state_1710",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1915 ]
+}, {
+  "id" : "state_1108",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1243 ]
+}, {
+  "id" : "state_74",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 115 ]
+}, {
+  "id" : "state_1246",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1522, 1416, 1402, 1563, 1501, 1663 ]
+}, {
+  "id" : "state_1470",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1642 ]
+}, {
+  "id" : "state_295",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 364 ]
+}, {
+  "id" : "state_233",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 291, 292 ]
+}, {
+  "id" : "state_1881",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2094 ]
+}, {
+  "id" : "state_928",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1028 ]
+}, {
+  "id" : "state_466",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 541 ]
+}, {
+  "id" : "state_803",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 892 ]
+}, {
+  "id" : "state_1062",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1188 ]
+}, {
+  "id" : "state_1526",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1708 ]
+}, {
+  "id" : "state_376",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 449 ]
+}, {
+  "id" : "state_1772",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1979 ]
+}, {
+  "id" : "state_1475",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1647 ]
+}, {
+  "id" : "state_1511",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1689 ]
+}, {
+  "id" : "state_456",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 531 ]
+}, {
+  "id" : "state_1873",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2086 ]
+}, {
+  "id" : "state_739",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 827 ]
+}, {
+  "id" : "state_894",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 991 ]
+}, {
+  "id" : "state_1073",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1200 ]
+}, {
+  "id" : "state_103",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 151 ]
+}, {
+  "id" : "state_1468",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1639 ]
+}, {
+  "id" : "state_65",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 105 ]
+}, {
+  "id" : "state_33",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 55, 75 ]
+}, {
+  "id" : "state_172",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 224 ]
+}, {
+  "id" : "state_73",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 114 ]
+}, {
+  "id" : "state_526",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 605 ]
+}, {
+  "id" : "state_843",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 937 ]
+}, {
+  "id" : "state_1451",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1622 ]
+}, {
+  "id" : "state_550",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 632 ]
+}, {
+  "id" : "state_277",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 343 ]
+}, {
+  "id" : "state_1393",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1561 ]
+}, {
+  "id" : "state_1633",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1835 ]
+}, {
+  "id" : "state_756",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 844 ]
+}, {
+  "id" : "state_195",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 249 ]
+}, {
+  "id" : "state_298",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 367 ]
+}, {
+  "id" : "state_591",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 675 ]
+}, {
+  "id" : "state_609",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 693 ]
+}, {
+  "id" : "state_1663",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1867 ]
+}, {
+  "id" : "state_85",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 129 ]
+}, {
+  "id" : "state_135",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 187 ]
+}, {
+  "id" : "state_303",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 372 ]
+}, {
+  "id" : "state_348",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 421 ]
+}, {
+  "id" : "state_596",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 680 ]
+}, {
+  "id" : "state_586",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 670 ]
+}, {
+  "id" : "state_1642",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1844 ]
+}, {
+  "id" : "state_31",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 50, 56 ]
+}, {
+  "id" : "state_875",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 971 ]
+}, {
+  "id" : "state_1915",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2129 ]
+}, {
+  "id" : "state_230",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 286 ]
+}, {
+  "id" : "state_1530",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1712, 1728 ]
+}, {
+  "id" : "state_46",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 89, 79 ]
+}, {
+  "id" : "state_1799",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2007 ]
+}, {
+  "id" : "state_1267",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1426 ]
+}, {
+  "id" : "state_380",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 453 ]
+}, {
+  "id" : "state_770",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 858 ]
+}, {
+  "id" : "state_809",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 898 ]
+}, {
+  "id" : "state_1057",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1182 ]
+}, {
+  "id" : "state_1742",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1948 ]
+}, {
+  "id" : "state_1542",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1732 ]
+}, {
+  "id" : "state_2",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2 ]
+}, {
+  "id" : "state_551",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 633 ]
+}, {
+  "id" : "state_705",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 983, 792, 872, 939 ]
+}, {
+  "id" : "state_1440",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1611 ]
+}, {
+  "id" : "state_313",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 382 ]
+}, {
+  "id" : "state_1050",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1170 ]
+}, {
+  "id" : "state_1124",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1263 ]
+}, {
+  "id" : "state_63",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 101 ]
+}, {
+  "id" : "state_289",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 358 ]
+}, {
+  "id" : "state_483",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 560 ]
+}, {
+  "id" : "state_487",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 564 ]
+}, {
+  "id" : "state_680",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 766 ]
+}, {
+  "id" : "state_1060",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1185 ]
+}, {
+  "id" : "state_27",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 34 ]
+}, {
+  "id" : "state_1189",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1341 ]
+}, {
+  "id" : "state_1244",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1400 ]
+}, {
+  "id" : "state_1432",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1602, 1641 ]
+}, {
+  "id" : "state_1856",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2068 ]
+}, {
+  "id" : "state_1009",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1122 ]
+}, {
+  "id" : "state_1651",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1855 ]
+}, {
+  "id" : "state_1937",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2154 ]
+}, {
+  "id" : "state_1668",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1872 ]
+}, {
+  "id" : "state_1899",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2112 ]
+}, {
+  "id" : "state_584",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 668 ]
+}, {
+  "id" : "state_562",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 646 ]
+}, {
+  "id" : "state_583",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 667 ]
+}, {
+  "id" : "state_269",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 331 ]
+}, {
+  "id" : "state_749",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 837 ]
+}, {
+  "id" : "state_1014",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1127 ]
+}, {
+  "id" : "state_664",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 749 ]
+}, {
+  "id" : "state_1830",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2039 ]
+}, {
+  "id" : "state_401",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 474 ]
+}, {
+  "id" : "state_240",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 300 ]
+}, {
+  "id" : "state_1325",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1488 ]
+}, {
+  "id" : "state_355",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 428 ]
+}, {
+  "id" : "state_506",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 584 ]
+}, {
+  "id" : "state_514",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 593 ]
+}, {
+  "id" : "state_1724",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1929 ]
+}, {
+  "id" : "state_1776",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1983 ]
+}, {
+  "id" : "state_1042",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1159 ]
+}, {
+  "id" : "state_1482",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1654 ]
+}, {
+  "id" : "state_1305",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1468 ]
+}, {
+  "id" : "state_1648",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1878, 1851 ]
+}, {
+  "id" : "state_1067",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1193 ]
+}, {
+  "id" : "state_111",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 159 ]
+}, {
+  "id" : "state_1192",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1344 ]
+}, {
+  "id" : "state_1979",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2202 ]
+}, {
+  "id" : "state_164",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 216 ]
+}, {
+  "id" : "state_1099",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1231 ]
+}, {
+  "id" : "state_1210",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1364 ]
+}, {
+  "id" : "state_543",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 624 ]
+}, {
+  "id" : "state_127",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 179 ]
+}, {
+  "id" : "state_256",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 317 ]
+}, {
+  "id" : "state_408",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 481 ]
+}, {
+  "id" : "state_864",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 960 ]
+}, {
+  "id" : "state_1204",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1358 ]
+}, {
+  "id" : "state_542",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 623 ]
+}, {
+  "id" : "state_44",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 77 ]
+}, {
+  "id" : "state_773",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 861 ]
+}, {
+  "id" : "state_700",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 787 ]
+}, {
+  "id" : "state_525",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 604 ]
+}, {
+  "id" : "state_108",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 156 ]
+}, {
+  "id" : "state_1746",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1952, 1967 ]
+}, {
+  "id" : "state_1859",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2071 ]
+}, {
+  "id" : "state_1796",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2004 ]
+}, {
+  "id" : "state_578",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 662 ]
+}, {
+  "id" : "state_1268",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1427 ]
+}, {
+  "id" : "state_933",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1033 ]
+}, {
+  "id" : "state_1282",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1443 ]
+}, {
+  "id" : "state_1501",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1676 ]
+}, {
+  "id" : "state_1809",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2017 ]
+}, {
+  "id" : "state_1789",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1997 ]
+}, {
+  "id" : "state_448",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 522 ]
+}, {
+  "id" : "state_580",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 664 ]
+}, {
+  "id" : "state_14",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 14, 47 ]
+}, {
+  "id" : "state_101",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 149 ]
+}, {
+  "id" : "state_474",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 549 ]
+}, {
+  "id" : "state_1063",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1189 ]
+}, {
+  "id" : "state_813",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 902 ]
+}, {
+  "id" : "state_1383",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1550 ]
+}, {
+  "id" : "state_34",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 57 ]
+}, {
+  "id" : "state_356",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 429 ]
+}, {
+  "id" : "state_1211",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1365 ]
+}, {
+  "id" : "state_1217",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1371 ]
+}, {
+  "id" : "state_1677",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1882 ]
+}, {
+  "id" : "state_1935",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2152 ]
+}, {
+  "id" : "state_1130",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1271 ]
+}, {
+  "id" : "state_1088",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1218 ]
+}, {
+  "id" : "state_1317",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1480 ]
+}, {
+  "id" : "state_1379",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1546 ]
+}, {
+  "id" : "state_1484",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1656 ]
+}, {
+  "id" : "state_300",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 369 ]
+}, {
+  "id" : "state_1181",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1332 ]
+}, {
+  "id" : "state_1491",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1665 ]
+}, {
+  "id" : "state_1",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1 ]
+}, {
+  "id" : "state_837",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 928 ]
+}, {
+  "id" : "state_992",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1101 ]
+}, {
+  "id" : "state_1110",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1245 ]
+}, {
+  "id" : "state_702",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 789 ]
+}, {
+  "id" : "state_1187",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1339 ]
+}, {
+  "id" : "state_389",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 462 ]
+}, {
+  "id" : "state_1004",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1116 ]
+}, {
+  "id" : "state_394",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 467 ]
+}, {
+  "id" : "state_1587",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1783 ]
+}, {
+  "id" : "state_123",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 174 ]
+}, {
+  "id" : "state_216",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 272 ]
+}, {
+  "id" : "state_1486",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1658 ]
+}, {
+  "id" : "state_1706",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1911 ]
+}, {
+  "id" : "state_814",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 903 ]
+}, {
+  "id" : "state_1539",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1726 ]
+}, {
+  "id" : "state_116",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 166 ]
+}, {
+  "id" : "state_293",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 362 ]
+}, {
+  "id" : "state_1441",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1612 ]
+}, {
+  "id" : "state_284",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 351 ]
+}, {
+  "id" : "state_722",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 810 ]
+}, {
+  "id" : "state_174",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 226 ]
+}, {
+  "id" : "state_1793",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2001 ]
+}, {
+  "id" : "state_138",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 190 ]
+}, {
+  "id" : "state_972",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1078 ]
+}, {
+  "id" : "state_838",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 930 ]
+}, {
+  "id" : "state_973",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1079 ]
+}, {
+  "id" : "state_1113",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1248 ]
+}, {
+  "id" : "state_1173",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1321 ]
+}, {
+  "id" : "state_1948",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2165 ]
+}, {
+  "id" : "state_1827",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2036 ]
+}, {
+  "id" : "state_1041",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1158 ]
+}, {
+  "id" : "state_703",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 790 ]
+}, {
+  "id" : "state_1352",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1516 ]
+}, {
+  "id" : "state_1292",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1454 ]
+}, {
+  "id" : "state_847",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 943 ]
+}, {
+  "id" : "state_457",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 532 ]
+}, {
+  "id" : "state_1396",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1565 ]
+}, {
+  "id" : "state_1070",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1196 ]
+}, {
+  "id" : "state_1983",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2206 ]
+}, {
+  "id" : "state_5",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 5 ]
+}, {
+  "id" : "state_1427",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1597 ]
+}, {
+  "id" : "state_999",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1110 ]
+}, {
+  "id" : "state_1251",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1407 ]
+}, {
+  "id" : "state_154",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 206 ]
+}, {
+  "id" : "state_549",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 631 ]
+}, {
+  "id" : "state_590",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 674 ]
+}, {
+  "id" : "state_1215",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1369 ]
+}, {
+  "id" : "state_654",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 739 ]
+}, {
+  "id" : "state_1302",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1465 ]
+}, {
+  "id" : "state_342",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 415 ]
+}, {
+  "id" : "state_1518",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1696, 1702, 1706 ]
+}, {
+  "id" : "state_61",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 99 ]
+}, {
+  "id" : "state_1865",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2078 ]
+}, {
+  "id" : "state_1359",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1525 ]
+}, {
+  "id" : "state_1718",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1923 ]
+}, {
+  "id" : "state_677",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 763 ]
+}, {
+  "id" : "state_1011",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1124 ]
+}, {
+  "id" : "state_1769",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1976 ]
+}, {
+  "id" : "state_1150",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1295 ]
+}, {
+  "id" : "state_180",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 232 ]
+}, {
+  "id" : "state_229",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 285 ]
+}, {
+  "id" : "state_427",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 500 ]
+}, {
+  "id" : "state_406",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 479 ]
+}, {
+  "id" : "state_505",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 583 ]
+}, {
+  "id" : "state_1032",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1149 ]
+}, {
+  "id" : "state_1624",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1826 ]
+}, {
+  "id" : "state_1591",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1788 ]
+}, {
+  "id" : "state_1566",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1758 ]
+}, {
+  "id" : "state_1485",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1657 ]
+}, {
+  "id" : "state_871",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 967 ]
+}, {
+  "id" : "state_1543",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1733 ]
+}, {
+  "id" : "state_784",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 873 ]
+}, {
+  "id" : "state_176",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 228 ]
+}, {
+  "id" : "state_959",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1063 ]
+}, {
+  "id" : "state_1035",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1152, 1165 ]
+}, {
+  "id" : "state_568",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 652 ]
+}, {
+  "id" : "state_1345",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1509 ]
+}, {
+  "id" : "state_1866",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2079 ]
+}, {
+  "id" : "state_273",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 337 ]
+}, {
+  "id" : "state_418",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 567, 491, 588 ]
+}, {
+  "id" : "state_836",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 927 ]
+}, {
+  "id" : "state_482",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 559 ]
+}, {
+  "id" : "state_517",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 596 ]
+}, {
+  "id" : "state_398",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 471 ]
+}, {
+  "id" : "state_919",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1019 ]
+}, {
+  "id" : "state_1388",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1556 ]
+}, {
+  "id" : "state_442",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 515 ]
+}, {
+  "id" : "state_159",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 211 ]
+}, {
+  "id" : "state_536",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 616 ]
+}, {
+  "id" : "state_1198",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1351 ]
+}, {
+  "id" : "state_552",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 634 ]
+}, {
+  "id" : "state_1421",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1591 ]
+}, {
+  "id" : "state_1419",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1589 ]
+}, {
+  "id" : "state_1676",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1881 ]
+}, {
+  "id" : "state_1248",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1404 ]
+}, {
+  "id" : "state_1826",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2035 ]
+}, {
+  "id" : "state_1891",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2104 ]
+}, {
+  "id" : "state_1434",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1605 ]
+}, {
+  "id" : "state_1660",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1864 ]
+}, {
+  "id" : "state_984",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1093 ]
+}, {
+  "id" : "state_431",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 504 ]
+}, {
+  "id" : "state_56",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 93 ]
+}, {
+  "id" : "state_143",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 195 ]
+}, {
+  "id" : "state_271",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 334 ]
+}, {
+  "id" : "state_1025",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1141 ]
+}, {
+  "id" : "state_1662",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1866 ]
+}, {
+  "id" : "state_826",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 915 ]
+}, {
+  "id" : "state_683",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 769 ]
+}, {
+  "id" : "state_846",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 942 ]
+}, {
+  "id" : "state_373",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 446 ]
+}, {
+  "id" : "state_1229",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1384 ]
+}, {
+  "id" : "state_1230",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1385 ]
+}, {
+  "id" : "state_461",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 536 ]
+}, {
+  "id" : "state_1900",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2113 ]
+}, {
+  "id" : "state_171",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 223 ]
+}, {
+  "id" : "state_67",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 108 ]
+}, {
+  "id" : "state_1765",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1972 ]
+}, {
+  "id" : "state_1966",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2187, 2190 ]
+}, {
+  "id" : "state_450",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 524 ]
+}, {
+  "id" : "state_3",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 3 ]
+}, {
+  "id" : "state_799",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 888 ]
+}, {
+  "id" : "state_40",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 69, 135, 104, 74 ]
+}, {
+  "id" : "state_132",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 184 ]
+}, {
+  "id" : "state_126",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 177 ]
+}, {
+  "id" : "state_1375",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1542 ]
+}, {
+  "id" : "state_953",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1057 ]
+}, {
+  "id" : "state_1722",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1927 ]
+}, {
+  "id" : "state_752",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 840 ]
+}, {
+  "id" : "state_1200",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1353 ]
+}, {
+  "id" : "state_1778",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1985 ]
+}, {
+  "id" : "state_613",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 697 ]
+}, {
+  "id" : "state_1178",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1327 ]
+}, {
+  "id" : "state_467",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 542 ]
+}, {
+  "id" : "state_1258",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1414 ]
+}, {
+  "id" : "state_87",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 131 ]
+}, {
+  "id" : "state_694",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 781 ]
+}, {
+  "id" : "state_443",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 516 ]
+}, {
+  "id" : "state_1701",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1906 ]
+}, {
+  "id" : "state_519",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 598 ]
+}, {
+  "id" : "state_338",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 410 ]
+}, {
+  "id" : "state_1235",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1391 ]
+}, {
+  "id" : "state_1573",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1768 ]
+}, {
+  "id" : "state_252",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 312 ]
+}, {
+  "id" : "state_1713",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1918 ]
+}, {
+  "id" : "state_1473",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1645 ]
+}, {
+  "id" : "state_721",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 809 ]
+}, {
+  "id" : "state_1080",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1209 ]
+}, {
+  "id" : "state_1924",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2140 ]
+}, {
+  "id" : "state_1649",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1852 ]
+}, {
+  "id" : "state_1520",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1698 ]
+}, {
+  "id" : "state_391",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 464 ]
+}, {
+  "id" : "state_1141",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1284 ]
+}, {
+  "id" : "state_1289",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1451 ]
+}, {
+  "id" : "state_396",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 469 ]
+}, {
+  "id" : "state_1674",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1879 ]
+}, {
+  "id" : "state_1782",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1990 ]
+}, {
+  "id" : "state_693",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 779 ]
+}, {
+  "id" : "state_1582",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1778 ]
+}, {
+  "id" : "state_1333",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1496 ]
+}, {
+  "id" : "state_1641",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1843 ]
+}, {
+  "id" : "state_122",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 173 ]
+}, {
+  "id" : "state_559",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 641 ]
+}, {
+  "id" : "state_197",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 251 ]
+}, {
+  "id" : "state_1106",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1241 ]
+}, {
+  "id" : "state_1306",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1469 ]
+}, {
+  "id" : "state_1291",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1453 ]
+}, {
+  "id" : "state_1654",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1858 ]
+}, {
+  "id" : "state_1256",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1412 ]
+}, {
+  "id" : "state_1840",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2051 ]
+}, {
+  "id" : "state_1808",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2016 ]
+}, {
+  "id" : "state_1324",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1487 ]
+}, {
+  "id" : "state_1512",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1690 ]
+}, {
+  "id" : "state_1120",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1258 ]
+}, {
+  "id" : "state_1943",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2160 ]
+}, {
+  "id" : "state_440",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 513 ]
+}, {
+  "id" : "state_463",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 538 ]
+}, {
+  "id" : "state_996",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1106 ]
+}, {
+  "id" : "state_1193",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1345 ]
+}, {
+  "id" : "state_1743",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1949 ]
+}, {
+  "id" : "state_1602",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1800 ]
+}, {
+  "id" : "state_1126",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1265 ]
+}, {
+  "id" : "state_352",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 425 ]
+}, {
+  "id" : "state_1313",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1476 ]
+}, {
+  "id" : "state_1377",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1552, 1544 ]
+}, {
+  "id" : "state_1308",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1471 ]
+}, {
+  "id" : "state_208",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 263 ]
+}, {
+  "id" : "state_949",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1053 ]
+}, {
+  "id" : "state_1472",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1644 ]
+}, {
+  "id" : "state_695",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 782 ]
+}, {
+  "id" : "state_1143",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1287 ]
+}, {
+  "id" : "state_764",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 852 ]
+}, {
+  "id" : "state_698",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 785 ]
+}, {
+  "id" : "state_139",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 191 ]
+}, {
+  "id" : "state_1683",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1888 ]
+}, {
+  "id" : "state_1687",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1892 ]
+}, {
+  "id" : "state_1666",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1870 ]
+}, {
+  "id" : "state_983",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1091 ]
+}, {
+  "id" : "state_1794",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2002 ]
+}, {
+  "id" : "state_204",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 259 ]
+}, {
+  "id" : "state_100",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 148 ]
+}, {
+  "id" : "state_437",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 510 ]
+}, {
+  "id" : "state_967",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1072 ]
+}, {
+  "id" : "state_158",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 210, 243 ]
+}, {
+  "id" : "state_287",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 355 ]
+}, {
+  "id" : "state_1171",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1319 ]
+}, {
+  "id" : "state_927",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1027 ]
+}, {
+  "id" : "state_1374",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1540 ]
+}, {
+  "id" : "state_1087",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1217 ]
+}, {
+  "id" : "state_1196",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1348 ]
+}, {
+  "id" : "state_1594",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1791 ]
+}, {
+  "id" : "state_317",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 386 ]
+}, {
+  "id" : "state_1214",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1368 ]
+}, {
+  "id" : "state_1950",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2167 ]
+}, {
+  "id" : "state_652",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 737 ]
+}, {
+  "id" : "state_30",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 53, 41, 42, 45, 46, 62 ]
+}, {
+  "id" : "state_200",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 254 ]
+}, {
+  "id" : "state_1923",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2139 ]
+}, {
+  "id" : "state_1884",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2097 ]
+}, {
+  "id" : "state_504",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 582 ]
+}, {
+  "id" : "state_392",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 465 ]
+}, {
+  "id" : "state_1551",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1763, 1754, 1742 ]
+}, {
+  "id" : "state_1323",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1486 ]
+}, {
+  "id" : "state_1848",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2060 ]
+}, {
+  "id" : "state_280",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 347 ]
+}, {
+  "id" : "state_166",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 218 ]
+}, {
+  "id" : "state_72",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 113 ]
+}, {
+  "id" : "state_238",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 298 ]
+}, {
+  "id" : "state_1630",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1832 ]
+}, {
+  "id" : "state_639",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 723 ]
+}, {
+  "id" : "state_686",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 772 ]
+}, {
+  "id" : "state_86",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 130 ]
+}, {
+  "id" : "state_9",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 9 ]
+}, {
+  "id" : "state_566",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 650 ]
+}, {
+  "id" : "state_969",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1075 ]
+}, {
+  "id" : "state_1392",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1560 ]
+}, {
+  "id" : "state_1727",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1932 ]
+}, {
+  "id" : "state_728",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 816 ]
+}, {
+  "id" : "state_1018",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1253, 1206, 1132 ]
+}, {
+  "id" : "state_1458",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1629 ]
+}, {
+  "id" : "state_1203",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1356 ]
+}, {
+  "id" : "state_740",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 828 ]
+}, {
+  "id" : "state_853",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 949 ]
+}, {
+  "id" : "state_1621",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1822 ]
+}, {
+  "id" : "state_141",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 193 ]
+}, {
+  "id" : "state_1174",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1322 ]
+}, {
+  "id" : "state_334",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 406 ]
+}, {
+  "id" : "state_1894",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2107 ]
+}, {
+  "id" : "state_234",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 293 ]
+}, {
+  "id" : "state_1264",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1423 ]
+}, {
+  "id" : "state_412",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 485 ]
+}, {
+  "id" : "state_754",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 842 ]
+}, {
+  "id" : "state_306",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 375 ]
+}, {
+  "id" : "state_379",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 452 ]
+}, {
+  "id" : "state_781",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 869 ]
+}, {
+  "id" : "state_1692",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1897 ]
+}, {
+  "id" : "state_152",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 204 ]
+}, {
+  "id" : "state_1704",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1909 ]
+}, {
+  "id" : "state_1343",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1507 ]
+}, {
+  "id" : "state_1365",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1531 ]
+}, {
+  "id" : "state_1519",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1697 ]
+}, {
+  "id" : "state_1463",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1634 ]
+}, {
+  "id" : "state_643",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 728 ]
+}, {
+  "id" : "state_831",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 921, 941 ]
+}, {
+  "id" : "state_1532",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1717 ]
+}, {
+  "id" : "state_414",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 487 ]
+}, {
+  "id" : "state_69",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 110 ]
+}, {
+  "id" : "state_1636",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1838 ]
+}, {
+  "id" : "state_428",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 501 ]
+}, {
+  "id" : "state_1240",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1396 ]
+}, {
+  "id" : "state_888",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 985 ]
+}, {
+  "id" : "state_1026",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1142 ]
+}, {
+  "id" : "state_479",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 555 ]
+}, {
+  "id" : "state_753",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 841 ]
+}, {
+  "id" : "state_1147",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1292 ]
+}, {
+  "id" : "state_1962",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2183 ]
+}, {
+  "id" : "state_1094",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1226 ]
+}, {
+  "id" : "state_1387",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1555 ]
+}, {
+  "id" : "state_190",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 244 ]
+}, {
+  "id" : "state_1115",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1251 ]
+}, {
+  "id" : "state_1700",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1905 ]
+}, {
+  "id" : "state_1805",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2013 ]
+}, {
+  "id" : "state_1780",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1988 ]
+}, {
+  "id" : "state_497",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 575 ]
+}, {
+  "id" : "state_891",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 988 ]
+}, {
+  "id" : "state_1406",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1576 ]
+}, {
+  "id" : "state_508",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 586 ]
+}, {
+  "id" : "state_1479",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1651 ]
+}, {
+  "id" : "state_1650",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1853 ]
+}, {
+  "id" : "state_1478",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1650 ]
+}, {
+  "id" : "state_84",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 128 ]
+}, {
+  "id" : "state_1195",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1347 ]
+}, {
+  "id" : "state_449",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 523 ]
+}, {
+  "id" : "state_865",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 961 ]
+}, {
+  "id" : "state_494",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 572 ]
+}, {
+  "id" : "state_690",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 776 ]
+}, {
+  "id" : "state_1955",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2174 ]
+}, {
+  "id" : "state_1733",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1938, 1940 ]
+}, {
+  "id" : "state_416",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 489 ]
+}, {
+  "id" : "state_423",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 496 ]
+}, {
+  "id" : "state_670",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 756 ]
+}, {
+  "id" : "state_1095",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1227 ]
+}, {
+  "id" : "state_567",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 651 ]
+}, {
+  "id" : "state_1160",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1329, 1307 ]
+}, {
+  "id" : "state_1301",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1464 ]
+}, {
+  "id" : "state_1678",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1883 ]
+}, {
+  "id" : "state_1734",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1939 ]
+}, {
+  "id" : "state_762",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 850 ]
+}, {
+  "id" : "state_909",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1180, 1007 ]
+}, {
+  "id" : "state_417",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 490 ]
+}, {
+  "id" : "state_1167",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1314 ]
+}, {
+  "id" : "state_658",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 743 ]
+}, {
+  "id" : "state_779",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 867 ]
+}, {
+  "id" : "state_79",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 122 ]
+}, {
+  "id" : "state_181",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 233 ]
+}, {
+  "id" : "state_1459",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1630 ]
+}, {
+  "id" : "state_941",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1044 ]
+}, {
+  "id" : "state_1619",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1820 ]
+}, {
+  "id" : "state_57",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 94 ]
+}, {
+  "id" : "state_371",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 444 ]
+}, {
+  "id" : "state_539",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 619 ]
+}, {
+  "id" : "state_587",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 671 ]
+}, {
+  "id" : "state_588",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 672 ]
+}, {
+  "id" : "state_1364",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1530 ]
+}, {
+  "id" : "state_1514",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1692 ]
+}, {
+  "id" : "state_735",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 823 ]
+}, {
+  "id" : "state_656",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 741 ]
+}, {
+  "id" : "state_187",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 240 ]
+}, {
+  "id" : "state_881",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 977 ]
+}, {
+  "id" : "state_1823",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2032 ]
+}, {
+  "id" : "state_120",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 171 ]
+}, {
+  "id" : "state_1947",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2164 ]
+}, {
+  "id" : "state_934",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1034 ]
+}, {
+  "id" : "state_1876",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2089 ]
+}, {
+  "id" : "state_1761",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1968 ]
+}, {
+  "id" : "state_791",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 880 ]
+}, {
+  "id" : "state_1535",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1722 ]
+}, {
+  "id" : "state_213",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 269 ]
+}, {
+  "id" : "state_470",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 545 ]
+}, {
+  "id" : "state_272",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 335 ]
+}, {
+  "id" : "state_1646",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1849 ]
+}, {
+  "id" : "state_1064",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1190 ]
+}, {
+  "id" : "state_1977",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2200 ]
+}, {
+  "id" : "state_94",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 266, 140, 142 ]
+}, {
+  "id" : "state_1416",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1586 ]
+}, {
+  "id" : "state_1716",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1921 ]
+}, {
+  "id" : "state_1252",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1408 ]
+}, {
+  "id" : "state_193",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 247 ]
+}, {
+  "id" : "state_241",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 301 ]
+}, {
+  "id" : "state_360",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 433 ]
+}, {
+  "id" : "state_1664",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1868 ]
+}, {
+  "id" : "state_1247",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1403 ]
+}, {
+  "id" : "state_1007",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1120 ]
+}, {
+  "id" : "state_439",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 512 ]
+}, {
+  "id" : "state_124",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 175 ]
+}, {
+  "id" : "state_99",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 146 ]
+}, {
+  "id" : "state_886",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 982 ]
+}, {
+  "id" : "state_1284",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1445 ]
+}, {
+  "id" : "state_640",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 724, 780, 751 ]
+}, {
+  "id" : "state_486",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 563 ]
+}, {
+  "id" : "state_1703",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1908 ]
+}, {
+  "id" : "state_498",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 576 ]
+}, {
+  "id" : "state_1838",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2047 ]
+}, {
+  "id" : "state_883",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 979 ]
+}, {
+  "id" : "state_1951",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2168 ]
+}, {
+  "id" : "state_866",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 962 ]
+}, {
+  "id" : "state_1084",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1213 ]
+}, {
+  "id" : "state_1048",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1168, 1267, 1317, 1240, 1387, 1372, 1357, 1421 ]
+}, {
+  "id" : "state_1414",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1584 ]
+}, {
+  "id" : "state_1872",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2085 ]
+}, {
+  "id" : "state_1163",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1310 ]
+}, {
+  "id" : "state_1563",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1755 ]
+}, {
+  "id" : "state_1277",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1437 ]
+}, {
+  "id" : "state_723",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 811 ]
+}, {
+  "id" : "state_785",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 874 ]
+}, {
+  "id" : "state_1524",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1714, 1716, 1705 ]
+}, {
+  "id" : "state_1946",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2163 ]
+}, {
+  "id" : "state_1376",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1543 ]
+}, {
+  "id" : "state_1370",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1536 ]
+}, {
+  "id" : "state_511",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 590 ]
+}, {
+  "id" : "state_811",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 900 ]
+}, {
+  "id" : "state_1921",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2137 ]
+}, {
+  "id" : "state_1149",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1294 ]
+}, {
+  "id" : "state_807",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 896 ]
+}, {
+  "id" : "state_25",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 33, 60, 61, 30 ]
+}, {
+  "id" : "state_758",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 846 ]
+}, {
+  "id" : "state_1186",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1338 ]
+}, {
+  "id" : "state_1929",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2146 ]
+}, {
+  "id" : "state_367",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 440 ]
+}, {
+  "id" : "state_1137",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1279 ]
+}, {
+  "id" : "state_516",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 595 ]
+}, {
+  "id" : "state_1595",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1792 ]
+}, {
+  "id" : "state_1785",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1993 ]
+}, {
+  "id" : "state_1728",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1933 ]
+}, {
+  "id" : "state_137",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 189 ]
+}, {
+  "id" : "state_307",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 376 ]
+}, {
+  "id" : "state_841",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 933 ]
+}, {
+  "id" : "state_21",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 49, 21 ]
+}, {
+  "id" : "state_1228",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1383 ]
+}, {
+  "id" : "state_305",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 374 ]
+}, {
+  "id" : "state_385",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 458 ]
+}, {
+  "id" : "state_1083",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1212 ]
+}, {
+  "id" : "state_301",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 370 ]
+}, {
+  "id" : "state_1129",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1270 ]
+}, {
+  "id" : "state_1140",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1296, 1330, 1283, 1285, 1349 ]
+}, {
+  "id" : "state_1321",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1484 ]
+}, {
+  "id" : "state_1455",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1626 ]
+}, {
+  "id" : "state_351",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 424 ]
+}, {
+  "id" : "state_1800",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2008 ]
+}, {
+  "id" : "state_1390",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1558 ]
+}, {
+  "id" : "state_344",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 417 ]
+}, {
+  "id" : "state_377",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 450 ]
+}, {
+  "id" : "state_1949",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2166 ]
+}, {
+  "id" : "state_263",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 325 ]
+}, {
+  "id" : "state_564",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 648 ]
+}, {
+  "id" : "state_531",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 610 ]
+}, {
+  "id" : "state_330",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 401 ]
+}, {
+  "id" : "state_681",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 767 ]
+}, {
+  "id" : "state_1036",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1153 ]
+}, {
+  "id" : "state_1627",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1829 ]
+}, {
+  "id" : "state_1695",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1900 ]
+}, {
+  "id" : "state_1310",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1473 ]
+}, {
+  "id" : "state_1134",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1275 ]
+}, {
+  "id" : "state_333",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 405 ]
+}, {
+  "id" : "state_622",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 706 ]
+}, {
+  "id" : "state_223",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 279 ]
+}, {
+  "id" : "state_962",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1066 ]
+}, {
+  "id" : "state_383",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 456 ]
+}, {
+  "id" : "state_1792",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2000 ]
+}, {
+  "id" : "state_1100",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1232 ]
+}, {
+  "id" : "state_792",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 881 ]
+}, {
+  "id" : "state_1790",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1998 ]
+}, {
+  "id" : "state_1897",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2110 ]
+}, {
+  "id" : "state_1366",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1572, 1532 ]
+}, {
+  "id" : "state_1787",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1995 ]
+}, {
+  "id" : "state_676",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 762 ]
+}, {
+  "id" : "state_1715",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1920 ]
+}, {
+  "id" : "state_830",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 920 ]
+}, {
+  "id" : "state_1940",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2157 ]
+}, {
+  "id" : "state_1600",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1798 ]
+}, {
+  "id" : "state_1168",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1315 ]
+}, {
+  "id" : "state_1892",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2182, 2105, 2142 ]
+}, {
+  "id" : "state_6",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 6 ]
+}, {
+  "id" : "state_347",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 420 ]
+}, {
+  "id" : "state_1596",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1793 ]
+}, {
+  "id" : "state_570",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 654 ]
+}, {
+  "id" : "state_1536",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1723 ]
+}, {
+  "id" : "state_399",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 472 ]
+}, {
+  "id" : "state_438",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 557, 511 ]
+}, {
+  "id" : "state_610",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 694 ]
+}, {
+  "id" : "state_304",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 373, 397, 399 ]
+}, {
+  "id" : "state_1206",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1360 ]
+}, {
+  "id" : "state_854",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 950 ]
+}, {
+  "id" : "state_835",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 926 ]
+}, {
+  "id" : "state_1928",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2145 ]
+}, {
+  "id" : "state_716",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 804 ]
+}, {
+  "id" : "state_1903",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2116 ]
+}, {
+  "id" : "state_281",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 348 ]
+}, {
+  "id" : "state_1085",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1214 ]
+}, {
+  "id" : "state_574",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 658 ]
+}, {
+  "id" : "state_1422",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1592 ]
+}, {
+  "id" : "state_1910",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2123 ]
+}, {
+  "id" : "state_1161",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1308 ]
+}, {
+  "id" : "state_1980",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2203 ]
+}, {
+  "id" : "state_131",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 183 ]
+}, {
+  "id" : "state_579",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 663 ]
+}, {
+  "id" : "state_624",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 708 ]
+}, {
+  "id" : "state_476",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 551 ]
+}, {
+  "id" : "state_968",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1073 ]
+}, {
+  "id" : "state_671",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 757 ]
+}, {
+  "id" : "state_689",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 775 ]
+}, {
+  "id" : "state_898",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 995 ]
+}, {
+  "id" : "state_1152",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1298 ]
+}, {
+  "id" : "state_606",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 690 ]
+}, {
+  "id" : "state_621",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 705 ]
+}, {
+  "id" : "state_1820",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2029 ]
+}, {
+  "id" : "state_1344",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1508 ]
+}, {
+  "id" : "state_1655",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1859 ]
+}, {
+  "id" : "state_675",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 761 ]
+}, {
+  "id" : "state_1625",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1827 ]
+}, {
+  "id" : "state_625",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 709 ]
+}, {
+  "id" : "state_989",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1098 ]
+}, {
+  "id" : "state_727",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 815 ]
+}, {
+  "id" : "state_80",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 123 ]
+}, {
+  "id" : "state_1498",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1673 ]
+}, {
+  "id" : "state_227",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 283 ]
+}, {
+  "id" : "state_1075",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1202 ]
+}, {
+  "id" : "state_1250",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1406 ]
+}, {
+  "id" : "state_1711",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1916 ]
+}, {
+  "id" : "state_862",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 958 ]
+}, {
+  "id" : "state_1528",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1710 ]
+}, {
+  "id" : "state_17",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 17, 36, 43 ]
+}, {
+  "id" : "state_1156",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1303 ]
+}, {
+  "id" : "state_691",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 777 ]
+}, {
+  "id" : "state_1357",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1521 ]
+}, {
+  "id" : "state_1552",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1743 ]
+}, {
+  "id" : "state_109",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 157 ]
+}, {
+  "id" : "state_29",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 37 ]
+}, {
+  "id" : "state_432",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 505 ]
+}, {
+  "id" : "state_1811",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2019 ]
+}, {
+  "id" : "state_869",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 965 ]
+}, {
+  "id" : "state_282",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 349 ]
+}, {
+  "id" : "state_285",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 352 ]
+}, {
+  "id" : "state_724",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 812 ]
+}, {
+  "id" : "state_1557",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1748 ]
+}, {
+  "id" : "state_538",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 618 ]
+}, {
+  "id" : "state_1071",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1197 ]
+}, {
+  "id" : "state_987",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1096 ]
+}, {
+  "id" : "state_1689",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1894 ]
+}, {
+  "id" : "state_1930",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2147 ]
+}, {
+  "id" : "state_1804",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2012 ]
+}, {
+  "id" : "state_7",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 7 ]
+}, {
+  "id" : "state_290",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 643, 644, 359, 727, 552 ]
+}, {
+  "id" : "state_1431",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1601 ]
+}, {
+  "id" : "state_62",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 100 ]
+}, {
+  "id" : "state_1606",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1805 ]
+}, {
+  "id" : "state_849",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 945 ]
+}, {
+  "id" : "state_1555",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1746 ]
+}, {
+  "id" : "state_1847",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2059 ]
+}, {
+  "id" : "state_471",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 546 ]
+}, {
+  "id" : "state_777",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 865 ]
+}, {
+  "id" : "state_1831",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2040 ]
+}, {
+  "id" : "state_1403",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1573 ]
+}, {
+  "id" : "state_1972",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2195 ]
+}, {
+  "id" : "state_1533",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1719 ]
+}, {
+  "id" : "state_1984",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2207 ]
+}, {
+  "id" : "state_812",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 901 ]
+}, {
+  "id" : "state_265",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 327 ]
+}, {
+  "id" : "state_548",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 629 ]
+}, {
+  "id" : "state_362",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 435 ]
+}, {
+  "id" : "state_1814",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2022 ]
+}, {
+  "id" : "state_1509",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1685 ]
+}, {
+  "id" : "state_145",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 197 ]
+}, {
+  "id" : "state_1580",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1776 ]
+}, {
+  "id" : "state_1101",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1233 ]
+}, {
+  "id" : "state_1391",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1559 ]
+}, {
+  "id" : "state_557",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 639 ]
+}, {
+  "id" : "state_1433",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1603 ]
+}, {
+  "id" : "state_1918",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2134 ]
+}, {
+  "id" : "state_1851",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2063 ]
+}, {
+  "id" : "state_668",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 754 ]
+}, {
+  "id" : "state_958",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1062 ]
+}, {
+  "id" : "state_713",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 800 ]
+}, {
+  "id" : "state_589",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 673 ]
+}, {
+  "id" : "state_1744",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1950 ]
+}, {
+  "id" : "state_572",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 656 ]
+}, {
+  "id" : "state_988",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1097 ]
+}, {
+  "id" : "state_1667",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1871 ]
+}, {
+  "id" : "state_720",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 808 ]
+}, {
+  "id" : "state_153",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 205 ]
+}, {
+  "id" : "state_1868",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2081 ]
+}, {
+  "id" : "state_873",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 969 ]
+}, {
+  "id" : "state_1832",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2041 ]
+}, {
+  "id" : "state_118",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 168 ]
+}, {
+  "id" : "state_1626",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1828 ]
+}, {
+  "id" : "state_867",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 963 ]
+}, {
+  "id" : "state_270",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 333 ]
+}, {
+  "id" : "state_1747",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1953 ]
+}, {
+  "id" : "state_1456",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1627 ]
+}, {
+  "id" : "state_1870",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2083 ]
+}, {
+  "id" : "state_1450",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1621 ]
+}, {
+  "id" : "state_261",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 322 ]
+}, {
+  "id" : "state_523",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 602 ]
+}, {
+  "id" : "state_175",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 227 ]
+}, {
+  "id" : "state_198",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 252 ]
+}, {
+  "id" : "state_748",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 836 ]
+}, {
+  "id" : "state_859",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 955 ]
+}, {
+  "id" : "state_1510",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1688 ]
+}, {
+  "id" : "state_1806",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2014 ]
+}, {
+  "id" : "state_1158",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1305 ]
+}, {
+  "id" : "state_1002",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1114 ]
+}, {
+  "id" : "state_220",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 276 ]
+}, {
+  "id" : "state_954",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1058 ]
+}, {
+  "id" : "state_1273",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1432 ]
+}, {
+  "id" : "state_821",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 910 ]
+}, {
+  "id" : "state_205",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 260 ]
+}, {
+  "id" : "state_1544",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1734, 1735 ]
+}, {
+  "id" : "state_600",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 684 ]
+}, {
+  "id" : "state_1788",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1996 ]
+}, {
+  "id" : "state_1023",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1139 ]
+}, {
+  "id" : "state_1749",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1955 ]
+}, {
+  "id" : "state_1834",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2043 ]
+}, {
+  "id" : "state_885",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 981 ]
+}, {
+  "id" : "state_1316",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1479 ]
+}, {
+  "id" : "state_121",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 172 ]
+}, {
+  "id" : "state_530",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 609 ]
+}, {
+  "id" : "state_1457",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1628 ]
+}, {
+  "id" : "state_937",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1038 ]
+}, {
+  "id" : "state_1548",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1739 ]
+}, {
+  "id" : "state_1691",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1896 ]
+}, {
+  "id" : "state_1916",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2131 ]
+}, {
+  "id" : "state_1190",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1342 ]
+}, {
+  "id" : "state_1474",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1672, 1646 ]
+}, {
+  "id" : "state_1487",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1659 ]
+}, {
+  "id" : "state_375",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 448 ]
+}, {
+  "id" : "state_410",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 483 ]
+}, {
+  "id" : "state_666",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 752 ]
+}, {
+  "id" : "state_576",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 660 ]
+}, {
+  "id" : "state_1904",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2117 ]
+}, {
+  "id" : "state_1081",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1210 ]
+}, {
+  "id" : "state_863",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 959 ]
+}, {
+  "id" : "state_1047",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1282, 1235, 1176, 1181, 1167 ]
+}, {
+  "id" : "state_1902",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2115 ]
+}, {
+  "id" : "state_645",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 730 ]
+}, {
+  "id" : "state_249",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 309 ]
+}, {
+  "id" : "state_925",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1025 ]
+}, {
+  "id" : "state_880",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 976 ]
+}, {
+  "id" : "state_1931",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2148 ]
+}, {
+  "id" : "state_1836",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2045 ]
+}, {
+  "id" : "state_1586",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1782 ]
+}, {
+  "id" : "state_1802",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2010 ]
+}, {
+  "id" : "state_1051",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1171 ]
+}, {
+  "id" : "state_503",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 581 ]
+}, {
+  "id" : "state_1480",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1652 ]
+}, {
+  "id" : "state_114",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 163 ]
+}, {
+  "id" : "state_133",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 185 ]
+}, {
+  "id" : "state_1078",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1207 ]
+}, {
+  "id" : "state_331",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 402 ]
+}, {
+  "id" : "state_904",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1001 ]
+}, {
+  "id" : "state_829",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 918 ]
+}, {
+  "id" : "state_1029",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1145 ]
+}, {
+  "id" : "state_1102",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1234 ]
+}, {
+  "id" : "state_674",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 760 ]
+}, {
+  "id" : "state_915",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1014 ]
+}, {
+  "id" : "state_387",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 460 ]
+}, {
+  "id" : "state_993",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1102 ]
+}, {
+  "id" : "state_1488",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1660 ]
+}, {
+  "id" : "state_669",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 755 ]
+}, {
+  "id" : "state_1119",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1257 ]
+}, {
+  "id" : "state_41",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 70 ]
+}, {
+  "id" : "state_83",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 126 ]
+}, {
+  "id" : "state_755",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 843 ]
+}, {
+  "id" : "state_165",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 217 ]
+}, {
+  "id" : "state_1490",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1664 ]
+}, {
+  "id" : "state_144",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 196 ]
+}, {
+  "id" : "state_1358",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1524 ]
+}, {
+  "id" : "state_890",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 987 ]
+}, {
+  "id" : "state_239",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 299 ]
+}, {
+  "id" : "state_895",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 992 ]
+}, {
+  "id" : "state_66",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 106 ]
+}, {
+  "id" : "state_201",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 255 ]
+}, {
+  "id" : "state_1118",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1256 ]
+}, {
+  "id" : "state_1569",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1762 ]
+}, {
+  "id" : "state_1735",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1941 ]
+}, {
+  "id" : "state_329",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 400 ]
+}, {
+  "id" : "state_1103",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1236 ]
+}, {
+  "id" : "state_96",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 143 ]
+}, {
+  "id" : "state_788",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 877 ]
+}, {
+  "id" : "state_1227",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1382 ]
+}, {
+  "id" : "state_1334",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1497 ]
+}, {
+  "id" : "state_363",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 436 ]
+}, {
+  "id" : "state_78",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 120 ]
+}, {
+  "id" : "state_616",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 700 ]
+}, {
+  "id" : "state_369",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 442 ]
+}, {
+  "id" : "state_1109",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1244 ]
+}, {
+  "id" : "state_573",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 657 ]
+}, {
+  "id" : "state_1483",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1655 ]
+}, {
+  "id" : "state_1957",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2176 ]
+}, {
+  "id" : "state_339",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 411 ]
+}, {
+  "id" : "state_626",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 710 ]
+}, {
+  "id" : "state_952",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1056 ]
+}, {
+  "id" : "state_1672",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1876 ]
+}, {
+  "id" : "state_1315",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1478 ]
+}, {
+  "id" : "state_771",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 859 ]
+}, {
+  "id" : "state_948",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1052 ]
+}, {
+  "id" : "state_54",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 88 ]
+}, {
+  "id" : "state_1090",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1221 ]
+}, {
+  "id" : "state_1348",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1512 ]
+}, {
+  "id" : "state_1218",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1373 ]
+}, {
+  "id" : "state_1154",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1301 ]
+}, {
+  "id" : "state_1164",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1311 ]
+}, {
+  "id" : "state_630",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 714 ]
+}, {
+  "id" : "state_1373",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1539 ]
+}, {
+  "id" : "state_1835",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2044 ]
+}, {
+  "id" : "state_1241",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1397 ]
+}, {
+  "id" : "state_322",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 391 ]
+}, {
+  "id" : "state_896",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 993 ]
+}, {
+  "id" : "state_1609",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1808 ]
+}, {
+  "id" : "state_1656",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1860 ]
+}, {
+  "id" : "state_361",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 434 ]
+}, {
+  "id" : "state_766",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 854 ]
+}, {
+  "id" : "state_1773",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1980 ]
+}, {
+  "id" : "state_629",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 713 ]
+}, {
+  "id" : "state_1027",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1143 ]
+}, {
+  "id" : "state_1572",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1767 ]
+}, {
+  "id" : "state_275",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 341 ]
+}, {
+  "id" : "state_1969",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2192 ]
+}, {
+  "id" : "state_1771",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1978 ]
+}, {
+  "id" : "state_102",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 150 ]
+}, {
+  "id" : "state_1395",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1564 ]
+}, {
+  "id" : "state_1607",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1806 ]
+}, {
+  "id" : "state_1861",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2074 ]
+}, {
+  "id" : "state_804",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 893 ]
+}, {
+  "id" : "state_1895",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2108 ]
+}, {
+  "id" : "state_899",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 996 ]
+}, {
+  "id" : "state_1497",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1671 ]
+}, {
+  "id" : "state_1888",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2101 ]
+}, {
+  "id" : "state_1157",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1304 ]
+}, {
+  "id" : "state_672",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 758 ]
+}, {
+  "id" : "state_976",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1084 ]
+}, {
+  "id" : "state_1072",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1198 ]
+}, {
+  "id" : "state_1604",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1803 ]
+}, {
+  "id" : "state_1429",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1599 ]
+}, {
+  "id" : "state_1494",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1668 ]
+}, {
+  "id" : "state_1232",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1388 ]
+}, {
+  "id" : "state_1274",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1433 ]
+}, {
+  "id" : "state_1583",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1779 ]
+}, {
+  "id" : "state_447",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 521 ]
+}, {
+  "id" : "state_1012",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1125 ]
+}, {
+  "id" : "state_1259",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1417 ]
+}, {
+  "id" : "state_1841",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2052 ]
+}, {
+  "id" : "state_1335",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1498 ]
+}, {
+  "id" : "state_575",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 659 ]
+}, {
+  "id" : "state_1145",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1289 ]
+}, {
+  "id" : "state_1885",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2098 ]
+}, {
+  "id" : "state_1506",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1713, 1682, 1701, 1686, 1718, 1687, 1704, 1720 ]
+}, {
+  "id" : "state_708",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 795 ]
+}, {
+  "id" : "state_1816",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2024, 2072 ]
+}, {
+  "id" : "state_995",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1105 ]
+}, {
+  "id" : "state_1347",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1511 ]
+}, {
+  "id" : "state_314",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 383 ]
+}, {
+  "id" : "state_729",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 817 ]
+}, {
+  "id" : "state_292",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 361 ]
+}, {
+  "id" : "state_751",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 839 ]
+}, {
+  "id" : "state_209",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 264 ]
+}, {
+  "id" : "state_699",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 786 ]
+}, {
+  "id" : "state_1639",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1841 ]
+}, {
+  "id" : "state_1852",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2064 ]
+}, {
+  "id" : "state_1438",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1609 ]
+}, {
+  "id" : "state_1610",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1809 ]
+}, {
+  "id" : "state_1430",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1600 ]
+}, {
+  "id" : "state_1369",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1535 ]
+}, {
+  "id" : "state_496",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 574 ]
+}, {
+  "id" : "state_940",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1043 ]
+}, {
+  "id" : "state_546",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 627, 630 ]
+}, {
+  "id" : "state_657",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 742 ]
+}, {
+  "id" : "state_823",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 912 ]
+}, {
+  "id" : "state_1558",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1749 ]
+}, {
+  "id" : "state_92",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 147, 137 ]
+}, {
+  "id" : "state_1879",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2092 ]
+}, {
+  "id" : "state_660",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 745 ]
+}, {
+  "id" : "state_1182",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1333 ]
+}, {
+  "id" : "state_1033",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1150 ]
+}, {
+  "id" : "state_1927",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2144 ]
+}, {
+  "id" : "state_1942",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2159 ]
+}, {
+  "id" : "state_783",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 871 ]
+}, {
+  "id" : "state_441",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 514 ]
+}, {
+  "id" : "state_1271",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1430 ]
+}, {
+  "id" : "state_310",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 379 ]
+}, {
+  "id" : "state_782",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 870 ]
+}, {
+  "id" : "state_900",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 997 ]
+}, {
+  "id" : "state_509",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 587 ]
+}, {
+  "id" : "state_326",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 395 ]
+}, {
+  "id" : "state_1338",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1502 ]
+}, {
+  "id" : "state_320",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 389 ]
+}, {
+  "id" : "state_1768",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1975 ]
+}, {
+  "id" : "state_796",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 885 ]
+}, {
+  "id" : "state_634",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 718 ]
+}, {
+  "id" : "state_1091",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1222 ]
+}, {
+  "id" : "state_1380",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1547 ]
+}, {
+  "id" : "state_1736",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1942 ]
+}, {
+  "id" : "state_1963",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2184 ]
+}, {
+  "id" : "state_365",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 438 ]
+}, {
+  "id" : "state_510",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 589 ]
+}, {
+  "id" : "state_1342",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1506 ]
+}, {
+  "id" : "state_60",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 98 ]
+}, {
+  "id" : "state_1220",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1375 ]
+}, {
+  "id" : "state_1382",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1549 ]
+}, {
+  "id" : "state_1854",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2066 ]
+}, {
+  "id" : "state_1040",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1157 ]
+}, {
+  "id" : "state_162",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 214 ]
+}, {
+  "id" : "state_253",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 313 ]
+}, {
+  "id" : "state_492",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 570 ]
+}, {
+  "id" : "state_1460",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1631 ]
+}, {
+  "id" : "state_607",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 691 ]
+}, {
+  "id" : "state_1226",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1381 ]
+}, {
+  "id" : "state_359",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 432 ]
+}, {
+  "id" : "state_1786",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1994 ]
+}, {
+  "id" : "state_759",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 847 ]
+}, {
+  "id" : "state_850",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 946 ]
+}, {
+  "id" : "state_994",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1103 ]
+}, {
+  "id" : "state_481",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 558 ]
+}, {
+  "id" : "state_982",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1090 ]
+}, {
+  "id" : "state_1766",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1973 ]
+}, {
+  "id" : "state_1767",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1974 ]
+}, {
+  "id" : "state_1797",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2005 ]
+}, {
+  "id" : "state_1982",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2205 ]
+}, {
+  "id" : "state_1762",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1969, 1986, 2130, 2058 ]
+}, {
+  "id" : "state_872",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 968 ]
+}, {
+  "id" : "state_742",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 830 ]
+}, {
+  "id" : "state_1644",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1847 ]
+}, {
+  "id" : "state_920",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1020 ]
+}, {
+  "id" : "state_1917",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2133 ]
+}, {
+  "id" : "state_1183",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1335 ]
+}, {
+  "id" : "state_1467",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1638 ]
+}, {
+  "id" : "state_960",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1064 ]
+}, {
+  "id" : "state_1408",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1578 ]
+}, {
+  "id" : "state_612",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 696 ]
+}, {
+  "id" : "state_259",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 320, 336, 338, 354, 339, 356, 344, 332 ]
+}, {
+  "id" : "state_679",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 765 ]
+}, {
+  "id" : "state_778",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 866 ]
+}, {
+  "id" : "state_731",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 819 ]
+}, {
+  "id" : "state_1312",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1475 ]
+}, {
+  "id" : "state_1055",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1177 ]
+}, {
+  "id" : "state_1223",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1378 ]
+}, {
+  "id" : "state_839",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 931 ]
+}, {
+  "id" : "state_1476",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1648 ]
+}, {
+  "id" : "state_425",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 498 ]
+}, {
+  "id" : "state_1629",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1831 ]
+}, {
+  "id" : "state_944",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1047 ]
+}, {
+  "id" : "state_1612",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1811 ]
+}, {
+  "id" : "state_1263",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1422 ]
+}, {
+  "id" : "state_1336",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1499 ]
+}, {
+  "id" : "state_1564",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1756 ]
+}, {
+  "id" : "state_225",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 323, 281 ]
+}, {
+  "id" : "state_951",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1055 ]
+}, {
+  "id" : "state_107",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 155 ]
+}, {
+  "id" : "state_769",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 857 ]
+}, {
+  "id" : "state_1238",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1394, 1442, 1462, 1415, 1448 ]
+}, {
+  "id" : "state_1445",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1616 ]
+}, {
+  "id" : "state_1926",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2143 ]
+}, {
+  "id" : "state_1647",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1850 ]
+}, {
+  "id" : "state_1327",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1490 ]
+}, {
+  "id" : "state_374",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 447 ]
+}, {
+  "id" : "state_641",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 725 ]
+}, {
+  "id" : "state_1932",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 2149 ]
+}, {
+  "id" : "state_49",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 82 ]
+}, {
+  "id" : "state_112",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 160 ]
+}, {
+  "id" : "state_1698",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1903 ]
+}, {
+  "id" : "state_97",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 144 ]
+}, {
+  "id" : "state_1046",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1164 ]
+}, {
+  "id" : "state_262",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 324 ]
+}, {
+  "id" : "state_4",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 4 ]
+}, {
+  "id" : "state_747",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 835 ]
+} ]

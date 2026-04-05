@@ -1,0 +1,4558 @@
+=================================================
+FILE : fr\example\gui\topbar\TopBarGuiController.java
+=================================================
+
+package fr.example.gui.topbar;
+
+import fr.example.GameContext;
+import fr.example.game.World;
+import fr.example.game.country.CountryRuntime;
+import fr.example.game.politics.PoliticalStats;
+import fr.example.gui.GuiContext;
+import fr.example.modifier.ModifierService;
+
+/**
+ * Synchronisation World → TopBar GUI.
+ * Frame-based, sans logique métier.
+ *
+ * ✅ Applique les modifiers du pays joueur (traits/ministères/etc).
+ * Convention keys :
+ * - stability, war_support, legitimacy (0..100)
+ * - influence, admin_points (>= 0)
+ */
+public final class TopBarGuiController {
+
+    private TopBarGuiController() {}
+
+    public static void update() {
+
+        World world = GameContext.getWorld();
+        if (world == null) return;
+
+        PoliticalStats stats = world.getPoliticalStats();
+        if (stats == null) return;
+
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+
+        // Base
+        double baseSt = stats.getStability();
+        double baseWs = stats.getWarSupport();
+        double baseLg = stats.getLegitimacy();
+        double baseInf = stats.getInfluence();
+        double baseAdm = stats.getAdminPoints();
+
+        // Avec modifiers (si player != null)
+        if (player != null && player.getModifiers() != null) {
+
+            ModifierService ms =
+                    new ModifierService(player.getModifiers());
+
+            baseSt = clampPercent(ms.apply("stability", baseSt));
+            baseWs = clampPercent(ms.apply("war_support", baseWs));
+            baseLg = clampPercent(ms.apply("legitimacy", baseLg));
+
+            baseInf = clampNonNeg(ms.apply("influence", baseInf));
+            baseAdm = clampNonNeg(ms.apply("admin_points", baseAdm));
+        } else {
+            // sécurité
+            baseSt = clampPercent(baseSt);
+            baseWs = clampPercent(baseWs);
+            baseLg = clampPercent(baseLg);
+            baseInf = clampNonNeg(baseInf);
+            baseAdm = clampNonNeg(baseAdm);
+        }
+
+        // % — affichage
+        GuiContext.set(
+                "stability",
+                Integer.toString((int) Math.round(baseSt))
+        );
+
+        GuiContext.set(
+                "war_support",
+                Integer.toString((int) Math.round(baseWs))
+        );
+
+        GuiContext.set(
+                "legitimacy",
+                Integer.toString((int) Math.round(baseLg))
+        );
+
+        // Valeurs absolues
+        GuiContext.set(
+                "political_influence",
+                Integer.toString((int) Math.round(baseInf))
+        );
+
+        GuiContext.set(
+                "admin_points",
+                Integer.toString((int) Math.round(baseAdm))
+        );
+    }
+
+    private static double clampPercent(double v) {
+        if (v < 0) return 0;
+        if (v > 100) return 100;
+        return v;
+    }
+
+    private static double clampNonNeg(double v) {
+        return Math.max(0, v);
+    }
+}
+
+
+=================================================
+FILE : fr\example\ideology\Ideology.java
+=================================================
+
+package fr.example.ideology;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+/**
+ * Idéologie politique (chargée depuis JSON).
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Ideology {
+
+    private String name;
+    private String description;
+
+    // Requis par Jackson
+    public Ideology() {
+    }
+
+    // Debug / tests
+    public Ideology(String name, String description) {
+        this.name = name;
+        this.description = description;
+    }
+
+    // =========================
+    // IDENTITÉ
+    // =========================
+
+    /**
+     * Identifiant logique de l’idéologie.
+     * (HOI4-style : id == name)
+     */
+    public String getId() {
+        return name;
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+}
+
+
+=================================================
+FILE : fr\example\ideology\IdeologyLoader.java
+=================================================
+
+package fr.example.ideology;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+public class IdeologyLoader {
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    public static List<Ideology> loadIdeologies() throws Exception {
+
+        List<Ideology> allIdeologies = new ArrayList<>();
+
+        // -------------------------------------------------------
+        // Filesystem : resources_ldn/ideologies
+        // -------------------------------------------------------
+        Path ideologiesDir = Paths.get("resources_ldn", "ideologies");
+
+        if (!Files.isDirectory(ideologiesDir)) {
+            throw new IllegalStateException(
+                    "❌ Dossier ideologies introuvable : " +
+                            ideologiesDir.toAbsolutePath()
+            );
+        }
+
+        // -------------------------------------------------------
+        // Parcours des fichiers JSON
+        // -------------------------------------------------------
+        try (Stream<Path> files = Files.list(ideologiesDir)) {
+
+            files
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .forEach(path -> {
+                        try {
+                            List<Ideology> loaded = mapper.readValue(
+                                    path.toFile(),
+                                    new TypeReference<List<Ideology>>() {}
+                            );
+                            allIdeologies.addAll(loaded);
+                        } catch (Exception e) {
+                            throw new RuntimeException(
+                                    "❌ Erreur lecture : " + path.toAbsolutePath(),
+                                    e
+                            );
+                        }
+                    });
+        }
+
+        return allIdeologies;
+    }
+}
+
+
+=================================================
+FILE : fr\example\ideology\IdeologyService.java
+=================================================
+
+package fr.example.ideology;
+
+import java.util.List;
+
+/**
+ * Service de chargement et d'accès aux idéologies.
+ *
+ * RÈGLES :
+ * - Service DATA uniquement
+ * - Aucune logique gameplay
+ */
+public class IdeologyService {
+
+    private final List<Ideology> loadedIdeologies;
+
+    public IdeologyService() {
+        try {
+            this.loadedIdeologies =
+                    List.copyOf(
+                            IdeologyLoader.loadIdeologies()
+                    );
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Impossible de charger les idéologies",
+                    e
+            );
+        }
+    }
+
+    // =========================
+    // ACCESS
+    // =========================
+
+    public List<Ideology> getAllIdeologies() {
+        return loadedIdeologies;
+    }
+
+    public Ideology findByName(String name) {
+        if (name == null) return null;
+
+        return loadedIdeologies.stream()
+                .filter(i ->
+                        i.getName().equalsIgnoreCase(name))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public Ideology findById(String id) {
+        if (id == null) return null;
+
+        return loadedIdeologies.stream()
+                .filter(i -> i.getId().equals(id))
+                .findFirst()
+                .orElse(null);
+    }
+
+    // =========================
+    // DEFAULT (🔥 CLÉ DE LA STABILITÉ)
+    // =========================
+
+    /**
+     * Idéologie par défaut utilisée pour
+     * l'initialisation des CountryRuntime.
+     *
+     * ⚠️ Ne fait AUCUN mapping parti → idéologie.
+     */
+    public Ideology getDefaultIdeology() {
+        if (loadedIdeologies.isEmpty()) {
+            return null;
+        }
+        return loadedIdeologies.get(0);
+    }
+}
+
+
+=================================================
+FILE : fr\example\input\InputLogger.java
+=================================================
+
+package fr.example.input;
+
+public final class InputLogger {
+
+    public static boolean ENABLED = true;
+
+    public static void log(
+            String source,
+            String action,
+            String details
+    ) {
+        if (!ENABLED) return;
+
+        System.out.println(
+                "[INPUT][" + source + "] "
+                        + action + " " + details
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\input\MapClickSystem.java
+=================================================
+
+package fr.example.input;
+
+import fr.example.map.MapPanel;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Système de clic MAP.
+ *
+ * RÈGLES COS WM :
+ * - AUCUNE décision GUI ici
+ * - Fonctionne UNIQUEMENT si MapInputController l’autorise
+ * - PRESS → UPDATE → RELEASE
+ */
+public final class MapClickSystem {
+
+    private static final long DOUBLE_CLICK_DELAY_MS = 250;
+
+    private final MapPanel panel;
+
+    // =========================
+    // ÉTAT
+    // =========================
+    private boolean pressed = false;
+    private long lastClickTime = 0;
+
+    private int button;
+    private double pressX;
+    private double pressY;
+    private long window;
+
+    public MapClickSystem(MapPanel panel) {
+        this.panel = panel;
+    }
+
+    // =========================
+    // PRESS
+    // =========================
+    public void onPress(
+            int button,
+            double x,
+            double y,
+            long window
+    ) {
+        this.button = button;
+        this.pressX = x;
+        this.pressY = y;
+        this.window = window;
+        this.pressed = true;
+
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            panel.onLeftPress(x, y);
+        }
+    }
+
+    // =========================
+    // UPDATE (clic différé)
+    // =========================
+    public void update() {
+
+        if (!pressed) return;
+
+        // Pour l’instant, rien à faire ici
+        // (prévu pour clic maintenu, sélection rectangle, etc.)
+    }
+
+    // =========================
+    // RELEASE
+    // =========================
+    public void onRelease(
+            int button,
+            double x,
+            double y,
+            long window
+    ) {
+        if (!pressed) return;
+
+        pressed = false;
+
+        long now = System.currentTimeMillis();
+
+        // =========================
+        // CLIC GAUCHE
+        // =========================
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+
+            // Double clic
+            if (now - lastClickTime < DOUBLE_CLICK_DELAY_MS) {
+                panel.onLeftDoubleClick(x, y);
+                lastClickTime = 0;
+                return;
+            }
+
+            // Clic simple
+            panel.onLeftClick(x, y);
+            lastClickTime = now;
+
+            panel.onLeftRelease(x, y);
+            return;
+        }
+
+        // =========================
+        // CLIC DROIT
+        // =========================
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            panel.onRightClick(x, y);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\input\MapDragSystem.java
+=================================================
+
+package fr.example.input;
+
+import fr.example.map.MapPanel;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Gestion du drag caméra.
+ *
+ * RÈGLES :
+ * - Le drag NE démarre PAS au press
+ * - Il démarre uniquement après un MOVE réel
+ * - cancel() STOPPE immédiatement toute interaction
+ */
+public final class MapDragSystem {
+
+    private static final double DRAG_THRESHOLD = 3.0;
+
+    private final MapPanel panel;
+
+    private boolean leftPressed = false;
+    private boolean dragging = false;
+
+    private double pressX;
+    private double pressY;
+
+    public MapDragSystem(MapPanel panel) {
+        this.panel = panel;
+    }
+
+    // =========================
+    // PRESS
+    // =========================
+    public void onPress(int button, double x, double y) {
+
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+
+        leftPressed = true;
+        dragging = false;
+
+        pressX = x;
+        pressY = y;
+
+        panel.onLeftPress(x, y);
+    }
+
+    // =========================
+    // MOVE
+    // =========================
+    public void onMove(double x, double y) {
+
+        if (!leftPressed) return;
+
+        double dx = Math.abs(x - pressX);
+        double dy = Math.abs(y - pressY);
+
+        // Démarre le drag seulement si le mouvement est réel
+        if (!dragging && (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD)) {
+            dragging = true;
+        }
+
+        if (dragging) {
+            panel.dragCamera(x, y);
+        }
+    }
+
+
+
+    // =========================
+    // RELEASE
+    // =========================
+    public void onRelease(int button) {
+
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+
+        leftPressed = false;
+        dragging = false;
+
+        panel.onLeftRelease(pressX, pressY);
+    }
+
+    // =========================
+    // CANCEL (GUI / FOCUS LOST)
+    // =========================
+    public void cancel() {
+        if (leftPressed || dragging) {
+            leftPressed = false;
+            dragging = false;
+            panel.onLeftRelease(pressX, pressY);
+        }
+    }
+
+}
+
+
+=================================================
+FILE : fr\example\input\MapZoomSystem.java
+=================================================
+
+package fr.example.input;
+
+import fr.example.map.MapPanel;
+
+/**
+ * Système NEPPA – zoom carte
+ */
+public final class MapZoomSystem {
+
+    private final MapPanel panel;
+
+    public MapZoomSystem(MapPanel panel) {
+        this.panel = panel;
+    }
+
+    public void onScroll(double offset) {
+        if (offset == 0) return;
+
+        panel.zoom(offset);
+    }
+}
+
+
+=================================================
+FILE : fr\example\jobs\JobDefinition.java
+=================================================
+
+package fr.example.jobs;
+
+public final class JobDefinition {
+
+    private String id;
+    private int percentageSalary;
+    private SocialClass socialClass = SocialClass.INFERIOR_CLASS;
+
+    public JobDefinition() {}
+
+    public JobDefinition(String id, int percentageSalary, SocialClass socialClass) {
+        this.id = id;
+        this.percentageSalary = Math.max(0, percentageSalary);
+        this.socialClass = (socialClass == null) ? SocialClass.INFERIOR_CLASS : socialClass;
+    }
+
+    public String getId() { return id; }
+    public int getPercentageSalary() { return percentageSalary; }
+    public SocialClass getSocialClass() { return socialClass; }
+
+    public void setId(String id) { this.id = id; }
+    public void setPercentageSalary(int percentageSalary) { this.percentageSalary = Math.max(0, percentageSalary); }
+
+    // Jackson snake_case
+    public void setPercentage_salary(int v) { setPercentageSalary(v); }
+
+    public void setSocialClass(SocialClass socialClass) {
+        this.socialClass = (socialClass == null) ? SocialClass.INFERIOR_CLASS : socialClass;
+    }
+
+    // Jackson snake_case string
+    public void setSocial_class(String raw) {
+        this.socialClass = SocialClass.from(raw);
+    }
+}
+
+
+=================================================
+FILE : fr\example\jobs\JobRegistry.java
+=================================================
+
+package fr.example.jobs;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.nio.file.*;
+import java.util.*;
+
+public final class JobRegistry {
+
+    private static final Path ROOT = Paths.get("resources_ldn", "jobs");
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static final Map<String, JobDefinition> JOBS = new LinkedHashMap<>();
+    private static boolean loaded = false;
+
+    private JobRegistry() {}
+
+    public static void loadAll() {
+        JOBS.clear();
+
+        if (!Files.exists(ROOT)) {
+            System.out.println("[JOBS] Missing folder: " + ROOT.toAbsolutePath());
+            loaded = true;
+            return;
+        }
+
+        int files = 0;
+        int defs = 0;
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(ROOT, "*.json")) {
+            for (Path p : stream) {
+                files++;
+                defs += loadFile(p);
+            }
+        } catch (Exception e) {
+            System.out.println("[JOBS] Load error: " + e.getMessage());
+        }
+
+        loaded = true;
+        System.out.println("[JOBS] Loaded defs=" + JOBS.size() + " (parsed=" + defs + ") from files=" + files);
+    }
+
+    public static boolean isLoaded() { return loaded; }
+
+    public static JobDefinition get(String id) {
+        ensureLoaded();
+        if (id == null) return null;
+        return JOBS.get(id.trim());
+    }
+
+    public static Collection<JobDefinition> all() {
+        ensureLoaded();
+        return Collections.unmodifiableCollection(JOBS.values());
+    }
+
+    // -------------------------
+
+    private static void ensureLoaded() {
+        if (!loaded) loadAll();
+    }
+
+    private static int loadFile(Path p) {
+        try {
+            JsonNode root = JSON.readTree(p.toFile());
+            if (root == null) return 0;
+
+            int added = 0;
+
+            // Format A: { "jobs": [ {id,...}, ... ] }
+            JsonNode arr = root.get("jobs");
+            if (arr != null && arr.isArray()) {
+                for (JsonNode n : arr) {
+                    if (n == null || !n.isObject()) continue;
+
+                    String id = text(n, "id");
+                    if (id == null || id.isBlank()) continue;
+
+                    JobDefinition def = new JobDefinition();
+                    def.setId(id.trim());
+                    def.setPercentage_salary(intVal(n, "percentage_salary", 0));
+                    def.setSocial_class(text(n, "social_class"));
+
+                    JOBS.put(def.getId(), def);
+                    added++;
+                }
+                return added;
+            }
+
+            // Format B: { "worker": { ... }, "cadre": { ... } }
+            if (root.isObject()) {
+                Iterator<Map.Entry<String, JsonNode>> it = root.fields();
+                while (it.hasNext()) {
+                    Map.Entry<String, JsonNode> e = it.next();
+                    String id = e.getKey();
+                    JsonNode n = e.getValue();
+                    if (id == null || id.isBlank()) continue;
+                    if (n == null || !n.isObject()) continue;
+
+                    JobDefinition def = new JobDefinition();
+                    def.setId(id.trim());
+                    def.setPercentage_salary(intVal(n, "percentage_salary", 0));
+                    def.setSocial_class(text(n, "social_class"));
+
+                    JOBS.put(def.getId(), def);
+                    added++;
+                }
+            }
+
+            return added;
+
+        } catch (Exception e) {
+            System.out.println("[JOBS] Failed file=" + p.getFileName() + " err=" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static String text(JsonNode n, String k) {
+        JsonNode v = n.get(k);
+        if (v == null || v.isNull()) return null;
+        String s = v.asText(null);
+        return (s == null) ? null : s.trim();
+    }
+
+    private static int intVal(JsonNode n, String k, int def) {
+        JsonNode v = n.get(k);
+        if (v == null || v.isNull()) return def;
+        if (v.isNumber()) return v.asInt(def);
+        try { return Integer.parseInt(v.asText().trim()); }
+        catch (Exception ignored) { return def; }
+    }
+}
+
+
+=================================================
+FILE : fr\example\jobs\SocialClass.java
+=================================================
+
+package fr.example.jobs;
+
+public enum SocialClass {
+    SUPERIOR_CLASS,
+    MIDDLE_CLASS,
+    INFERIOR_CLASS;
+
+    public static SocialClass from(String raw) {
+        if (raw == null) return INFERIOR_CLASS;
+        String s = raw.trim().toLowerCase();
+
+        return switch (s) {
+            case "superior_class", "upper_class", "classe_superieure", "classe_supérieure" -> SUPERIOR_CLASS;
+            case "middle_class", "classe_moyenne" -> MIDDLE_CLASS;
+            case "inferior_class", "lower_class", "classe_inferieure", "classe_inférieure" -> INFERIOR_CLASS;
+            default -> INFERIOR_CLASS;
+        };
+    }
+}
+
+
+=================================================
+FILE : fr\example\json\CountryJsonLoader.java
+=================================================
+
+package fr.example.json;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
+
+public final class CountryJsonLoader {
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private CountryJsonLoader() {}
+
+    public static JsonNode load(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) {
+            throw new IllegalArgumentException("countryId is null or blank");
+        }
+
+        File file = new File(
+                "resources_ldn/countries/" + countryId + ".json"
+        );
+
+        if (!file.exists()) {
+            throw new RuntimeException(
+                    "Country JSON not found: " + file.getPath()
+            );
+        }
+
+        try {
+            return MAPPER.readTree(file);
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed to load country JSON: " + countryId,
+                    e
+            );
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\json\JsonUtils.java
+=================================================
+
+package fr.example.json;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
+import java.util.List;
+
+public class JsonUtils {
+
+    /**
+     * Lecture sécurisée d'une liste de chaînes dans un JsonNode.
+     * Exemple JSON :
+     * roles: ["president", "advisor"]
+     */
+    public static List<String> readStringList(JsonNode node, String fieldName) {
+
+        List<String> out = new ArrayList<>();
+
+        if (node == null || !node.has(fieldName))
+            return out;
+
+        JsonNode arrayNode = node.get(fieldName);
+
+        if (!arrayNode.isArray())
+            return out;
+
+        for (JsonNode item : arrayNode) {
+            if (item.isTextual())
+                out.add(item.asText());
+        }
+
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\Law.java
+=================================================
+
+// file: src/main/java/fr/example/laws/Law.java
+package fr.example.laws;
+
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+
+import java.util.Collections;
+import java.util.Map;
+
+public class Law {
+
+    private final String id;
+    private final String icon;
+
+    private final boolean defaultYes;
+    private final int cost;
+
+    private final Map<String, Object> conditions;
+
+    /**
+     * effect = paramètres logiques / non-numériques (ex: tax_job_only)
+     */
+    private final Map<String, Object> effect;
+
+    /**
+     * modifier = valeurs numériques appliquées au système de modifiers
+     */
+    private final Map<String, Object> modifier;
+
+    public Law(
+            String id,
+            String icon,
+            boolean defaultYes,
+            int cost,
+            Map<String, Object> conditions,
+            Map<String, Object> effect,
+            Map<String, Object> modifier
+    ) {
+        this.id = id;
+        this.icon = icon;
+        this.defaultYes = defaultYes;
+        this.cost = cost;
+        this.conditions = (conditions == null) ? Collections.emptyMap() : conditions;
+        this.effect = (effect == null) ? Collections.emptyMap() : effect;
+        this.modifier = (modifier == null) ? Collections.emptyMap() : modifier;
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+
+    public String getId() { return id; }
+
+    /**
+     * Compat UI : si du code existant affiche encore law.getName(),
+     * on retourne l'id (qui sert de clé de traduction).
+     */
+    public String getName() { return id; }
+
+    public String getIcon() { return icon; }
+    public boolean isDefaultYes() { return defaultYes; }
+    public int getCost() { return cost; }
+
+    public Map<String, Object> getEffect() { return effect; }
+    public Map<String, Object> getModifier() { return modifier; }
+
+    /**
+     * Compat ancienne API : getEffects() => modifier
+     */
+    public Map<String, Object> getEffects() {
+        return getModifier();
+    }
+
+    // =========================
+    // CONDITIONS
+    // =========================
+
+    public boolean conditionsMatch(
+            ConditionContext ctx,
+            PartyContext parties,
+            ConditionEvaluator evaluator
+    ) {
+        if (conditions == null || conditions.isEmpty()) {
+            return true;
+        }
+        return evaluator.matches(conditions, ctx, parties);
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawBootstrap.java
+=================================================
+
+package fr.example.laws;
+
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * LawBootstrap
+ *
+ * Charge TOUTES les données de lois.
+ * AUCUNE logique gameplay ici.
+ */
+public final class LawBootstrap {
+
+    private static boolean loaded = false;
+
+    private LawBootstrap() {}
+
+    public static void loadAll(
+            ConditionContext ctx,
+            PartyContext parties,
+            ConditionEvaluator evaluator
+    ) {
+
+        if (loaded) {
+            System.out.println("[LAWS][BOOT] Already loaded");
+            return;
+        }
+
+        System.out.println("[LAWS][BOOT] Loading laws system");
+
+        Map<String, List<String>> categories =
+                LawCategoriesLoader.load();
+
+        LawCategoryRegistry.register(categories);
+
+        LawDatabase.loadAll(
+                ctx,
+                parties,
+                evaluator,
+                categories
+        );
+
+        loaded = true;
+
+        System.out.println("[LAWS][BOOT] Laws system ready");
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawCategoriesLoader.java
+=================================================
+
+package fr.example.laws;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.json.JsonUtils;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+public final class LawCategoriesLoader {
+
+    private static final Path FILE =
+            Path.of("resources_ldn", "laws", "law_categories.json");
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private LawCategoriesLoader() {}
+
+    public static Map<String, List<String>> load() {
+
+        Map<String, List<String>> out = new LinkedHashMap<>();
+
+        try {
+            JsonNode root =
+                    MAPPER.readTree(Files.readString(FILE));
+
+            Iterator<String> fields =
+                    root.fieldNames();
+
+            while (fields.hasNext()) {
+
+                String categoryId = fields.next();
+
+                List<String> slots =
+                        JsonUtils.readStringList(
+                                root,
+                                categoryId
+                        );
+
+                out.put(categoryId, slots);
+
+                System.out.println(
+                        "[LAWS][CATEGORY] "
+                                + categoryId
+                                + " slots=" + slots
+                );
+            }
+
+            System.out.println(
+                    "[LAWS][CATEGORY] Total categories = "
+                            + out.size()
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed to load law categories", e
+            );
+        }
+
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawCategoryRegistry.java
+=================================================
+
+package fr.example.laws;
+
+import java.util.*;
+
+public final class LawCategoryRegistry {
+
+    private static final Map<String, List<String>> CATEGORIES =
+            new LinkedHashMap<>(); // ⚠️ IMPORTANT
+
+    private LawCategoryRegistry() {}
+
+    public static void register(Map<String, List<String>> categories) {
+
+        CATEGORIES.clear();
+
+        if (categories != null) {
+            CATEGORIES.putAll(categories);
+        }
+
+        System.out.println("[LAWS][CATEGORIES] ===============================");
+        System.out.println(
+                "[LAWS][CATEGORIES] count = " + CATEGORIES.size()
+        );
+
+        for (Map.Entry<String, List<String>> e : CATEGORIES.entrySet()) {
+            System.out.println(
+                    "[LAWS][CATEGORIES] category=" + e.getKey()
+                            + " slots=" + e.getValue()
+            );
+        }
+        System.out.println("[LAWS][CATEGORIES] ===============================");
+    }
+
+    public static Map<String, List<String>> getAll() {
+        return Collections.unmodifiableMap(CATEGORIES);
+    }
+
+    public static List<String> getSlots(String categoryId) {
+        return CATEGORIES.get(categoryId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawDatabase.java
+=================================================
+
+package fr.example.laws;
+
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+
+import java.nio.file.*;
+import java.util.*;
+
+public final class LawDatabase {
+
+    private static final Map<String, LawSlot> SLOTS = new HashMap<>();
+    private static final Map<String, List<String>> CATEGORY_SLOTS = new HashMap<>();
+
+    // ✅ ON SCAN LE DOSSIER slots/
+    private static final Path LAW_SLOTS_DIR =
+            Paths.get("resources_ldn", "laws", "slots");
+
+    private LawDatabase() {}
+
+    // =================================================
+    // LOAD ALL
+    // =================================================
+    public static void loadAll(
+            ConditionContext ctx,
+            PartyContext parties,
+            ConditionEvaluator evaluator,
+            Map<String, List<String>> categories
+    ) {
+
+        SLOTS.clear();
+        CATEGORY_SLOTS.clear();
+
+        if (categories != null) {
+            CATEGORY_SLOTS.putAll(categories);
+        }
+
+        System.out.println("[LAWS][DB] Loading law slots from " + LAW_SLOTS_DIR);
+
+        if (!Files.exists(LAW_SLOTS_DIR)) {
+            System.err.println(
+                    "[LAWS][DB][ERROR] Directory not found: " + LAW_SLOTS_DIR
+            );
+            return;
+        }
+
+        try (DirectoryStream<Path> stream =
+                     Files.newDirectoryStream(LAW_SLOTS_DIR, "*.json")) {
+
+            for (Path p : stream) {
+
+                System.out.println(
+                        "[LAWS][DB] Loading slot file: " + p.getFileName()
+                );
+
+                LawSlot slot = LawLoader.load(p);
+                slot.resolveDefaultLaw(ctx, parties, evaluator);
+
+                SLOTS.put(slot.getSlotId(), slot);
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException("Erreur chargement lois", e);
+        }
+
+        // =========================
+        // LOG FINAL
+        // =========================
+        System.out.println("[LAWS][DB] ===============================");
+        System.out.println("[LAWS][DB] Loaded law slots = " + SLOTS.size());
+
+        for (LawSlot slot : SLOTS.values()) {
+
+            System.out.println(
+                    "[LAWS][DB] slot=" + slot.getSlotId()
+                            + " laws=" + slot.getLaws().size()
+                            + " active="
+                            + (slot.getActiveLaw() != null
+                            ? slot.getActiveLaw().getId()
+                            : "none")
+            );
+        }
+
+        System.out.println("[LAWS][DB] ===============================");
+    }
+
+    // =================================================
+    // ACCESS
+    // =================================================
+    public static LawSlot getSlot(String id) {
+        return SLOTS.get(id);
+    }
+
+    public static List<String> getSlotsForCategory(String category) {
+        return CATEGORY_SLOTS.get(category);
+    }
+
+    public static Map<String, List<String>> getCategories() {
+        return CATEGORY_SLOTS;
+    }
+
+    // =================================================
+    // 🔒 API AJOUTÉE (REQUIS PAR IGI / LawService)
+    // =================================================
+    public static Collection<LawSlot> getAllSlots() {
+        return SLOTS.values();
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawEffectService.java
+=================================================
+
+// file: src/main/java/fr/example/laws/LawEffectService.java
+package fr.example.laws;
+
+import fr.example.economy.CountryEconomy;
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.game.country.CountryRuntime;
+import fr.example.laws.national.NationalLawService;
+import fr.example.modifier.ModifierInstance;
+
+import java.util.Map;
+
+public final class LawEffectService {
+
+    private LawEffectService() {}
+
+    /**
+     * Applique une loi sur un pays, en connaissant le slot.
+     * - applique law.modifier (numérique) -> CountryRuntime.modifiers
+     * - applique law.effect (logique) -> systèmes dédiés (ici taxation)
+     *
+     * ✅ FIX:
+     * - remove des anciens modifiers PAR SLOT (évite stacking)
+     * - ids stables : "law:<slotId>:<key>"
+     */
+    public static void apply(CountryRuntime country, String slotId, Law law) {
+
+        if (country == null || law == null) return;
+        if (slotId == null) slotId = "unknown_slot";
+
+        ModifierContainer mods = country.getModifiers();
+
+        // ✅ remove tout ce qui appartenait au slot
+        String slotPrefix = "law:" + slotId + ":";
+        try {
+            // on removeById() par id exact -> on supprime tous ceux qui matchent le prefix
+            mods.getAll().stream()
+                    .filter(m -> m != null && m.getId() != null && m.getId().startsWith(slotPrefix))
+                    .map(ModifierInstance::getId)
+                    .distinct()
+                    .forEach(mods::removeById);
+        } catch (Throwable t) {
+            // fallback minimal si getAll() change
+            // (pas de crash)
+        }
+
+        // =================================================
+        // 1) APPLY MODIFIERS (NUMÉRIQUE)
+        // =================================================
+        for (Map.Entry<String, Object> e : law.getModifier().entrySet()) {
+
+            String key = (e.getKey() == null) ? "" : e.getKey().trim();
+            if (key.isBlank()) continue;
+
+            double value = parseDoubleSafe(e.getValue(), 0.0);
+
+            // ✅ id stable par slot
+            String id = slotPrefix + key;
+
+            mods.add(
+                    ModifierInstance.permanent(
+                            id,
+                            key,
+                            value
+                    )
+            );
+
+            System.out.println(
+                    "[LAW MODIFIER] slot=" + slotId
+                            + " law=" + law.getId()
+                            + " -> " + key + "=" + value
+                            + " (id=" + id + ")"
+            );
+        }
+
+        // =================================================
+        // 2) APPLY EFFECT (LOGIQUE)
+        // =================================================
+        if ("taxation".equalsIgnoreCase(slotId)) {
+
+            Object jobOnly = law.getEffect().get("tax_job_only");
+
+            String jobId = (jobOnly == null) ? null : String.valueOf(jobOnly).trim();
+            if (jobId != null && jobId.isBlank()) jobId = null;
+
+            CountryEconomy eco = country.getEconomy();
+            if (eco != null) {
+                eco.setTaxJobOnly(jobId);
+            }
+
+            System.out.println(
+                    "[LAW EFFECT][TAXATION] "
+                            + law.getId()
+                            + " tax_job_only=" + (jobId == null ? "none" : jobId)
+            );
+        }
+
+        // =================================================
+        // 3) NATIONAL LAWS (spirits-like)
+        // =================================================
+        Object addNl = law.getEffect().get("add_national_law");
+        if (addNl != null) {
+            String id = stripQuotes(String.valueOf(addNl).trim());
+            if (id != null && !id.isBlank()) {
+                NationalLawService.add(country, id);
+                System.out.println("[LAW EFFECT][ADD_NATIONAL_LAW] " + law.getId() + " -> " + id);
+            }
+        }
+
+        Object remNl = law.getEffect().get("remove_national_law");
+        if (remNl != null) {
+            String id = stripQuotes(String.valueOf(remNl).trim());
+            if (id != null && !id.isBlank()) {
+                NationalLawService.remove(country, id);
+                System.out.println("[LAW EFFECT][REMOVE_NATIONAL_LAW] " + law.getId() + " -> " + id);
+            }
+        }
+    }
+
+    private static double parseDoubleSafe(Object v, double def) {
+        if (v == null) return def;
+        if (v instanceof Number n) return n.doubleValue();
+        try { return Double.parseDouble(String.valueOf(v)); }
+        catch (Exception ignored) { return def; }
+    }
+
+    private static String stripQuotes(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        if (t.length() >= 2) {
+            if ((t.startsWith("\"") && t.endsWith("\"")) || (t.startsWith("'") && t.endsWith("'"))) {
+                return t.substring(1, t.length() - 1).trim();
+            }
+        }
+        return t;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawJsonLoader.java
+=================================================
+
+package fr.example.laws;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.InputStream;
+import java.util.*;
+
+public final class LawJsonLoader {
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private LawJsonLoader() {}
+
+    /**
+     * Charge law_categories.json
+     * format :
+     * {
+     *   "economy": ["trade_laws"],
+     *   "society": ["education_laws"]
+     * }
+     */
+    public static Map<String, List<String>> loadCategories() {
+
+        Map<String, List<String>> out =
+                new LinkedHashMap<>();
+
+        try {
+            InputStream is =
+                    LawJsonLoader.class
+                            .getClassLoader()
+                            .getResourceAsStream(
+                                    "laws/law_categories.json"
+                            );
+
+            if (is == null) {
+                System.err.println(
+                        "[LAWS][ERROR] law_categories.json not found"
+                );
+                return out;
+            }
+
+            JsonNode root = MAPPER.readTree(is);
+
+            root.fields().forEachRemaining(entry -> {
+
+                String categoryId = entry.getKey();
+                JsonNode array = entry.getValue();
+
+                List<String> slots = new ArrayList<>();
+
+                if (array.isArray()) {
+                    for (JsonNode n : array) {
+                        if (n.isTextual())
+                            slots.add(n.asText());
+                    }
+                }
+
+                out.put(categoryId, slots);
+
+                System.out.println(
+                        "[LAWS][CATEGORY] "
+                                + categoryId
+                                + " slots=" + slots
+                );
+            });
+
+            System.out.println(
+                    "[LAWS][CATEGORY] Total categories = "
+                            + out.size()
+            );
+
+        } catch (Exception e) {
+            System.err.println(
+                    "[LAWS][ERROR] Failed to load law categories"
+            );
+            e.printStackTrace();
+        }
+
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawLoader.java
+=================================================
+
+// file: src/main/java/fr/example/laws/LawLoader.java
+package fr.example.laws;
+
+import org.json.simple.JSONArray;
+import org.json.simple.JSONObject;
+import org.json.simple.parser.JSONParser;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+
+public class LawLoader {
+
+    public static LawSlot load(Path path) throws Exception {
+
+        String content = Files.readString(path);
+
+        JSONParser parser = new JSONParser();
+        JSONObject root = (JSONObject) parser.parse(content);
+
+        String slotId = (String) root.get("slot");
+        LawSlot slot = new LawSlot(slotId);
+
+        // ✅ default du slot
+        if (root.containsKey("default")) {
+            slot.setDefaultLawId((String) root.get("default"));
+        }
+
+        JSONArray laws = (JSONArray) root.get("laws");
+
+        for (Object obj : laws) {
+
+            JSONObject o = (JSONObject) obj;
+
+            String id = (String) o.get("id");
+            String icon = (String) o.get("icon");
+
+            int cost = o.containsKey("cost")
+                    ? ((Number) o.get("cost")).intValue()
+                    : 0;
+
+            boolean defaultYes =
+                    o.containsKey("default")
+                            && "yes".equalsIgnoreCase(
+                            (String) o.get("default")
+                    );
+
+            Map<String, Object> conditions =
+                    readPrimitiveMap((JSONObject) o.get("conditions"));
+
+            // ✅ Nouveau format
+            Map<String, Object> effect =
+                    readPrimitiveMap((JSONObject) o.get("effect"));
+
+            Map<String, Object> modifier =
+                    readPrimitiveMap((JSONObject) o.get("modifier"));
+
+            // ✅ Compat ancien format: "effects" = modifier
+            if ((modifier == null || modifier.isEmpty()) && o.containsKey("effects")) {
+                modifier = readPrimitiveMap((JSONObject) o.get("effects"));
+            }
+
+            if (effect == null) effect = new HashMap<>();
+            if (modifier == null) modifier = new HashMap<>();
+
+            slot.addLaw(
+                    new Law(
+                            id,
+                            icon,
+                            defaultYes,
+                            cost,
+                            conditions,
+                            effect,
+                            modifier
+                    )
+            );
+        }
+
+        return slot;
+    }
+
+    /**
+     * Lit une map de primitives :
+     * - Boolean / Number / String
+     */
+    private static Map<String, Object> readPrimitiveMap(JSONObject obj) {
+
+        Map<String, Object> map = new HashMap<>();
+        if (obj == null) return map;
+
+        for (Object keyObj : obj.keySet()) {
+
+            String key = String.valueOf(keyObj);
+            Object value = obj.get(key);
+
+            if (value instanceof Boolean
+                    || value instanceof Number
+                    || value instanceof String) {
+                map.put(key, value);
+            }
+        }
+
+        return map;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawService.java
+=================================================
+
+// file: src/main/java/fr/example/laws/LawService.java
+package fr.example.laws;
+
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+import fr.example.game.country.CountryRuntime;
+
+public final class LawService {
+
+    private LawService() {}
+
+    // =================================================
+    // INIT COUNTRY (APPLY DEFAULT LAWS)
+    // =================================================
+    public static void initForCountry(
+            CountryRuntime country,
+            ConditionContext ctx,
+            PartyContext parties,
+            ConditionEvaluator evaluator
+    ) {
+        if (country == null) return;
+
+        System.out.println("[LAWS][SERVICE] Applying default laws for " + country.getId());
+
+        for (LawSlot slot : LawDatabase.getAllSlots()) {
+            if (slot == null) continue;
+
+            // ✅ 1) re-résout le default avec le ctx courant
+            try {
+                slot.resolveDefaultLaw(ctx, parties, evaluator);
+            } catch (Throwable t) {
+                System.err.println("[LAWS][SERVICE][ERROR] resolveDefaultLaw slot=" + slot.getSlotId() + " : " + t);
+            }
+
+            Law law = slot.getActiveLaw();
+
+            // ✅ 2) si la loi active ne matche pas -> fallback : trouve une loi qui matche
+            if (law != null && !law.conditionsMatch(ctx, parties, evaluator)) {
+
+                System.out.println("[LAWS][SERVICE][SKIP] slot=" + slot.getSlotId()
+                        + " active=" + law.getId() + " (conditions not met) -> searching fallback");
+
+                Law fallback = null;
+                for (Law candidate : slot.getLaws()) {
+                    if (candidate == null) continue;
+                    if (candidate.conditionsMatch(ctx, parties, evaluator)) {
+                        fallback = candidate;
+                        break;
+                    }
+                }
+
+                if (fallback != null) {
+                    slot.setActiveLaw(fallback);
+                    law = fallback;
+
+                    System.out.println("[LAWS][SERVICE][FALLBACK] slot=" + slot.getSlotId()
+                            + " -> active=" + law.getId());
+                } else {
+                    // rien de valide => on ne peut pas appliquer
+                    System.out.println("[LAWS][SERVICE][SKIP] slot=" + slot.getSlotId()
+                            + " (no valid law for current conditions)");
+                    continue;
+                }
+            }
+
+            if (law == null) {
+                System.out.println("[LAWS][SERVICE] slot=" + slot.getSlotId() + " active=none");
+                continue;
+            }
+
+            // ✅ 3) apply
+            LawEffectService.apply(country, slot.getSlotId(), law);
+            System.out.println("[LAWS][SERVICE] slot=" + slot.getSlotId() + " active=" + law.getId());
+        }
+    }
+
+    // =================================================
+    // APPLY LAW (USER ACTION)
+    // =================================================
+    public static void applyLaw(
+            String slotId,
+            Law law,
+            ConditionContext ctx,
+            PartyContext parties,
+            ConditionEvaluator evaluator
+    ) {
+        LawSlot slot = LawDatabase.getSlot(slotId);
+        if (slot == null) return;
+        if (law == null) return;
+
+        if (!law.conditionsMatch(ctx, parties, evaluator)) {
+            return;
+        }
+
+        slot.setActiveLaw(law);
+
+        CountryRuntime country = fr.example.GameContext.getPlayerCountry();
+        LawEffectService.apply(country, slotId, law);
+
+        System.out.println("[LAWS][SERVICE] Applied law " + law.getId() + " on slot " + slotId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\LawSlot.java
+=================================================
+
+package fr.example.laws;
+
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class LawSlot {
+
+    private final String slotId;
+    private final List<Law> laws = new ArrayList<>();
+
+    private Law activeLaw;
+
+    // 🔹 ID de la loi par défaut (défini par le JSON du slot)
+    private String defaultLawId;
+
+    // 🔹 Icône fallback si aucune loi active
+    private static final String UNKNOWN_LAW_ICON =
+            "textures/laws/unknown_law.png";
+
+    public LawSlot(String slotId) {
+        this.slotId = slotId;
+    }
+
+    // =================================================
+    // GETTERS
+    // =================================================
+
+    public String getSlotId() {
+        return slotId;
+    }
+
+    // 🔒 ALIAS API (COMPAT)
+    public String getId() {
+        return slotId;
+    }
+
+    public List<Law> getLaws() {
+        return laws;
+    }
+
+    public Law getActiveLaw() {
+        return activeLaw;
+    }
+
+    // 🔒 ALIAS API (INIT / IGI)
+    public Law getDefaultLaw() {
+        return activeLaw;
+    }
+
+    public boolean hasActiveLaw() {
+        return activeLaw != null;
+    }
+
+    // =================================================
+    // DEFAULT LAW
+    // =================================================
+
+    public void setDefaultLawId(String id) {
+        this.defaultLawId = id;
+    }
+
+    public String getDefaultLawId() {
+        return defaultLawId;
+    }
+
+    // =================================================
+    // DISPLAY (GUI)
+    // =================================================
+
+    public String getDisplayIcon() {
+        if (activeLaw != null && activeLaw.getIcon() != null) {
+            return activeLaw.getIcon();
+        }
+        return UNKNOWN_LAW_ICON;
+    }
+
+    // =================================================
+    // REGISTER
+    // =================================================
+
+    public void addLaw(Law law) {
+        laws.add(law);
+    }
+
+    // =================================================
+    // RÉSOLUTION PAR DÉFAUT
+    // =================================================
+
+    public void resolveDefaultLaw(
+            ConditionContext ctx,
+            PartyContext parties,
+            ConditionEvaluator evaluator
+    ) {
+
+        // 1️⃣ priorité absolue : default du SLOT
+        if (defaultLawId != null) {
+            for (Law law : laws) {
+                if (law.getId().equals(defaultLawId)
+                        && law.conditionsMatch(ctx, parties, evaluator)) {
+                    activeLaw = law;
+                    return;
+                }
+            }
+        }
+
+        // 2️⃣ priorité : default=yes sur la loi
+        for (Law law : laws) {
+            if (law.isDefaultYes()
+                    && law.conditionsMatch(ctx, parties, evaluator)) {
+                activeLaw = law;
+                return;
+            }
+        }
+
+        // 3️⃣ première loi valide
+        for (Law law : laws) {
+            if (law.conditionsMatch(ctx, parties, evaluator)) {
+                activeLaw = law;
+                return;
+            }
+        }
+
+        // 4️⃣ fallback absolu
+        if (!laws.isEmpty()) {
+            activeLaw = laws.get(0);
+        }
+    }
+
+    // =================================================
+    // APPLY
+    // =================================================
+
+    public void setActiveLaw(Law law) {
+        this.activeLaw = law;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\national\NationalLawContainer.java
+=================================================
+
+package fr.example.laws.national;
+
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.modifier.ModifierInstance;
+
+import java.util.*;
+
+/**
+ * NationalLawContainer — COS WM
+ *
+ * Identique à NationalSituationContainer, mais préfixe "nl:".
+ * - Stocke les lois nationales actives
+ * - Push des ModifierInstance dans ModifierContainer
+ */
+public final class NationalLawContainer {
+
+    private final Map<String, NationalLawData> active =
+            new LinkedHashMap<>();
+
+    public boolean isActive(String id) {
+        return id != null && active.containsKey(id);
+    }
+
+    public List<NationalLawData> getActiveList() {
+        return new ArrayList<>(active.values());
+    }
+
+    public void add(NationalLawData data, ModifierContainer modifierContainer) {
+        if (data == null || data.getId() == null || data.getId().isBlank()) return;
+        if (modifierContainer == null) return;
+
+        String lid = data.getId();
+
+        if (active.containsKey(lid)) {
+            System.out.println("[NATIONAL_LAWS] Already active: " + lid);
+            return;
+        }
+
+        active.put(lid, data);
+
+        int created = 0;
+
+        if (data.getModifiers() != null) {
+            for (NationalLawModifier m : data.getModifiers()) {
+
+                if (m == null) continue;
+                if (m.getKey() == null || m.getKey().isBlank()) continue;
+
+                String key = m.getKey();
+                double value = (double) m.getValue();
+
+                // id unique pour pouvoir remove par loi
+                String instId = "nl:" + lid + ":" + key;
+
+                ModifierInstance inst =
+                        (m.getDays() > 0)
+                                ? ModifierInstance.daily(instId, key, value, m.getDays())
+                                : ModifierInstance.permanent(instId, key, value);
+
+                modifierContainer.add(inst);
+                created++;
+            }
+        }
+
+        System.out.println("[NATIONAL_LAWS] Added: " + lid + " modifiers=" + created);
+    }
+
+    public void remove(String lawId, ModifierContainer modifierContainer) {
+        if (lawId == null || lawId.isBlank()) return;
+        if (modifierContainer == null) return;
+
+        NationalLawData removed = active.remove(lawId);
+        if (removed == null) return;
+
+        String prefix = "nl:" + lawId + ":";
+
+        List<ModifierInstance> all = modifierContainer.getAll();
+        if (all != null) {
+            all.removeIf(m ->
+                    m != null
+                            && m.getId() != null
+                            && m.getId().startsWith(prefix)
+            );
+        }
+
+        System.out.println("[NATIONAL_LAWS] Removed: " + lawId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\national\NationalLawData.java
+=================================================
+
+package fr.example.laws.national;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class NationalLawData {
+
+    private String id;
+    private String icon;
+    private List<NationalLawModifier> modifiers = new ArrayList<>();
+
+    public NationalLawData() {}
+
+    public NationalLawData(String id, String icon, List<NationalLawModifier> modifiers) {
+        this.id = id;
+        this.icon = icon;
+        if (modifiers != null) this.modifiers = modifiers;
+    }
+
+    public String getId() { return id; }
+    public String getIcon() { return icon; }
+    public List<NationalLawModifier> getModifiers() { return modifiers; }
+
+    public void setId(String id) { this.id = id; }
+    public void setIcon(String icon) { this.icon = icon; }
+    public void setModifiers(List<NationalLawModifier> modifiers) {
+        this.modifiers = (modifiers == null) ? new ArrayList<>() : modifiers;
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\national\NationalLawModifier.java
+=================================================
+
+package fr.example.laws.national;
+
+public final class NationalLawModifier {
+
+    /** Doit matcher ModifierKeys (ex: MONEY_INCOME, INDUSTRY_OUTPUT...) */
+    private String key;
+
+    /** Valeur du modifier (ex: +0.10f, -0.15f, +2f...) */
+    private float value;
+
+    /** Durée en jours (optionnel). Si <= 0 => permanent tant que la loi est active */
+    private int days;
+
+    public NationalLawModifier() {}
+
+    public NationalLawModifier(String key, float value, int days) {
+        this.key = key;
+        this.value = value;
+        this.days = days;
+    }
+
+    public String getKey() { return key; }
+    public float getValue() { return value; }
+    public int getDays() { return days; }
+
+    public void setKey(String key) { this.key = key; }
+    public void setValue(float value) { this.value = value; }
+    public void setDays(int days) { this.days = days; }
+}
+
+
+=================================================
+FILE : fr\example\laws\national\NationalLawRegistry.java
+=================================================
+
+// file: src/main/java/fr/example/laws/national/NationalLawRegistry.java
+package fr.example.laws.national;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+
+public final class NationalLawRegistry {
+
+    // ✅ chemin demandé
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "laws", "national");
+
+    private static final Map<String, NationalLawData> byId =
+            new LinkedHashMap<>();
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private NationalLawRegistry() {}
+
+    public static void loadAll() {
+        byId.clear();
+
+        if (!Files.exists(ROOT)) {
+            System.err.println("[NATIONAL_LAWS] Folder missing: " + ROOT.toAbsolutePath());
+            return;
+        }
+
+        int files = 0;
+        int laws = 0;
+
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(ROOT, "*.json")) {
+            for (Path p : ds) {
+                files++;
+                laws += loadFile(p);
+            }
+        } catch (IOException e) {
+            System.err.println("[NATIONAL_LAWS] Failed to scan folder: " + ROOT.toAbsolutePath());
+            e.printStackTrace();
+        }
+
+        System.out.println("[NATIONAL_LAWS] Loaded laws=" + laws + " files=" + files);
+        System.out.println("[NATIONAL_LAWS] ids=" + byId.keySet());
+    }
+
+    private static int loadFile(Path p) {
+
+        try {
+            String raw = Files.readString(p);
+            JsonNode root = MAPPER.readTree(raw);
+
+            List<JsonNode> nodes = extractLawNodes(root);
+
+            int count = 0;
+            for (JsonNode n : nodes) {
+                NationalLawData d = parseOne(n, p.getFileName().toString());
+                if (d == null) continue;
+
+                String id = d.getId();
+                if (byId.containsKey(id)) {
+                    System.err.println("[NATIONAL_LAWS] Duplicate id=" + id + " (file=" + p.getFileName() + "), overwriting");
+                }
+                byId.put(id, d);
+                count++;
+            }
+
+            System.out.println("[NATIONAL_LAWS] file=" + p.getFileName() + " laws=" + count);
+            return count;
+
+        } catch (Exception e) {
+            System.err.println("[NATIONAL_LAWS] Failed to load: " + p.getFileName());
+            e.printStackTrace();
+            return 0;
+        }
+    }
+
+    /**
+     * Accepte:
+     * - single object: { "id":"...", "icon":"...", "modifiers":[...] }
+     * - [ {...}, {...} ]
+     * - { "national_laws": [ ... ] }
+     * - { "id1": {...}, "id2": {...} }  (map)
+     */
+    private static List<JsonNode> extractLawNodes(JsonNode root) {
+
+        List<JsonNode> out = new ArrayList<>();
+        if (root == null || root.isNull()) return out;
+
+        // A) array
+        if (root.isArray()) {
+            for (JsonNode n : root) out.add(n);
+            return out;
+        }
+
+        // B) object
+        if (root.isObject()) {
+
+            // ✅ NEW: single law object (ton cas)
+            JsonNode id = root.get("id");
+            if (id != null && id.isTextual() && !id.asText().isBlank()) {
+                out.add(root);
+                return out;
+            }
+
+            // wrapper
+            JsonNode arr = root.get("national_laws");
+            if (arr != null && arr.isArray()) {
+                for (JsonNode n : arr) out.add(n);
+                return out;
+            }
+
+            // map id -> object
+            Iterator<Map.Entry<String, JsonNode>> it = root.fields();
+            while (it.hasNext()) {
+                Map.Entry<String, JsonNode> e = it.next();
+                String key = e.getKey();
+                JsonNode val = e.getValue();
+                if (val != null && val.isObject()) {
+                    // injecte id si manquant
+                    if (val.get("id") == null || val.get("id").isNull()) {
+                        ((ObjectNode) val).put("id", key);
+                    }
+                    out.add(val);
+                }
+            }
+        }
+
+        return out;
+    }
+
+    private static NationalLawData parseOne(JsonNode node, String filename) {
+        if (node == null || !node.isObject()) return null;
+
+        String id = text(node, "id");
+        if (id == null || id.isBlank()) {
+            System.err.println("[NATIONAL_LAWS] Missing id in file=" + filename);
+            return null;
+        }
+
+        String icon = text(node, "icon");
+        if (icon == null) icon = "";
+
+        List<NationalLawModifier> mods = new ArrayList<>();
+        JsonNode m = node.get("modifiers");
+        if (m != null && m.isArray()) {
+            for (JsonNode one : m) {
+                if (one == null || !one.isObject()) continue;
+
+                String key = text(one, "key");
+                if (key == null || key.isBlank()) continue;
+
+                float value = (float) doubleOr(one.get("value"), 0.0);
+                int days = (int) longOr(one.get("days"), 0);
+
+                NationalLawModifier nm = new NationalLawModifier();
+                nm.setKey(key);
+                nm.setValue(value);
+                nm.setDays(days);
+                mods.add(nm);
+            }
+        }
+
+        NationalLawData d = new NationalLawData();
+        d.setId(id.trim());
+        d.setIcon(icon.trim());
+        d.setModifiers(mods);
+        return d;
+    }
+
+    private static String text(JsonNode n, String field) {
+        JsonNode v = (n == null) ? null : n.get(field);
+        if (v == null || v.isNull()) return null;
+        if (v.isTextual()) return v.asText();
+        return String.valueOf(v.asText());
+    }
+
+    private static double doubleOr(JsonNode n, double def) {
+        if (n == null || n.isNull()) return def;
+        if (n.isNumber()) return n.asDouble(def);
+        try { return Double.parseDouble(n.asText()); } catch (Exception ignored) { return def; }
+    }
+
+    private static long longOr(JsonNode n, long def) {
+        if (n == null || n.isNull()) return def;
+        if (n.isNumber()) return n.asLong(def);
+        try { return Long.parseLong(n.asText()); } catch (Exception ignored) { return def; }
+    }
+
+    // =========================
+    // ACCESS
+    // =========================
+    public static NationalLawData get(String id) {
+        return byId.get(id);
+    }
+
+    public static Collection<NationalLawData> all() {
+        return Collections.unmodifiableCollection(byId.values());
+    }
+}
+
+
+=================================================
+FILE : fr\example\laws\national\NationalLawService.java
+=================================================
+
+package fr.example.laws.national;
+
+import fr.example.game.country.CountryRuntime;
+
+/**
+ * API simple : add/remove via ID.
+ * Le runtime réel (modifiers) est fait via le container.
+ */
+public final class NationalLawService {
+
+    private NationalLawService() {}
+
+    public static void add(CountryRuntime country, String lawId) {
+        if (country == null || lawId == null || lawId.isBlank()) return;
+
+        NationalLawData data = NationalLawRegistry.get(lawId);
+        if (data == null) {
+            System.err.println("[NATIONAL_LAWS] Unknown id: " + lawId);
+            return;
+        }
+
+        // ✅ nécessite country.getNationalLaws()
+        country.getNationalLaws().add(data, country.getModifiers());
+    }
+
+    public static void remove(CountryRuntime country, String lawId) {
+        if (country == null || lawId == null || lawId.isBlank()) return;
+
+        country.getNationalLaws().remove(lawId, country.getModifiers());
+    }
+}
+
+
+=================================================
+FILE : fr\example\Main.java
+=================================================
+
+// file: src/main/java/fr/example/Main.java
+package fr.example;
+
+import fr.example.characters.CharacterAssignmentService;
+import fr.example.diplomacy.DiplomaticActionService;
+import fr.example.game.*;
+import fr.example.gui.*;
+import fr.example.gui.diplomacy.DiplomacyGuiController;
+import fr.example.gui.market.MarketGuiController;
+import fr.example.gui.politics.PoliticalGuiController;
+import fr.example.gui.topbar.TopBarGuiController;
+import fr.example.map.*;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import fr.example.map.country.selection.CountrySelectionController;
+import fr.example.map.ui.CantonCsvLoader;
+import fr.example.map.ui.StateInfoPanel;
+import fr.example.map.ui.StateOverlayController;
+import fr.example.map.cantons.CantonBorderCacheService;
+import fr.example.time.*;
+import fr.example.ui.NanoVGRenderer;
+import fr.example.ui.ScreenOverlayRenderer;
+import fr.example.translations.TranslationManager;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+
+import java.awt.image.BufferedImage;
+import java.util.*;
+
+public class Main {
+
+    public static void main(String[] args) throws Exception {
+
+        // =================================================
+        // GLFW INIT
+        // =================================================
+        if (!GLFW.glfwInit()) {
+            throw new IllegalStateException("GLFW init failed");
+        }
+
+        long window = GLFW.glfwCreateWindow(
+                1280, 720,
+                "Chief of State WM",
+                0, 0
+        );
+
+        if (window == 0) {
+            throw new RuntimeException("Window creation failed");
+        }
+
+        GLFW.glfwMakeContextCurrent(window);
+        GLFW.glfwSwapInterval(1);
+        GL.createCapabilities();
+
+        // =================================================
+        // OPENGL BASELINE
+        // =================================================
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glClearColor(0f, 0f, 0f, 1f);
+
+        // =================================================
+        // WINDOW SIZE CALLBACK
+        // =================================================
+        GLFW.glfwSetFramebufferSizeCallback(
+                window,
+                (w, width, height) -> {
+                    GuiManager.setWindowSize(width, height);
+                    GL11.glViewport(0, 0, width, height);
+                }
+        );
+
+        GuiManager.setWindowSize(1280, 720);
+        GL11.glViewport(0, 0, 1280, 720);
+
+        // =================================================
+        // GUI INIT
+        // =================================================
+        NanoVGRenderer.init();
+        GuiManager.init();
+
+        // =================================================
+        // LOAD COUNTRIES & STATES
+        // =================================================
+        List<CountryData> countryList = CountryService.loadAll();
+        Map<String, CountryData> countries = new HashMap<>();
+        for (CountryData c : countryList) {
+            countries.put(c.getId(), c);
+        }
+
+        Map<String, State> states =
+                StateLoader.loadAllStates(countries);
+
+        fr.example.map.cantons.CantonDistributionService.loadAll();
+
+        Map<Integer, Integer> rgbToCanton =
+                CantonCsvLoader.load();
+
+        StateMapRenderer stateMapRenderer =
+                new StateMapRenderer();
+
+        Map<String, Integer> ownerColors =
+                CountryService.buildOwnerColors();
+
+        BufferedImage politicalMap =
+                stateMapRenderer.renderStates(
+                        states,
+                        rgbToCanton,
+                        ownerColors
+                );
+
+        // =================================================
+        // CANTON BORDER CACHE (AUTO)
+        // =================================================
+        CantonBorderCacheService.ensureCacheLoaded();
+
+        TranslationManager.init();
+        TranslationManager.setLanguage("french");
+
+        // =================================================
+        // MAP
+        // =================================================
+        MapPanel mapPanel =
+                new MapPanel(
+                        politicalMap,
+                        stateMapRenderer,
+                        states,
+                        rgbToCanton,
+                        ownerColors
+                );
+
+        MapInputController mapInput =
+                new MapInputController(mapPanel);
+
+        // =================================================
+        // INPUT CALLBACKS
+        // =================================================
+        GLFW.glfwSetMouseButtonCallback(
+                window,
+                (w, button, action, mods) -> {
+                    double[] mx = new double[1];
+                    double[] my = new double[1];
+                    GLFW.glfwGetCursorPos(w, mx, my);
+
+                    mapInput.onMouseButton(
+                            button, action,
+                            mx[0], my[0],
+                            w
+                    );
+                }
+        );
+
+        GLFW.glfwSetCursorPosCallback(
+                window,
+                (w, x, y) -> mapInput.onMouseMove(x, y, w)
+        );
+
+        GLFW.glfwSetScrollCallback(
+                window,
+                (w, xoff, yoff) -> {
+                    double[] mx = new double[1];
+                    double[] my = new double[1];
+                    GLFW.glfwGetCursorPos(w, mx, my);
+
+                    mapInput.onScroll(
+                            yoff,
+                            w,
+                            mx[0],
+                            my[0]
+                    );
+                }
+        );
+
+        // =================================================
+        // GAME INIT
+        // =================================================
+        GameInit.init();
+
+        World world = new World(GameInit.getArmyService());
+
+        // ✅ IMPORTANT : injecter les states dans le World
+        world.setStatesMap(states);
+
+        GameContext.setWorld(world);
+
+        DiplomaticActionService.loadAll();
+
+        // =================================================
+        // COUNTRY SELECTION
+        // =================================================
+        CountrySelectionController.start(countryList, mapPanel);
+        GameStateManager.set(GameState.COUNTRY_SELECTION);
+        GuiManager.open("country_selection");
+
+        // =================================================
+        // TIME SYSTEM
+        // =================================================
+        GameTime gameTime = new GameTime();
+        TimeEngine timeEngine = new TimeEngine(gameTime);
+        GameContext.setTimeEngine(timeEngine);
+
+        TimeInputController timeInput =
+                new TimeInputController(timeEngine);
+
+        new Thread(timeEngine, "TimeEngine").start();
+
+        // =================================================
+        // MAIN LOOP
+        // =================================================
+        GameState previousState = GameStateManager.get();
+
+        while (!GLFW.glfwWindowShouldClose(window)) {
+
+            GLFW.glfwPollEvents();
+
+            // -------------------------
+            // UPDATE
+            // -------------------------
+            timeInput.update(window);
+            TimeGuiController.update(timeEngine);
+
+            if (GameStateManager.get() == GameState.IN_GAME) {
+                TopBarGuiController.update();
+                PoliticalGuiController.update();
+                DiplomacyGuiController.update();
+                MarketGuiController.update();
+            }
+
+            GuiManager.update(window);
+            mapInput.update(window);
+            mapPanel.update(window);
+            StateOverlayController.update();
+
+            // -------------------------
+            // GUI ACTION DISPATCH
+            // -------------------------
+            Set<String> clicked =
+                    GuiContext.consumeClickedButtons();
+
+            GuiActionDispatcher.update(clicked);
+            GuiContext.resetFrameInput();
+
+            // -------------------------
+            // GAME STATE TRANSITIONS
+            // -------------------------
+            GameState currentState = GameStateManager.get();
+            if (previousState != currentState) {
+
+                if (previousState == GameState.COUNTRY_SELECTION
+                        && currentState == GameState.IN_GAME) {
+
+                    GuiManager.close();
+                    GuiManager.openPersistent("topbar");
+                    GuiManager.openPersistent("timebar");
+
+                    InGameInitializer.init();
+
+                    CharacterAssignmentService.initForCountry(
+                            GameContext.getPlayerCountry().getData()
+                    );
+                }
+
+                previousState = currentState;
+            }
+
+            // -------------------------
+            // RENDER
+            // -------------------------
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+
+            mapPanel.render(window);
+
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(
+                    GL11.GL_SRC_ALPHA,
+                    GL11.GL_ONE_MINUS_SRC_ALPHA
+            );
+
+            GL11.glMatrixMode(GL11.GL_PROJECTION);
+            GL11.glLoadIdentity();
+            GL11.glOrtho(
+                    0,
+                    GuiManager.getWindowWidth(),
+                    GuiManager.getWindowHeight(),
+                    0,
+                    -1,
+                    1
+            );
+
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+            GL11.glLoadIdentity();
+
+            if (GameContext.getFlag("debug_red_filter")) {
+                ScreenOverlayRenderer.drawRedFilter(
+                        GuiManager.getWindowWidth(),
+                        GuiManager.getWindowHeight()
+                );
+            }
+
+            GuiManager.render();
+            GuiManager.renderNanoVG();
+
+            double[] mx = new double[1];
+            double[] my = new double[1];
+            GLFW.glfwGetCursorPos(window, mx, my);
+
+            if (!GuiManager.isMouseOverGui(window, mx[0], my[0])) {
+                StateInfoPanel.render(
+                        (float) mx[0],
+                        (float) my[0],
+                        mapPanel.getHoveredState(),
+                        mapPanel.getHoveredCanton(),
+                        GuiManager.getWindowWidth(),
+                        GuiManager.getWindowHeight()
+                );
+            }
+
+            GLFW.glfwSwapBuffers(window);
+        }
+
+        // =================================================
+        // CLEANUP
+        // =================================================
+        timeEngine.stop();
+        NanoVGRenderer.cleanup();
+        GLFW.glfwDestroyWindow(window);
+        GLFW.glfwTerminate();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\CantonCenterCalculator.java
+=================================================
+
+package fr.example.map;
+
+import java.awt.image.BufferedImage;
+import java.util.HashMap;
+import java.util.Map;
+
+public class CantonCenterCalculator {
+
+    public static Map<Integer, float[]> computeCenters(
+            BufferedImage image,
+            Map<Integer, Integer> rgbToCantonId
+    ) {
+        Map<Integer, long[]> acc = new HashMap<>();
+        Map<Integer, Integer> count = new HashMap<>();
+
+        int w = image.getWidth();
+        int h = image.getHeight();
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+
+                int rgb = image.getRGB(x, y) & 0xFFFFFF;
+                Integer id = rgbToCantonId.get(rgb);
+                if (id == null) continue;
+
+                acc.computeIfAbsent(id, k -> new long[2]);
+                acc.get(id)[0] += x;
+                acc.get(id)[1] += y;
+                count.put(id, count.getOrDefault(id, 0) + 1);
+            }
+        }
+
+        Map<Integer, float[]> centers = new HashMap<>();
+        for (int id : acc.keySet()) {
+            long[] s = acc.get(id);
+            int c = count.get(id);
+            centers.put(id, new float[]{
+                    s[0] / (float) c,
+                    s[1] / (float) c
+            });
+        }
+
+        return centers;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\CantonPixelsProvider.java
+=================================================
+
+package fr.example.map;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * ADAPTER:
+ * - te donne les pixels fill d’un canton
+ * - te donne la liste de cantons à traiter
+ *
+ * Branche ça sur ton cache actuel (celui que tu utilises déjà pour le highlight des cantons).
+ */
+public final class CantonPixelsProvider {
+
+    private CantonPixelsProvider() {}
+
+    /**
+     * Pixels (x,y) du fill du canton.
+     * Format: List<int[]> où int[]{x,y}
+     */
+    public static List<int[]> getFillPixels(String cantonId) {
+        // TODO: branche sur ton cache pixels cantons
+        return Collections.emptyList();
+    }
+
+    /**
+     * Liste de cantons à colorer.
+     * Au début tu peux renvoyer "tous les cantons chargés".
+     */
+    public static List<String> getAllCantonIdsForOverlay() {
+        // TODO: branche sur ton registry cantons
+        return Collections.emptyList();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonBorderCache.java
+=================================================
+
+package fr.example.map.cantons;
+
+import java.util.*;
+
+/**
+ * CantonBorderCache — données chargées en mémoire depuis cantons_border_cache.bin
+ *
+ * Contient:
+ * - bounds : cantonId -> {minX,minY,maxX,maxY}
+ * - fillRuns : cantonId -> runs (y,x0,x1)
+ * - borderRuns : cantonId -> runs frontière (y,x0,x1)
+ * - neighbors : cantonId -> set cantonId voisins 4-voisins
+ */
+public final class CantonBorderCache {
+
+    public static final class Run {
+        public final int y;
+        public final int x0;
+        public final int x1;
+        public Run(int y, int x0, int x1) {
+            this.y = y;
+            this.x0 = x0;
+            this.x1 = x1;
+        }
+    }
+
+    public static final class Rect {
+        public final int minX, minY, maxX, maxY;
+        public Rect(int minX, int minY, int maxX, int maxY) {
+            this.minX = minX;
+            this.minY = minY;
+            this.maxX = maxX;
+            this.maxY = maxY;
+        }
+        public boolean valid() { return minX <= maxX && minY <= maxY; }
+        public int w() { return maxX - minX + 1; }
+        public int h() { return maxY - minY + 1; }
+    }
+
+    private final int width;
+    private final int height;
+    private final long bmpCrc32;
+
+    private final Map<Integer, Rect> bounds;
+    private final Map<Integer, List<Run>> fillRuns;
+    private final Map<Integer, List<Run>> borderRuns;
+    private final Map<Integer, Set<Integer>> neighbors;
+
+    public CantonBorderCache(
+            int width,
+            int height,
+            long bmpCrc32,
+            Map<Integer, Rect> bounds,
+            Map<Integer, List<Run>> fillRuns,
+            Map<Integer, List<Run>> borderRuns,
+            Map<Integer, Set<Integer>> neighbors
+    ) {
+        this.width = width;
+        this.height = height;
+        this.bmpCrc32 = bmpCrc32;
+
+        this.bounds = (bounds != null) ? bounds : new HashMap<>();
+        this.fillRuns = (fillRuns != null) ? fillRuns : new HashMap<>();
+        this.borderRuns = (borderRuns != null) ? borderRuns : new HashMap<>();
+        this.neighbors = (neighbors != null) ? neighbors : new HashMap<>();
+    }
+
+    public int getWidth() { return width; }
+    public int getHeight() { return height; }
+    public long getBmpCrc32() { return bmpCrc32; }
+
+    public Map<Integer, Rect> getBounds() { return bounds; }
+    public Map<Integer, List<Run>> getFillRuns() { return fillRuns; }
+    public Map<Integer, List<Run>> getBorderRuns() { return borderRuns; }
+    public Map<Integer, Set<Integer>> getNeighbors() { return neighbors; }
+
+    public List<Run> getFillRuns(int cantonId) {
+        List<Run> r = fillRuns.get(cantonId);
+        return (r == null) ? Collections.emptyList() : r;
+    }
+
+    public Rect getBounds(int cantonId) {
+        return bounds.get(cantonId);
+    }
+
+    public Set<Integer> getNeighbors(int cantonId) {
+        Set<Integer> s = neighbors.get(cantonId);
+        return (s == null) ? Collections.emptySet() : s;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonBorderCacheBuilder.java
+=================================================
+
+package fr.example.map.cantons;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.CRC32;
+
+/**
+ * CantonBorderCacheBuilder — génère cantons_border_cache.bin à partir de cantons.bmp + cantons.csv
+ *
+ * IMPORTANT: logique réutilisable par le runtime (pas un tool standalone).
+ */
+public final class CantonBorderCacheBuilder {
+
+    private CantonBorderCacheBuilder() {}
+
+    // Format header
+    public static final int MAGIC = 0x43434E54; // "CCNT"
+    public static final int VERSION = 1;
+
+    private static final class RectAcc {
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        void add(int x, int y) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+        boolean valid() { return minX <= maxX && minY <= maxY; }
+    }
+
+    public static void buildAndWriteCache(
+            Path cantonBmp,
+            Path cantonsCsv,
+            Path outFile
+    ) throws Exception {
+
+        if (!Files.exists(cantonBmp)) throw new FileNotFoundException("Missing BMP: " + cantonBmp);
+        if (!Files.exists(cantonsCsv)) throw new FileNotFoundException("Missing CSV: " + cantonsCsv);
+
+        Map<Integer, Integer> rgbToCanton = loadRgbToCanton(cantonsCsv);
+        if (rgbToCanton.isEmpty()) throw new IllegalStateException("rgbToCanton empty (csv parse failed?)");
+
+        byte[] bmpBytes = Files.readAllBytes(cantonBmp);
+        long crc32 = crc32(bmpBytes);
+
+        BufferedImage img = ImageIO.read(cantonBmp.toFile());
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        // cantonId per pixel
+        int[] cid = new int[w * h];
+        Arrays.fill(cid, -1);
+
+        Map<Integer, RectAcc> boundsAcc = new HashMap<>();
+
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                int rgb = img.getRGB(x, y) & 0xFFFFFF;
+                Integer c = rgbToCanton.get(rgb);
+                int id = (c == null) ? -1 : c;
+                cid[row + x] = id;
+
+                if (id > 0) {
+                    RectAcc ra = boundsAcc.computeIfAbsent(id, k -> new RectAcc());
+                    ra.add(x, y);
+                }
+            }
+        }
+
+        Map<Integer, List<CantonBorderCache.Run>> fillRuns = new HashMap<>();
+        Map<Integer, List<CantonBorderCache.Run>> borderRuns = new HashMap<>();
+        Map<Integer, Set<Integer>> neighbors = new HashMap<>();
+
+        // Fill runs (RLE)
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+
+            int runId = -1;
+            int runStart = -1;
+
+            for (int x = 0; x < w; x++) {
+                int id = cid[row + x];
+
+                if (id != runId) {
+                    if (runId > 0 && runStart != -1) {
+                        fillRuns.computeIfAbsent(runId, k -> new ArrayList<>())
+                                .add(new CantonBorderCache.Run(y, runStart, x - 1));
+                    }
+                    runId = id;
+                    runStart = (id > 0) ? x : -1;
+                }
+            }
+
+            if (runId > 0 && runStart != -1) {
+                fillRuns.computeIfAbsent(runId, k -> new ArrayList<>())
+                        .add(new CantonBorderCache.Run(y, runStart, w - 1));
+            }
+        }
+
+        // Border mask + neighbors (4-voisins)
+        boolean[] borderMask = new boolean[w * h];
+
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                int id = cid[row + x];
+                if (id <= 0) continue;
+
+                int n = (y > 0)     ? cid[(y - 1) * w + x] : -1;
+                int s = (y < h - 1) ? cid[(y + 1) * w + x] : -1;
+                int e = (x < w - 1) ? cid[row + (x + 1)]   : -1;
+                int w2= (x > 0)    ? cid[row + (x - 1)]   : -1;
+
+                boolean border = (n != id || s != id || e != id || w2 != id);
+                borderMask[row + x] = border;
+
+                // voisins
+                if (n > 0 && n != id) addNeighbor(neighbors, id, n);
+                if (s > 0 && s != id) addNeighbor(neighbors, id, s);
+                if (e > 0 && e != id) addNeighbor(neighbors, id, e);
+                if (w2> 0 && w2!= id) addNeighbor(neighbors, id, w2);
+            }
+        }
+
+        // Border runs (RLE sur borderMask)
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+
+            int runId = -1;
+            int runStart = -1;
+
+            for (int x = 0; x < w; x++) {
+                int id = cid[row + x];
+                boolean border = (id > 0) && borderMask[row + x];
+                int effective = border ? id : -1;
+
+                if (effective != runId) {
+                    if (runId > 0 && runStart != -1) {
+                        borderRuns.computeIfAbsent(runId, k -> new ArrayList<>())
+                                .add(new CantonBorderCache.Run(y, runStart, x - 1));
+                    }
+                    runId = effective;
+                    runStart = (effective > 0) ? x : -1;
+                }
+            }
+
+            if (runId > 0 && runStart != -1) {
+                borderRuns.computeIfAbsent(runId, k -> new ArrayList<>())
+                        .add(new CantonBorderCache.Run(y, runStart, w - 1));
+            }
+        }
+
+        Map<Integer, CantonBorderCache.Rect> bounds = new HashMap<>();
+        for (var e : boundsAcc.entrySet()) {
+            RectAcc ra = e.getValue();
+            if (ra != null && ra.valid()) {
+                bounds.put(e.getKey(), new CantonBorderCache.Rect(ra.minX, ra.minY, ra.maxX, ra.maxY));
+            }
+        }
+
+        // write cache
+        Files.createDirectories(outFile.getParent());
+        writeCache(outFile, w, h, crc32, bounds, fillRuns, borderRuns, neighbors);
+
+        System.out.println("[CANTON][CACHE] built OK -> " + outFile.toAbsolutePath()
+                + " cantons=" + bounds.size()
+                + " bmp=" + w + "x" + h
+                + " crc32=" + Long.toHexString(crc32));
+    }
+
+    // =================================================
+    // IO: write
+    // =================================================
+    private static void writeCache(
+            Path out,
+            int w,
+            int h,
+            long crc32,
+            Map<Integer, CantonBorderCache.Rect> bounds,
+            Map<Integer, List<CantonBorderCache.Run>> fillRuns,
+            Map<Integer, List<CantonBorderCache.Run>> borderRuns,
+            Map<Integer, Set<Integer>> neighbors
+    ) throws IOException {
+
+        List<Integer> ids = new ArrayList<>(bounds.keySet());
+        Collections.sort(ids);
+
+        try (DataOutputStream dos = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(out)))) {
+
+            dos.writeInt(MAGIC);
+            dos.writeInt(VERSION);
+            dos.writeInt(w);
+            dos.writeInt(h);
+            dos.writeLong(crc32);
+            dos.writeInt(ids.size());
+
+            for (int id : ids) {
+                CantonBorderCache.Rect b = bounds.get(id);
+                if (b == null || !b.valid()) continue;
+
+                dos.writeInt(id);
+                dos.writeInt(b.minX);
+                dos.writeInt(b.minY);
+                dos.writeInt(b.maxX);
+                dos.writeInt(b.maxY);
+
+                List<CantonBorderCache.Run> fr = fillRuns.get(id);
+                if (fr == null) fr = Collections.emptyList();
+                dos.writeInt(fr.size());
+                for (CantonBorderCache.Run r : fr) {
+                    dos.writeInt(r.y);
+                    dos.writeInt(r.x0);
+                    dos.writeInt(r.x1);
+                }
+
+                List<CantonBorderCache.Run> br = borderRuns.get(id);
+                if (br == null) br = Collections.emptyList();
+                dos.writeInt(br.size());
+                for (CantonBorderCache.Run r : br) {
+                    dos.writeInt(r.y);
+                    dos.writeInt(r.x0);
+                    dos.writeInt(r.x1);
+                }
+
+                Set<Integer> nb = neighbors.get(id);
+                if (nb == null) nb = Collections.emptySet();
+                List<Integer> nbl = new ArrayList<>(nb);
+                Collections.sort(nbl);
+                dos.writeInt(nbl.size());
+                for (int v : nbl) dos.writeInt(v);
+            }
+        }
+    }
+
+    // =================================================
+    // CSV parse: rgb->canton
+    // =================================================
+    private static Map<Integer, Integer> loadRgbToCanton(Path csv) throws IOException {
+        Map<Integer, Integer> out = new HashMap<>();
+
+        List<String> lines = Files.readAllLines(csv, StandardCharsets.UTF_8);
+        for (String line : lines) {
+            if (line == null) continue;
+            String t = line.trim();
+            if (t.isEmpty() || t.startsWith("#") || t.startsWith("//")) continue;
+
+            String low = t.toLowerCase(Locale.ROOT);
+            if (low.startsWith("id") || low.startsWith("id_du_canton")) continue;
+
+            String[] p = t.split(";");
+            if (p.length < 4) continue;
+
+            Integer id = parseIntSafe(p[0]);
+            Integer r  = parseIntSafe(p[1]);
+            Integer g  = parseIntSafe(p[2]);
+            Integer b  = parseIntSafe(p[3]);
+            if (id == null || r == null || g == null || b == null) continue;
+            if (id <= 0) continue;
+
+            int rgb = ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+            out.put(rgb, id);
+        }
+
+        return out;
+    }
+
+    private static Integer parseIntSafe(String s) {
+        try {
+            if (s == null) return null;
+            return Integer.parseInt(s.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static long crc32(byte[] data) {
+        CRC32 c = new CRC32();
+        c.update(data);
+        return c.getValue();
+    }
+
+    private static void addNeighbor(Map<Integer, Set<Integer>> neighbors, int a, int b) {
+        neighbors.computeIfAbsent(a, k -> new HashSet<>()).add(b);
+        neighbors.computeIfAbsent(b, k -> new HashSet<>()).add(a);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonBorderCacheService.java
+=================================================
+
+package fr.example.map.cantons;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.CRC32;
+
+/**
+ * CantonBorderCacheService — COS WM
+ *
+ * RUNTIME RULE:
+ * - Au démarrage, on appelle ensureCacheLoaded()
+ * - Si le fichier cache n'existe pas ou ne match pas le BMP -> rebuild + load
+ * - Ensuite MapPanel/Renderer récupèrent les runs/bounds depuis get()
+ */
+public final class CantonBorderCacheService {
+
+    private CantonBorderCacheService() {}
+
+    private static final Path BMP =
+            Paths.get("resources_ldn", "map", "cantons", "cantons.bmp");
+
+    private static final Path CSV_A =
+            Paths.get("resources_ldn", "map", "cantons", "cantons.csv");
+
+    private static final Path CSV_B =
+            Paths.get("resources_ldn", "map", "cantons.csv");
+
+    private static final Path CACHE =
+            Paths.get("resources_ldn", "map", "cantons", "cantons_border_cache.bin");
+
+    private static volatile CantonBorderCache LOADED = null;
+
+    // =================================================
+    // PUBLIC API
+    // =================================================
+
+    /** Appel unique conseillé au démarrage. Safe si appelé plusieurs fois. */
+    public static void ensureCacheLoaded() {
+        if (LOADED != null) return;
+
+        synchronized (CantonBorderCacheService.class) {
+            if (LOADED != null) return;
+
+            try {
+                LOADED = loadOrRebuild();
+            } catch (Exception e) {
+                System.err.println("[CANTON][CACHE] ensureCacheLoaded FAILED: " + e.getMessage());
+                e.printStackTrace();
+                LOADED = emptyFallback();
+            }
+        }
+    }
+
+    public static CantonBorderCache get() {
+        ensureCacheLoaded();
+        return LOADED;
+    }
+
+    /** Tool/Debug: rebuild même si le cache existe. */
+    public static void forceRebuild() {
+        synchronized (CantonBorderCacheService.class) {
+            try {
+                rebuildCacheFile();
+                LOADED = readCacheFile(CACHE, currentBmpCrc32());
+                System.out.println("[CANTON][CACHE] forceRebuild OK");
+            } catch (Exception e) {
+                System.err.println("[CANTON][CACHE] forceRebuild FAILED: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // =================================================
+    // INTERNAL
+    // =================================================
+
+    private static CantonBorderCache loadOrRebuild() throws Exception {
+
+        if (!Files.exists(BMP)) {
+            System.err.println("[CANTON][CACHE] Missing BMP: " + BMP.toAbsolutePath());
+            return emptyFallback();
+        }
+
+        long crc = currentBmpCrc32();
+
+        // cache absent => rebuild
+        if (!Files.exists(CACHE)) {
+            System.out.println("[CANTON][CACHE] Missing cache -> rebuild");
+            rebuildCacheFile();
+            return readCacheFile(CACHE, crc);
+        }
+
+        // cache présent -> tente lecture + validation CRC/size
+        CantonBorderCache cached = tryReadCacheValidated(CACHE, crc);
+        if (cached != null) {
+            System.out.println("[CANTON][CACHE] cache OK (crc=" + Long.toHexString(crc) + ")");
+            return cached;
+        }
+
+        // sinon rebuild
+        System.out.println("[CANTON][CACHE] cache invalid/outdated -> rebuild");
+        rebuildCacheFile();
+        return readCacheFile(CACHE, crc);
+    }
+
+    private static void rebuildCacheFile() throws Exception {
+        Path csv = Files.exists(CSV_A) ? CSV_A : CSV_B;
+        if (!Files.exists(csv)) {
+            throw new FileNotFoundException("[CANTON][CACHE] Missing CSV: " + csv.toAbsolutePath());
+        }
+        CantonBorderCacheBuilder.buildAndWriteCache(BMP, csv, CACHE);
+    }
+
+    private static CantonBorderCache tryReadCacheValidated(Path file, long expectedCrc) {
+        try {
+            CantonBorderCache c = readCacheFile(file, expectedCrc);
+            if (c == null) return null;
+
+            // validation basique: crc + dims non nulles
+            if (c.getBmpCrc32() != expectedCrc) return null;
+            if (c.getWidth() <= 0 || c.getHeight() <= 0) return null;
+
+            return c;
+
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static CantonBorderCache readCacheFile(Path file, long expectedCrc) throws Exception {
+
+        if (!Files.exists(file)) return null;
+
+        try (DataInputStream dis = new DataInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
+
+            int magic = dis.readInt();
+            int version = dis.readInt();
+            if (magic != CantonBorderCacheBuilder.MAGIC) {
+                System.err.println("[CANTON][CACHE] bad magic");
+                return null;
+            }
+            if (version != CantonBorderCacheBuilder.VERSION) {
+                System.err.println("[CANTON][CACHE] bad version=" + version);
+                return null;
+            }
+
+            int w = dis.readInt();
+            int h = dis.readInt();
+            long crc = dis.readLong();
+            int count = dis.readInt();
+
+            if (crc != expectedCrc) {
+                return null;
+            }
+
+            Map<Integer, CantonBorderCache.Rect> bounds = new HashMap<>();
+            Map<Integer, List<CantonBorderCache.Run>> fillRuns = new HashMap<>();
+            Map<Integer, List<CantonBorderCache.Run>> borderRuns = new HashMap<>();
+            Map<Integer, Set<Integer>> neighbors = new HashMap<>();
+
+            for (int i = 0; i < count; i++) {
+                int id = dis.readInt();
+
+                int minX = dis.readInt();
+                int minY = dis.readInt();
+                int maxX = dis.readInt();
+                int maxY = dis.readInt();
+
+                bounds.put(id, new CantonBorderCache.Rect(minX, minY, maxX, maxY));
+
+                int fillN = dis.readInt();
+                List<CantonBorderCache.Run> fr = new ArrayList<>(Math.max(0, fillN));
+                for (int k = 0; k < fillN; k++) {
+                    int y = dis.readInt();
+                    int x0 = dis.readInt();
+                    int x1 = dis.readInt();
+                    fr.add(new CantonBorderCache.Run(y, x0, x1));
+                }
+                fillRuns.put(id, fr);
+
+                int borderN = dis.readInt();
+                List<CantonBorderCache.Run> br = new ArrayList<>(Math.max(0, borderN));
+                for (int k = 0; k < borderN; k++) {
+                    int y = dis.readInt();
+                    int x0 = dis.readInt();
+                    int x1 = dis.readInt();
+                    br.add(new CantonBorderCache.Run(y, x0, x1));
+                }
+                borderRuns.put(id, br);
+
+                int nbN = dis.readInt();
+                Set<Integer> nb = new HashSet<>();
+                for (int k = 0; k < nbN; k++) nb.add(dis.readInt());
+                neighbors.put(id, nb);
+            }
+
+            return new CantonBorderCache(w, h, crc, bounds, fillRuns, borderRuns, neighbors);
+        }
+    }
+
+    private static long currentBmpCrc32() throws Exception {
+        byte[] bytes = Files.readAllBytes(BMP);
+        CRC32 c = new CRC32();
+        c.update(bytes);
+        return c.getValue();
+    }
+
+    private static CantonBorderCache emptyFallback() {
+        return new CantonBorderCache(
+                0, 0, 0L,
+                new HashMap<>(),
+                new HashMap<>(),
+                new HashMap<>(),
+                new HashMap<>()
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonData.java
+=================================================
+
+package fr.example.map.cantons;
+
+public final class CantonData {
+
+    private final int id;
+    private final int r;
+    private final int g;
+    private final int b;
+    private final String name;
+    private final CantonType type;
+
+    public CantonData(int id, int r, int g, int b, String name, CantonType type) {
+        this.id = id;
+        this.r = r;
+        this.g = g;
+        this.b = b;
+        this.name = name == null ? "" : name;
+        this.type = type == null ? CantonType.LAND : type;
+    }
+
+    public int getId() { return id; }
+    public int getR() { return r; }
+    public int getG() { return g; }
+    public int getB() { return b; }
+    public String getName() { return name; }
+    public CantonType getType() { return type; }
+    public boolean isOcean() { return type.isOcean(); }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonDistributionEntry.java
+=================================================
+
+// file: src/main/java/fr/example/map/cantons/CantonDistributionEntry.java
+package fr.example.map.cantons;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * CantonDistributionEntry
+ * - resources: gisements / production potentielle locale
+ * - buildings: levels locaux
+ */
+public class CantonDistributionEntry {
+
+    private Map<String, Long> resources = new HashMap<>();
+    private Map<String, Long> buildings = new HashMap<>();
+
+    public Map<String, Long> getResources() {
+        return resources == null ? Collections.emptyMap() : resources;
+    }
+
+    public void setResources(Map<String, Long> resources) {
+        this.resources = (resources != null) ? new HashMap<>(resources) : new HashMap<>();
+    }
+
+    // dans CantonDistributionEntry
+    private int cantonId;
+
+    public int getCantonId() { return cantonId; }
+    public void setCantonId(int cantonId) { this.cantonId = cantonId; }
+
+    /** ✅ mutable interne pour runtime write */
+    public Map<String, Long> getBuildingsMutable() {
+        if (buildings == null) buildings = new HashMap<>();
+        return buildings;
+    }
+
+
+    public Map<String, Long> getBuildings() {
+        return buildings == null ? Collections.emptyMap() : buildings;
+    }
+
+    public void setBuildings(Map<String, Long> buildings) {
+        this.buildings = (buildings != null) ? new HashMap<>(buildings) : new HashMap<>();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonDistributionFile.java
+=================================================
+
+package fr.example.map.cantons;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Wrapper JSON :
+ * {
+ *   "cantons": {
+ *     "1": { "resources": {...}, "buildings": {...} },
+ *     "2": { ... }
+ *   }
+ * }
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public final class CantonDistributionFile {
+
+    /** key = cantonId sous forme string dans le JSON */
+    private Map<String, CantonDistributionEntry> cantons = new LinkedHashMap<>();
+
+    public Map<String, CantonDistributionEntry> getCantons() {
+        return cantons == null ? Collections.emptyMap() : cantons;
+    }
+
+    public void setCantons(Map<String, CantonDistributionEntry> cantons) {
+        this.cantons = (cantons != null) ? cantons : new LinkedHashMap<>();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonDistributionService.java
+=================================================
+
+// file: src/main/java/fr/example/map/cantons/CantonDistributionService.java
+package fr.example.map.cantons;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.map.State;
+
+import java.io.File;
+import java.util.*;
+
+/**
+ * Service global (simple) pour :
+ * - charger cantons_distribution.json
+ * - obtenir resources/buildings par canton
+ * - agréger pour un State (somme des cantons)
+ *
+ * 🔒 Objectif : migration sans casser l'API State.getResource/getBuilding.
+ */
+public final class CantonDistributionService {
+
+    private static final String FILE =
+            "resources_ldn/map/cantons/cantons_distribution.json";
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    /** cantonId -> entry */
+    private static final Map<Integer, CantonDistributionEntry> DATA =
+            new HashMap<>();
+
+    private static volatile boolean loaded = false;
+
+    private CantonDistributionService() {}
+
+    // =================================================
+    // LOAD
+    // =================================================
+    public static void loadAll() {
+
+        DATA.clear();
+        loaded = false;
+
+        File f = new File(FILE);
+        if (!f.exists()) {
+            System.err.println("[CANTONS][DIST] Missing file: " + FILE);
+            return;
+        }
+
+        try {
+            CantonDistributionFile wrapper =
+                    MAPPER.readValue(f, CantonDistributionFile.class);
+
+            if (wrapper == null || wrapper.getCantons() == null || wrapper.getCantons().isEmpty()) {
+                System.out.println("[CANTONS][DIST] Loaded 0 cantons (empty file)");
+                loaded = true; // fichier ok mais vide
+                return;
+            }
+
+            for (var e : wrapper.getCantons().entrySet()) {
+                String key = e.getKey();
+                CantonDistributionEntry entry = e.getValue();
+                if (key == null || key.isBlank() || entry == null) continue;
+
+                try {
+                    int id = Integer.parseInt(key.trim());
+                    DATA.put(id, entry);
+                } catch (NumberFormatException nfe) {
+                    System.err.println("[CANTONS][DIST] Skip invalid canton key: " + key);
+                }
+            }
+
+            loaded = true;
+            System.out.println("[CANTONS][DIST] Loaded cantons=" + DATA.size());
+
+        } catch (Exception ex) {
+            System.err.println("[CANTONS][DIST] Failed to load " + FILE);
+            ex.printStackTrace();
+        }
+    }
+
+    private static void ensureLoaded() {
+        if (!loaded) loadAll();
+    }
+
+    public static boolean isLoaded() {
+        // loaded peut être true même si fichier vide => ok, mais DATA peut être vide
+        return loaded;
+    }
+
+    /** ✅ utile pour tes systèmes (construction, caches, etc.) */
+    public static Set<Integer> getAllCantonIds() {
+        ensureLoaded();
+        if (DATA.isEmpty()) return Collections.emptySet();
+        return Collections.unmodifiableSet(DATA.keySet());
+    }
+
+    // =================================================
+    // ACCESS CANTON
+    // =================================================
+    public static CantonDistributionEntry getEntry(int cantonId) {
+        ensureLoaded();
+        return DATA.get(cantonId);
+    }
+
+    // ✅ API attendue par ProductionService (read-only snapshot)
+    public static Map<String, Long> getBuildingsSnapshot(int cantonId) {
+        ensureLoaded();
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return Collections.emptyMap();
+        Map<String, Long> b = e.getBuildings();
+        if (b == null || b.isEmpty()) return Collections.emptyMap();
+        return Collections.unmodifiableMap(new HashMap<>(b));
+    }
+
+    public static Map<String, Long> getResourcesSnapshot(int cantonId) {
+        ensureLoaded();
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return Collections.emptyMap();
+        Map<String, Long> r = e.getResources();
+        if (r == null || r.isEmpty()) return Collections.emptyMap();
+        return Collections.unmodifiableMap(new HashMap<>(r));
+    }
+
+    public static long getCantonResource(int cantonId, String resourceId) {
+        ensureLoaded();
+        if (resourceId == null || resourceId.isBlank()) return 0L;
+
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return 0L;
+
+        Map<String, Long> res = e.getResources();
+        if (res == null || res.isEmpty()) return 0L;
+
+        Long v = res.get(resourceId);
+        return v == null ? 0L : Math.max(0L, v);
+    }
+
+    public static long getCantonBuilding(int cantonId, String buildingId) {
+        ensureLoaded();
+        if (buildingId == null || buildingId.isBlank()) return 0L;
+
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return 0L;
+
+        Map<String, Long> b = e.getBuildings();
+        if (b == null || b.isEmpty()) return 0L;
+
+        Long v = b.get(buildingId);
+        return v == null ? 0L : Math.max(0L, v);
+    }
+
+    /** ✅ Toujours non-null (map interne protégée) */
+    public static Map<String, Long> getCantonResources(int cantonId) {
+        ensureLoaded();
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return Collections.emptyMap();
+        Map<String, Long> r = e.getResources();
+        if (r == null || r.isEmpty()) return Collections.emptyMap();
+        return r;
+    }
+
+    /** ✅ Toujours non-null (map interne protégée) */
+    public static Map<String, Long> getCantonBuildings(int cantonId) {
+        ensureLoaded();
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return Collections.emptyMap();
+        Map<String, Long> b = e.getBuildings();
+        if (b == null || b.isEmpty()) return Collections.emptyMap();
+        return b;
+    }
+
+    /** ✅ total “slots occupés” (somme des niveaux de buildings) */
+    public static int getTotalBuildingsInCanton(int cantonId) {
+        ensureLoaded();
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) return 0;
+
+        Map<String, Long> b = e.getBuildings();
+        if (b == null || b.isEmpty()) return 0;
+
+        long sum = 0;
+        for (Long v : b.values()) {
+            if (v == null) continue;
+            sum += Math.max(0L, v);
+        }
+        if (sum <= 0) return 0;
+        if (sum > Integer.MAX_VALUE) return Integer.MAX_VALUE;
+        return (int) sum;
+    }
+
+    // =================================================
+    // AGGREGATION STATE (somme cantons)
+    // =================================================
+    public static Map<String, Long> aggregateResourcesForState(State state) {
+        ensureLoaded();
+        if (state == null || state.isOcean()) return Collections.emptyMap();
+
+        Map<String, Long> out = new HashMap<>();
+
+        for (Integer cid : state.getCantons()) {
+            if (cid == null) continue;
+
+            CantonDistributionEntry e = DATA.get(cid);
+            if (e == null) continue;
+
+            Map<String, Long> res = e.getResources();
+            if (res == null || res.isEmpty()) continue;
+
+            for (var it : res.entrySet()) {
+                String k = it.getKey();
+                long v = it.getValue() == null ? 0L : Math.max(0L, it.getValue());
+                if (k == null || k.isBlank() || v <= 0) continue;
+
+                out.put(k, out.getOrDefault(k, 0L) + v);
+            }
+        }
+
+        return out;
+    }
+
+    // =================================================
+// RUNTIME WRITE API (in-memory)
+// =================================================
+
+    /**
+     * Ajoute un bâtiment au canton (runtime).
+     * - Ne sauvegarde pas le JSON sur disque (tu pourras faire un save plus tard)
+     * - Garantit buildings map non-null
+     */
+    public static void addBuildingRuntime(int cantonId, String buildingId, long delta) {
+        if (cantonId <= 0) return;
+        if (buildingId == null || buildingId.isBlank()) return;
+        if (delta == 0) return;
+
+        ensureLoadedOrTryLoad();
+
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) {
+            // si ton jeu autorise de créer une entrée à la volée
+            e = new CantonDistributionEntry();
+            e.setCantonId(cantonId); // si tu n’as pas ce setter, supprime cette ligne
+            DATA.put(cantonId, e);
+        }
+
+        Map<String, Long> b = e.getBuildingsMutable();
+        if (b == null) {
+            b = new HashMap<>();
+            e.setBuildings(b);
+        }
+
+        String bid = buildingId.trim();
+        long cur = Math.max(0L, b.getOrDefault(bid, 0L));
+        long next = cur + delta;
+        if (next <= 0L) b.remove(bid);
+        else b.put(bid, next);
+
+        // si tu as un système de dirty UI/overlay :
+        // ConstructionMode.markOverlayDirty();
+    }
+
+    /** Optionnel mais pratique */
+    public static void setBuildingRuntime(int cantonId, String buildingId, long value) {
+        if (cantonId <= 0) return;
+        if (buildingId == null || buildingId.isBlank()) return;
+
+        ensureLoadedOrTryLoad();
+
+        CantonDistributionEntry e = DATA.get(cantonId);
+        if (e == null) {
+            e = new CantonDistributionEntry();
+            e.setCantonId(cantonId); // si pas de setter, supprime
+            DATA.put(cantonId, e);
+        }
+
+        Map<String, Long> b = e.getBuildingsMutable();
+        if (b == null) {
+            b = new HashMap<>();
+            e.setBuildings(b);
+        }
+
+        String bid = buildingId.trim();
+        long v = Math.max(0L, value);
+        if (v == 0L) b.remove(bid);
+        else b.put(bid, v);
+    }
+
+// =================================================
+// INTERNAL
+// =================================================
+
+    private static void ensureLoadedOrTryLoad() {
+        try {
+            if (!isLoaded()) loadAll();
+        } catch (Throwable ignored) {
+            // si ton service n'a pas loadAll() disponible au runtime,
+            // on laisse faire (mais DATA risque d'être vide)
+        }
+    }
+
+
+    public static Map<String, Long> aggregateBuildingsForState(State state) {
+        ensureLoaded();
+        if (state == null || state.isOcean()) return Collections.emptyMap();
+
+        Map<String, Long> out = new HashMap<>();
+
+        for (Integer cid : state.getCantons()) {
+            if (cid == null) continue;
+
+            CantonDistributionEntry e = DATA.get(cid);
+            if (e == null) continue;
+
+            Map<String, Long> b = e.getBuildings();
+            if (b == null || b.isEmpty()) continue;
+
+            for (var it : b.entrySet()) {
+                String k = it.getKey();
+                long v = it.getValue() == null ? 0L : Math.max(0L, it.getValue());
+                if (k == null || k.isBlank() || v <= 0) continue;
+
+                out.put(k, out.getOrDefault(k, 0L) + v);
+            }
+        }
+
+        return out;
+    }
+
+    public static long aggregateResourceForState(State state, String resourceId) {
+        if (resourceId == null || resourceId.isBlank()) return 0L;
+        Map<String, Long> m = aggregateResourcesForState(state);
+        return Math.max(0L, m.getOrDefault(resourceId, 0L));
+    }
+
+    public static long aggregateBuildingForState(State state, String buildingId) {
+        if (buildingId == null || buildingId.isBlank()) return 0L;
+        Map<String, Long> m = aggregateBuildingsForState(state);
+        return Math.max(0L, m.getOrDefault(buildingId, 0L));
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonLinksRenderer.java
+=================================================
+
+package fr.example.map.cantons;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.List;
+import java.util.Map;
+
+public final class CantonLinksRenderer {
+
+    private CantonLinksRenderer() {}
+
+    public static void renderLinks(
+            Map<Integer, float[]> centers,
+            List<int[]> highways,
+            List<int[]> railways,
+            List<int[]> subways
+    ) {
+        // Lignes au-dessus de la texture
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+        // 1 pixel
+        GL11.glLineWidth(1f);
+
+        // (optionnel) évite l’aspect “flou” : je conseille de laisser désactivé
+        GL11.glDisable(GL11.GL_LINE_SMOOTH);
+
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+        // Autoroutes : gris
+        drawPairs(centers, highways, 0xFF808080);
+
+        // Rails : marron
+        drawPairs(centers, railways, 0xFF6B4A2B);
+
+        // Métro : #CCC5B5
+        drawPairs(centers, subways, 0xFFCCC5B5);
+
+        // reset
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+    }
+
+    private static void drawPairs(
+            Map<Integer, float[]> centers,
+            List<int[]> pairs,
+            int argb
+    ) {
+        if (pairs == null || pairs.isEmpty()) return;
+
+        float r = ((argb >> 16) & 0xFF) / 255f;
+        float g = ((argb >> 8)  & 0xFF) / 255f;
+        float b = ( argb        & 0xFF) / 255f;
+        float a = ((argb >> 24) & 0xFF) / 255f;
+
+        GL11.glColor4f(r, g, b, a);
+
+        GL11.glBegin(GL11.GL_LINES);
+
+        for (int[] p : pairs) {
+            if (p == null || p.length < 2) continue;
+
+            float[] ca = centers.get(p[0]);
+            float[] cb = centers.get(p[1]);
+            if (ca == null || cb == null) continue;
+
+            // centres en coords map (pixels de la carte)
+            GL11.glVertex2f(ca[0], ca[1]);
+            GL11.glVertex2f(cb[0], cb[1]);
+        }
+
+        GL11.glEnd();
+    }
+}
+
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonLinksService.java
+=================================================
+
+// file: src/main/java/fr/example/map/cantons/CantonLinksService.java
+package fr.example.map.cantons;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
+import java.util.*;
+
+/**
+ * CantonLinksService — COS WM
+ *
+ * Stocke highway/railway/subway sous forme de "paths":
+ * { "paths": [ [c1,c2,c3], [c10,c11], ... ] }
+ *
+ * ✅ addHighway/addRailway/addSubway :
+ * - ajoute un segment (a,b) sous forme d'un path [a,b] (simple et sûr)
+ * - évite les doublons (a,b) déjà présent (ordre indifférent)
+ *
+ * ✅ saveAll() écrit les 3 fichiers.
+ */
+public final class CantonLinksService {
+
+    private static final String HIGHWAY_JSON = "resources_ldn/map/cantons/highway.json";
+    private static final String RAILWAY_JSON = "resources_ldn/map/cantons/railway.json";
+    private static final String SUBWAY_JSON  = "resources_ldn/map/cantons/subway.json";
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    private static volatile boolean loaded = false;
+
+    private static final List<List<Integer>> highways = new ArrayList<>();
+    private static final List<List<Integer>> railways  = new ArrayList<>();
+    private static final List<List<Integer>> subways   = new ArrayList<>();
+
+    private CantonLinksService() {}
+
+    // =================================================
+    // LOAD / SAVE
+    // =================================================
+    public static void ensureLoaded() {
+        if (loaded) return;
+        loadAll();
+    }
+
+    public static void loadAll() {
+        highways.clear();
+        railways.clear();
+        subways.clear();
+
+        loadOne(HIGHWAY_JSON, highways, "HIGHWAY");
+        loadOne(RAILWAY_JSON, railways, "RAILWAY");
+        loadOne(SUBWAY_JSON,  subways,  "SUBWAY");
+
+        loaded = true;
+    }
+
+    public static void saveAll() {
+        ensureLoaded();
+        saveOne(HIGHWAY_JSON, highways, "HIGHWAY");
+        saveOne(RAILWAY_JSON, railways, "RAILWAY");
+        saveOne(SUBWAY_JSON,  subways,  "SUBWAY");
+    }
+
+    // =================================================
+    // GETTERS (si tu en as besoin ailleurs)
+    // =================================================
+    public static List<List<Integer>> getHighwayPathsSnapshot() {
+        ensureLoaded();
+        return deepCopy(highways);
+    }
+
+    public static List<List<Integer>> getRailwayPathsSnapshot() {
+        ensureLoaded();
+        return deepCopy(railways);
+    }
+
+    public static List<List<Integer>> getSubwayPathsSnapshot() {
+        ensureLoaded();
+        return deepCopy(subways);
+    }
+
+    // =================================================
+    // ADD SEGMENTS
+    // =================================================
+    public static boolean addHighway(int a, int b) {
+        return addSegment(highways, a, b);
+    }
+
+    public static boolean addRailway(int a, int b) {
+        return addSegment(railways, a, b);
+    }
+
+    public static boolean addSubway(int a, int b) {
+        return addSegment(subways, a, b);
+    }
+
+    private static boolean addSegment(List<List<Integer>> paths, int a, int b) {
+        ensureLoaded();
+
+        if (paths == null) return false;
+        if (a <= 0 || b <= 0) return false;
+        if (a == b) return false;
+
+        // ✅ refuse doublon (a,b) ou (b,a) dans n'importe quel path
+        if (containsSegment(paths, a, b)) return false;
+
+        List<Integer> p = new ArrayList<>(2);
+        p.add(a);
+        p.add(b);
+        paths.add(p);
+        return true;
+    }
+
+    private static boolean containsSegment(List<List<Integer>> paths, int a, int b) {
+        for (List<Integer> p : paths) {
+            if (p == null || p.size() < 2) continue;
+
+            for (int i = 0; i < p.size() - 1; i++) {
+                Integer x = p.get(i);
+                Integer y = p.get(i + 1);
+                if (x == null || y == null) continue;
+
+                int xa = x;
+                int yb = y;
+
+                if ((xa == a && yb == b) || (xa == b && yb == a)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // =================================================
+    // IO helpers
+    // =================================================
+    private static void loadOne(String file, List<List<Integer>> out, String tag) {
+        File f = new File(file);
+        if (!f.exists()) {
+            System.out.println("[CANTON][LINKS][" + tag + "] Missing: " + file);
+            return;
+        }
+
+        try {
+            LinksFile wrapper = MAPPER.readValue(f, LinksFile.class);
+            if (wrapper == null || wrapper.paths == null) return;
+
+            for (List<Integer> p : wrapper.paths) {
+                if (p == null || p.size() < 2) continue;
+
+                List<Integer> clean = new ArrayList<>();
+                for (Integer v : p) {
+                    if (v == null) continue;
+                    int id = v;
+                    if (id > 0) clean.add(id);
+                }
+                if (clean.size() >= 2) out.add(clean);
+            }
+
+            System.out.println("[CANTON][LINKS][" + tag + "] loaded paths=" + out.size());
+
+        } catch (Exception e) {
+            System.err.println("[CANTON][LINKS][" + tag + "] Failed load " + file + " err=" + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private static void saveOne(String file, List<List<Integer>> paths, String tag) {
+        try {
+            LinksFile wrapper = new LinksFile();
+            wrapper.paths = (paths == null) ? new ArrayList<>() : deepCopy(paths);
+
+            MAPPER.writerWithDefaultPrettyPrinter().writeValue(new File(file), wrapper);
+
+            System.out.println("[CANTON][LINKS][" + tag + "] saved paths=" + wrapper.paths.size());
+
+        } catch (Exception e) {
+            System.err.println("[CANTON][LINKS][" + tag + "] Failed save " + file + " err=" + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private static List<List<Integer>> deepCopy(List<List<Integer>> src) {
+        if (src == null || src.isEmpty()) return Collections.emptyList();
+        List<List<Integer>> out = new ArrayList<>(src.size());
+        for (List<Integer> p : src) {
+            if (p == null) continue;
+            out.add(new ArrayList<>(p));
+        }
+        return out;
+    }
+
+    // =================================================
+    // DTO
+    // =================================================
+    private static final class LinksFile {
+        public List<List<Integer>> paths = new ArrayList<>();
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\cantons\CantonType.java
+=================================================
+
+package fr.example.map.cantons;
+
+public enum CantonType {
+    LAND,
+    OCEAN;
+
+    public static CantonType fromString(String s) {
+        if (s == null) return LAND;
+        return "ocean".equalsIgnoreCase(s.trim()) ? OCEAN : LAND;
+    }
+
+    public boolean isOcean() {
+        return this == OCEAN;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\continent\ContinentData.java
+=================================================
+
+package fr.example.map.continent;
+
+public final class ContinentData {
+
+    private final String id;
+    private final String name;
+    private final String adjective;
+    private final String color;
+
+    public ContinentData(
+            String id,
+            String name,
+            String adjective,
+            String color
+    ) {
+        this.id = id;
+        this.name = name;
+        this.adjective = adjective;
+        this.color = color;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getAdjective() {
+        return adjective;
+    }
+
+    public String getColor() {
+        return color;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\continent\ContinentService.java
+=================================================
+
+package fr.example.map.continent;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+public final class ContinentService {
+
+    private static final Map<String, ContinentData> CONTINENTS =
+            new HashMap<>();
+
+    private static boolean loaded = false;
+
+    private ContinentService() {}
+
+    public static void loadAll() {
+
+        if (loaded) return;
+
+        File file =
+                new File("resources_ldn/map/continents.json");
+
+        if (!file.exists()) {
+            throw new RuntimeException(
+                    "continents.json introuvable"
+            );
+        }
+
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(file);
+
+            JsonNode node = root.get("continents");
+            Iterator<Map.Entry<String, JsonNode>> it =
+                    node.fields();
+
+            while (it.hasNext()) {
+                Map.Entry<String, JsonNode> e = it.next();
+                JsonNode c = e.getValue();
+
+                ContinentData data =
+                        new ContinentData(
+                                c.get("id").asText(),
+                                c.get("name").asText(),
+                                c.get("adjective").asText(),
+                                c.get("color").asText()
+                        );
+
+                CONTINENTS.put(data.getId(), data);
+            }
+
+            loaded = true;
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Erreur chargement continents", e
+            );
+        }
+    }
+
+    public static ContinentData get(String id) {
+        if (!loaded) loadAll();
+        return CONTINENTS.get(id);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\Country.java
+=================================================
+
+package fr.example.map;
+
+import java.util.List;
+import java.util.Map;
+
+public class Country {
+
+    private String id;
+    private String hexa;
+    private int capital;
+    private String ruling_party;
+
+    // Liste d'identifiants de personnages
+    private List<String> characters;
+
+    // Postes activés ("yes"/absent)
+    private Map<String, String> roles;
+
+    // ---- Getters & Setters ----
+
+    public String getId() { return id; }
+    public String getHexa() { return hexa; }
+    public int getCapital() { return capital; }
+    public String getRuling_party() { return ruling_party; }
+
+    public void setId(String id) { this.id = id; }
+    public void setHexa(String hexa) { this.hexa = hexa; }
+    public void setCapital(int capital) { this.capital = capital; }
+    public void setRuling_party(String ruling_party) { this.ruling_party = ruling_party; }
+
+    public List<String> getCharacters() { return characters; }
+    public void setCharacters(List<String> characters) { this.characters = characters; }
+
+    public Map<String, String> getRoles() { return roles; }
+    public void setRoles(Map<String, String> roles) { this.roles = roles; }
+}
+
+
+=================================================
+FILE : fr\example\map\CountryLoader.java
+=================================================
+
+package fr.example.map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.File;
+
+public class CountryLoader {
+
+    private static final String RESOURCES_ROOT = "resources_ldn/countries/";
+
+    /** Lit un pays depuis un fichier JSON (legacy). */
+    public static Country loadCountry(String countryId) throws Exception {
+
+        File file = new File(RESOURCES_ROOT + countryId + ".json");
+
+        if (!file.exists()) {
+            throw new RuntimeException("Fichier introuvable : " + file.getAbsolutePath());
+        }
+
+        ObjectMapper mapper = new ObjectMapper();
+        return mapper.readValue(file, Country.class);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\CountryCultureResolver.java
+=================================================
+
+package fr.example.map.country;
+
+import fr.example.culture.CultureData;
+import fr.example.culture.CultureService;
+
+/**
+ * Résolution propre de la culture d’un pays.
+ *
+ * - Aucune réflexion
+ * - Fallback garanti
+ */
+public final class CountryCultureResolver {
+
+    private CountryCultureResolver() {}
+
+    public static CultureData resolve(CountryData country) {
+
+        if (country == null) {
+            return CultureService.get(
+                    CultureService.GENERIC_CULTURE_ID
+            );
+        }
+
+        String cultureId = country.getCulture();
+
+        if (cultureId == null || cultureId.isBlank()) {
+            return CultureService.get(
+                    CultureService.GENERIC_CULTURE_ID
+            );
+        }
+
+        return CultureService.get(cultureId);
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\CountryData.java
+=================================================
+
+package fr.example.map.country;
+
+import javax.swing.ImageIcon;
+import java.util.*;
+
+/**
+ * Donnée pays immutable (runtime).
+ *
+ * RÈGLES DÉFINITIVES :
+ * - On N'UTILISE PLUS "name" pour l'affichage → l'affichage se fait via TR de l'ID
+ * - On N'UTILISE PLUS "flag" en JSON → flag = "textures/flags/DRP_<ID>.png"
+ *
+ * ROLES :
+ * - roles = map "role" -> "yes"/"no"
+ * - rôle absent => "no"
+ */
+public final class CountryData {
+
+    // =========================
+    // CORE
+    // =========================
+    private final String id;
+
+    /** Conservé uniquement pour debug éventuel (non utilisé pour l'affichage). */
+    private final String rawName;
+
+    private final String hexa;
+    private final int capital;
+    private final String rulingParty;
+
+    // =========================
+    // CULTURE
+    // =========================
+    private final String culture;
+
+    // =========================
+    // GUI / RENDER
+    // =========================
+    private final String flagPath;   // "textures/flags/DRP_<ID>.png"
+    private final ImageIcon flagIcon;
+
+    // =========================
+    // CHARACTERS
+    // =========================
+    private final List<String> characterIds;
+
+    /** Postes activés ("yes"/"no") — jamais null, absent => "no" */
+    private final Map<String, String> roles;
+
+    public CountryData(
+            String id,
+            String rawName,
+            String hexa,
+            int capital,
+            String rulingParty,
+            String culture,
+            String flagPath,
+            ImageIcon flagIcon,
+            List<String> characterIds,
+            Map<String, String> roles
+    ) {
+        this.id = (id != null ? id : "");
+        this.rawName = rawName;
+        this.hexa = hexa;
+        this.capital = capital;
+        this.rulingParty = rulingParty;
+        this.culture = culture;
+        this.flagPath = flagPath;
+        this.flagIcon = flagIcon;
+
+        // ✅ jamais null, immutable côté API
+        this.characterIds = (characterIds != null)
+                ? List.copyOf(characterIds)
+                : List.of();
+
+        // ✅ roles safe + defaults "no" si absent
+        Map<String, String> tmp = new HashMap<>();
+        if (roles != null) tmp.putAll(roles);
+
+        // Defaults (absent => no)
+        tmp.putIfAbsent("president", "no");
+        tmp.putIfAbsent("pm", "no");
+        tmp.putIfAbsent("advisor", "no");
+        tmp.putIfAbsent("monarch", "no");
+        tmp.putIfAbsent("assembly", "no");
+
+        this.roles = Collections.unmodifiableMap(tmp);
+    }
+
+    // =========================
+    // GETTERS CORE
+    // =========================
+    public String getId() { return id; }
+
+    /**
+     * 🔥 IMPORTANT :
+     * On ne renvoie plus le "name" JSON.
+     * On renvoie l'ID, qui sera traduit via TranslationManager.trAuto(...)
+     */
+    public String getName() { return id; }
+
+    /** Debug uniquement */
+    public String getRawName() { return rawName; }
+
+    public String getHexa() { return hexa; }
+    public int getCapital() { return capital; }
+    public String getRulingParty() { return rulingParty; }
+
+    // =========================
+    // CULTURE
+    // =========================
+    public String getCulture() { return culture; }
+
+    // =========================
+    // CHARACTERS
+    // =========================
+    public List<String> getCharacterIds() { return characterIds; }
+
+    // =========================
+    // ROLES (SAFE)
+    // =========================
+
+    /**
+     * role absent => false
+     * role = yes/true/1 => true
+     */
+    public boolean hasRole(String role) {
+        if (role == null || role.isBlank()) return false;
+
+        String v = roles.get(role);
+        if (v == null) return false;
+
+        return "yes".equalsIgnoreCase(v)
+                || "true".equalsIgnoreCase(v)
+                || "1".equals(v);
+    }
+
+    public boolean isMonarch() {
+        return hasRole("monarch");
+    }
+
+    public boolean hasAssembly() {
+        return hasRole("assembly");
+    }
+
+    public boolean hasAdvisorsEnabled() {
+        return hasRole("advisor");
+    }
+
+    public boolean hasPresidentEnabled() {
+        return hasRole("president");
+    }
+
+    public boolean hasPmEnabled() {
+        return hasRole("pm");
+    }
+
+    /** utile debug / logs */
+    public Map<String, String> getRolesRaw() {
+        return roles;
+    }
+
+    // =========================
+    // GUI / RENDER
+    // =========================
+    public String getFlagPath() { return flagPath; }
+    public ImageIcon getFlagIcon() { return flagIcon; }
+
+    @Override
+    public String toString() {
+        return id;
+    }
+}
+
+
+=================================================
+FILE : fr\example\map\country\CountryPoliticsLoader.java
+=================================================
+
+package fr.example.map.country;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.conditions.context.PartyContext;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class CountryPoliticsLoader {
+
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper();
+
+    private static final Map<String, PartyContext> CACHE =
+            new HashMap<>();
+
+    private CountryPoliticsLoader() {}
+
+    public static PartyContext apply(String countryId) {
+        return loadFor(countryId);
+    }
+
+    public static PartyContext loadFor(String countryId) {
+
+        if (countryId == null) {
+            return new PartyContext();
+        }
+
+        if (CACHE.containsKey(countryId)) {
+            return CACHE.get(countryId);
+        }
+
+        PartyContext ctx = new PartyContext();
+
+        try {
+            File f = new File(
+                    "resources_ldn/countries/" + countryId + ".json"
+            );
+
+            JsonNode root = MAPPER.readTree(f);
+            JsonNode politics = root.path("politics");
+
+            if (politics.isMissingNode()) {
+                CACHE.put(countryId, ctx);
+                return ctx;
+            }
+
+            JsonNode pops = politics.path("parties_popularities");
+            if (pops.isObject()) {
+                pops.fields().forEachRemaining(e ->
+                        ctx.setPartyPopularity(
+                                e.getKey(),
+                                e.getValue().asInt()
+                        )
+                );
+            }
+
+            for (JsonNode n : politics.path("legal_parties")) {
+                ctx.setLegal(n.asText(), true);
+            }
+
+            for (JsonNode n : politics.path("illegal_parties")) {
+                ctx.setLegal(n.asText(), false);
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Error loading politics for country " + countryId,
+                    e
+            );
+        }
+
+        CACHE.put(countryId, ctx);
+        return ctx;
+    }
+}
+
+

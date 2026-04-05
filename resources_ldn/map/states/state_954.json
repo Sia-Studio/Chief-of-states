@@ -1,0 +1,16 @@
+{
+  "id" : "state_954",
+  "owner" : "LOM",
+  "type" : "land",
+  "cantons" : [ 1053 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "LOM" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

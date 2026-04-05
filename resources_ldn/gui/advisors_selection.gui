@@ -1,0 +1,127 @@
+gui "advisors_selection" {
+
+blocks_input = true
+
+ghost "layout_root" {
+    x = 600
+    y = 158
+    width = 600
+    height = 1200
+}
+
+picture "bg" {
+    source = "textures/gui/background_dark.png"
+    x = 600
+    y = 158
+    width = 600
+    height = 1200
+}
+
+text "title" {
+    value = "Sélectionner un conseiller"
+    x = 360
+    y = 92
+    size = 20
+}
+
+button "close.tab" {
+    background = "textures/gui/close_button.png"
+    x = 890
+    y = 90
+    width = 40
+    height = 40
+}
+
+# LIST (2 colonnes par row) + scroll
+list "advisors.available.rows" {
+
+    x = 600
+    y = 168
+    width = 560
+    height = 520          # ✅ IMPORTANT
+
+    slot_height = 180
+    slot_spacing_y = 0
+
+    maxslot = 200
+    scroll_y = "advisors.selection.scrollY"
+    count = "@advisors.available.rows.count"
+
+    block {
+
+        # LEFT (col 0)
+        picture "office0" {
+            source = "textures/offices/advisor_office.png"
+            x = 0
+            y = 0
+            width = 280
+            height = 120
+        }
+
+        button "advisors.pick.@i.0" {
+            x = 0
+            y = 0
+            width = 280
+            height = 120
+            transparent = true
+        }
+
+        picture "portrait0" {
+            source = "@advisors.available.rows.@i.0.portrait"
+            x = 20
+            y = 4
+            width = 83
+            height = 104
+        }
+
+        text "name0" {
+            value = "@advisors.available.rows.@i.0.name"
+            x = 110
+            y = 40
+            size = 16
+        }
+
+        # RIGHT (col 1)
+        picture "office1" {
+            source = "textures/offices/advisor_office.png"
+            x = 280
+            y = 0
+            width = 280
+            height = 120
+        }
+
+        button "advisors.pick.@i.1" {
+            x = 280
+            y = 0
+            width = 280
+            height = 120
+            transparent = true
+        }
+
+        picture "portrait1" {
+            source = "@advisors.available.rows.@i.1.portrait"
+            x = 300
+            y = 4
+            width = 83
+            height = 104
+        }
+
+        text "name1" {
+            value = "@advisors.available.rows.@i.1.name"
+            x = 390
+            y = 40
+            size = 16
+        }
+    }
+}
+
+scrollbar "advisors.selection.scrollbar" {
+    x = 1180
+    y = 158
+    width = 10
+    height = 520
+    bind = "advisors.selection.scrollY"
+    target = "advisors.available.rows"
+}
+
+}

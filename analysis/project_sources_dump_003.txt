@@ -1,0 +1,4320 @@
+=================================================
+FILE : fr\example\events\loader\EventLoader.java
+=================================================
+
+// file: src/main/java/fr/example/events/loader/EventLoader.java
+package fr.example.events.loader;
+
+import fr.example.events.parser.EventParser;
+import fr.example.parser.BlockFileParser;
+
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * Loader d'events.
+ *
+ * ✅ FIX IMPORTANT (COS WM):
+ * BlockFileParser nomme les blocs imbriqués en LIFO (child_event),
+ * donc un event HOI4-like :
+ *
+ * event = {
+ *   id = test_event
+ *   immediate = { ... }
+ *   option = { ... }
+ * }
+ *
+ * produit des clés :
+ * - event
+ * - immediate_event
+ * - option_event
+ * - state_1451_event
+ *
+ * Or EventParser attend:
+ * - immediate
+ * - option
+ * - state_1451
+ *
+ * => normalizeEventBlocks() remap *_event -> * (SAFE, spécifique aux events)
+ */
+public final class EventLoader {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "events");
+
+    private EventLoader() {}
+
+    public static void loadAll() {
+
+        if (!Files.exists(ROOT)) {
+            System.err.println(
+                    "[EVENTS] Directory not found: " + ROOT
+            );
+            return;
+        }
+
+        try (DirectoryStream<Path> ds =
+                     Files.newDirectoryStream(
+                             ROOT,
+                             path -> {
+                                 String name =
+                                         path.getFileName()
+                                                 .toString();
+                                 return name.endsWith(".event")
+                                         || name.endsWith(".txt");
+                             }
+                     )) {
+
+            int count = 0;
+
+            for (Path file : ds) {
+
+                // =========================
+                // PARSE BLOCS (Dedda / Medda)
+                // =========================
+                Map<String, Map<String, String>> blocks =
+                        BlockFileParser.parse(file);
+
+                // ✅ FIX : support event={ immediate={...} option={...} }
+                blocks = normalizeEventBlocks(blocks);
+
+                Map<String, String> eventBlock =
+                        blocks.get("event");
+
+                if (eventBlock == null) {
+                    System.err.println(
+                            "[EVENTS] Missing 'event' block in "
+                                    + file.getFileName()
+                    );
+                    continue;
+                }
+
+                String id = eventBlock.get("id");
+
+                if (id == null || id.isBlank()) {
+                    throw new IllegalStateException(
+                            "Event without id in " + file
+                    );
+                }
+
+                // =========================
+                // PARSE MÉTIER
+                // =========================
+                EventParser.parse(id, blocks);
+                count++;
+            }
+
+            System.out.println(
+                    "[EVENTS] Loaded " + count + " events"
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Failed loading events", e
+            );
+        }
+    }
+
+    // =================================================
+    // ✅ NORMALIZE EVENT BLOCKS
+    // =================================================
+    private static Map<String, Map<String, String>> normalizeEventBlocks(
+            Map<String, Map<String, String>> in
+    ) {
+        if (in == null || in.isEmpty()) return in;
+
+        // On ne fait ce remap que si le fichier ressemble bien à un event imbriqué
+        // (sinon on ne touche rien).
+        if (!in.containsKey("event")) return in;
+
+        boolean hasChildEventKey = false;
+        for (String k : in.keySet()) {
+            if (k != null && k.endsWith("_event")) {
+                hasChildEventKey = true;
+                break;
+            }
+        }
+        if (!hasChildEventKey) return in;
+
+        Map<String, Map<String, String>> out = new LinkedHashMap<>(in);
+
+        // Remap: immediate_event -> immediate, option_event -> option, state_1451_event -> state_1451
+        List<String> keys = new ArrayList<>(out.keySet());
+
+        for (String k : keys) {
+            if (k == null) continue;
+
+            if (k.endsWith("_event")) {
+                String newKey = k.substring(0, k.length() - "_event".length());
+
+                // ne pas écraser si déjà présent
+                if (!out.containsKey(newKey)) {
+                    out.put(newKey, out.get(k));
+                }
+            }
+        }
+
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\events\parser\EventParser.java
+=================================================
+
+package fr.example.events.parser;
+
+import fr.example.effects.Effect;
+import fr.example.effects.parser.EffectParser;
+import fr.example.events.Event;
+import fr.example.events.EventOption;
+import fr.example.events.EventRegistry;
+
+import java.util.Map;
+
+/**
+ * Parser d'events HOI4-like.
+ */
+public final class EventParser {
+
+    private EventParser() {}
+
+    /**
+     * @param id     ID de l'event
+     * @param blocks map "bloc" -> contenu clé/valeur
+     */
+    public static Event parse(
+            String id,
+            Map<String, Map<String, String>> blocks
+    ) {
+
+        Event event = new Event(id);
+
+        // =========================
+        // IMMEDIATE
+        // =========================
+        Map<String, String> immediate =
+                blocks.get("immediate");
+
+        if (immediate != null) {
+            for (var e : immediate.entrySet()) {
+                Effect effect =
+                        EffectParser.parse(
+                                e.getKey(),
+                                e.getValue()
+                        );
+                event.addImmediateEffect(effect);
+            }
+        }
+
+        // =========================
+        // STATE SCOPES
+        // =========================
+        for (var entry : blocks.entrySet()) {
+
+            String blockName = entry.getKey();
+
+            if (!blockName.startsWith("state_")) {
+                continue;
+            }
+
+            // 🔥 FIX CRITIQUE
+            String stateId =
+                    blockName.substring("state_".length());
+
+            Map<String, String> effects = entry.getValue();
+
+            for (var e : effects.entrySet()) {
+                Effect effect =
+                        EffectParser.parse(
+                                e.getKey(),
+                                e.getValue()
+                        );
+
+                event.addStateEffect(stateId, effect);
+            }
+        }
+
+        // =========================
+        // OPTION (1 seule option, volontaire)
+        // =========================
+        Map<String, String> optionBlock =
+                blocks.get("option");
+
+        if (optionBlock != null) {
+
+            String optionName = optionBlock.get("name");
+            if (optionName == null) {
+                throw new IllegalStateException(
+                        "Option without name in event " + id
+                );
+            }
+
+            EventOption option =
+                    new EventOption(optionName);
+
+            for (var e : optionBlock.entrySet()) {
+
+                if ("name".equals(e.getKey())) {
+                    continue;
+                }
+
+                Effect effect =
+                        EffectParser.parse(
+                                e.getKey(),
+                                e.getValue()
+                        );
+
+                option.addEffect(effect);
+            }
+
+            event.addOption(option);
+        }
+
+        // =========================
+        // REGISTER (SAFE)
+        // =========================
+        EventRegistry.register(event);
+
+        return event;
+    }
+}
+
+
+=================================================
+FILE : fr\example\GameContext.java
+=================================================
+
+// file: src/main/java/fr/example/GameContext.java
+package fr.example;
+
+import fr.example.buildings.BuildingService;
+import fr.example.game.World;
+import fr.example.game.country.CountryRuntime;
+import fr.example.time.TimeEngine;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class GameContext {
+
+    private static World world;
+    private static CountryRuntime playerCountry;
+    private static TimeEngine timeEngine;
+
+    // =================================================
+    // BUILDINGS
+    // =================================================
+    private static BuildingService buildingService;
+
+    // =================================================
+    // 🔥 FLAGS GLOBAUX (DEBUG / EVENTS / EFFETS)
+    // =================================================
+    private static final Map<String, Boolean> FLAGS = new HashMap<>();
+
+    private GameContext() {}
+
+    // =========================
+    // FLAGS API
+    // =========================
+    public static void setFlag(String id, boolean value) {
+        FLAGS.put(id, value);
+    }
+
+    public static boolean getFlag(String id) {
+        return FLAGS.getOrDefault(id, false);
+    }
+
+    public static void clearFlag(String id) {
+        FLAGS.remove(id);
+    }
+
+    // =========================
+    // TIME
+    // =========================
+    public static void setTimeEngine(TimeEngine engine) {
+        timeEngine = engine;
+    }
+
+    public static TimeEngine getTimeEngine() {
+        return timeEngine;
+    }
+
+    // =========================
+    // WORLD
+    // =========================
+    public static void setWorld(World w) {
+        if (world != null) {
+            throw new IllegalStateException("World already initialized");
+        }
+        world = w;
+    }
+
+    /**
+     * 🔒 API STRICTE (quand World est garanti init)
+     */
+    public static World getWorld() {
+        if (world == null) {
+            throw new IllegalStateException("World not initialized");
+        }
+        return world;
+    }
+
+    /**
+     * ✅ API SAFE (GUI / early init)
+     */
+    public static World getWorldOrNull() {
+        return world;
+    }
+
+    public static boolean hasWorld() {
+        return world != null;
+    }
+
+    // =========================
+    // PLAYER COUNTRY
+    // =========================
+    public static void setPlayerCountry(CountryRuntime country) {
+        if (playerCountry != null) {
+            throw new IllegalStateException("Player country already set");
+        }
+        playerCountry = country;
+        System.out.println(
+                "[GAME][INIT] Player country = "
+                        + country.getData().getName()
+        );
+    }
+
+    public static CountryRuntime getPlayerCountry() {
+        if (playerCountry == null) {
+            throw new IllegalStateException("Player country not initialized");
+        }
+        return playerCountry;
+    }
+
+    public static CountryRuntime getPlayerCountryOrNull() {
+        return playerCountry;
+    }
+
+    public static boolean hasPlayerCountry() {
+        return playerCountry != null;
+    }
+
+    // =========================
+    // BUILDINGS SERVICE
+    // =========================
+    public static void setBuildingService(BuildingService svc) {
+        buildingService = svc;
+    }
+
+    public static BuildingService getBuildingService() {
+        if (buildingService == null) {
+            throw new IllegalStateException("BuildingService not initialized");
+        }
+        return buildingService;
+    }
+
+    public static BuildingService getBuildingServiceOrNull() {
+        return buildingService;
+    }
+}
+
+
+=================================================
+FILE : fr\example\GameInitializer.java
+=================================================
+
+package fr.example;
+
+import fr.example.decisions.DecisionService;
+import fr.example.decisions.loader.DecisionLoader;
+
+public final class GameInitializer {
+
+    private static boolean initialized = false;
+
+    private GameInitializer() {}
+
+    public static void init() {
+
+        if (initialized) return;
+        initialized = true;
+
+        System.out.println("[GAME][INIT] Starting game initialization");
+
+        // =========================
+        // PLAYER CONTEXT
+        // =========================
+        System.out.println(
+                "[GAME][INIT] Player = "
+                        + GameContext.getPlayerCountry().getName()
+        );
+
+        // =========================
+        // DATA-DRIVEN SYSTEMS (IN_GAME)
+        // =========================
+        DecisionLoader.loadAll();
+        DecisionService.debugDump();
+
+        System.out.println("[GAME][INIT] Game initialization complete");
+    }
+
+    public static boolean isInitialized() {
+        return initialized;
+    }
+}
+
+
+=================================================
+FILE : fr\example\GameState.java
+=================================================
+
+package fr.example;
+
+public enum GameState {
+    COUNTRY_SELECTION,
+    IN_GAME
+}
+
+
+=================================================
+FILE : fr\example\GameStateManager.java
+=================================================
+
+package fr.example;
+
+public final class GameStateManager {
+
+    private static GameState current =
+            GameState.COUNTRY_SELECTION;
+
+    private GameStateManager() {}
+
+    public static void set(GameState state) {
+        if (state == null) return;
+
+        if (current != state) {
+            current = state;
+            System.out.println("[GAME STATE] -> " + state);
+        }
+    }
+
+    public static GameState get() {
+        return current;
+    }
+
+    public static boolean is(GameState state) {
+        return current == state;
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\country\CountryRuntime.java
+=================================================
+
+// file: src/main/java/fr/example/game/country/CountryRuntime.java
+package fr.example.game.country;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import fr.example.buildings.construction.ConstructionPipelineService;
+import fr.example.characters.CharacterData;
+import fr.example.conditions.context.PartyContext;
+import fr.example.economy.CountryEconomy;
+import fr.example.economy.ResourceType;
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.game.state.StateRuntime;
+import fr.example.gui.nationalprojects.NationalProjectsRuntime;
+import fr.example.ideology.Ideology;
+import fr.example.laws.national.NationalLawContainer;
+import fr.example.map.country.CountryData;
+import fr.example.ministry.MinistryCabinet;
+import fr.example.nationalsituation.NationalSituationContainer;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class CountryRuntime {
+
+    private final CountryData data;
+    private Ideology ideology;
+
+    private final JsonNode sourceJson;
+
+    private final CountryEconomy economy = new CountryEconomy();
+    private final ModifierContainer modifiers = new ModifierContainer();
+    private final List<StateRuntime> states = new ArrayList<>();
+
+    private final PartyContext partyContext = new PartyContext();
+
+    private CharacterData president;
+    private CharacterData primeMinister;
+
+    // =========================
+    // ADVISORS (slots)
+    // =========================
+    private final List<String> advisorSlots = new ArrayList<>();
+
+    // =========================
+    // MINISTRIES (cabinet)
+    // =========================
+    private MinistryCabinet ministryCabinet;
+
+    // =========================
+    // NATIONAL SITUATIONS
+    // =========================
+    private final NationalSituationContainer nationalSituations =
+            new NationalSituationContainer();
+
+    // =========================
+    // ✅ NATIONAL LAWS (spirits-like)
+    // =========================
+    private final NationalLawContainer nationalLaws =
+            new NationalLawContainer();
+
+    // =========================
+    // ✅ NATIONAL PROJECTS RUNTIME
+    // =========================
+    private final NationalProjectsRuntime nationalProjectsRuntime =
+            new NationalProjectsRuntime();
+
+    public CountryRuntime(
+            CountryData data,
+            Ideology ideology,
+            JsonNode sourceJson
+    ) {
+        this.data = data;
+        this.ideology = ideology;
+        this.sourceJson = sourceJson;
+
+        // 🔥 au moins 2 slots (1 row) visibles par défaut
+        ensureAdvisorSlotSize(4);
+    }
+
+    // =========================
+    // POLITICS
+    // =========================
+    public PartyContext getPartyContext() { return partyContext; }
+    public JsonNode getSourceJson() { return sourceJson; }
+
+    // =========================
+    // STATES
+    // =========================
+    public void addState(StateRuntime state) { states.add(state); }
+    public List<StateRuntime> getStates() { return List.copyOf(states); }
+
+    // =========================
+    // EXECUTIF
+    // =========================
+    public CharacterData getPresident() { return president; }
+    public void setPresident(CharacterData president) { this.president = president; }
+
+    public CharacterData getPrimeMinister() { return primeMinister; }
+    public void setPrimeMinister(CharacterData primeMinister) { this.primeMinister = primeMinister; }
+
+    // =========================
+    // MINISTRIES API
+    // =========================
+    public MinistryCabinet getMinistryCabinet() { return ministryCabinet; }
+    public void setMinistryCabinet(MinistryCabinet ministryCabinet) { this.ministryCabinet = ministryCabinet; }
+
+    // =========================
+    // NATIONAL SITUATIONS API
+    // =========================
+    public NationalSituationContainer getNationalSituations() { return nationalSituations; }
+
+    // =========================
+    // ✅ NATIONAL LAWS API
+    // =========================
+    public NationalLawContainer getNationalLaws() { return nationalLaws; }
+
+    // =========================
+    // ✅ NATIONAL PROJECTS API
+    // =========================
+    public NationalProjectsRuntime getNationalProjectsRuntime() { return nationalProjectsRuntime; }
+
+    // =========================
+    // ADVISORS API
+    // =========================
+    public int getAdvisorSlotCount() { return advisorSlots.size(); }
+
+    public List<String> getRecruitedAdvisorIds() {
+        List<String> ids = new ArrayList<>();
+        for (String s : advisorSlots) {
+            if (s != null && !s.isBlank()) ids.add(s);
+        }
+        return Collections.unmodifiableList(ids);
+    }
+
+    public void assignAdvisorToSlot(int slotIndex, String characterId) {
+        if (slotIndex < 0) slotIndex = 0;
+        ensureAdvisorSlotSize(slotIndex + 1);
+        advisorSlots.set(slotIndex, characterId);
+    }
+
+    public String getAdvisorPortraitForSlot(int slotIndex) {
+        if (slotIndex < 0 || slotIndex >= advisorSlots.size()) return null;
+        String id = advisorSlots.get(slotIndex);
+        if (id == null || id.isBlank()) return null;
+
+        return fr.example.characters.CharacterRegistry.getById(id) != null
+                ? fr.example.characters.CharacterRegistry.getById(id).getPortraitTexture()
+                : null;
+    }
+
+    private void ensureAdvisorSlotSize(int size) {
+        while (advisorSlots.size() < size) advisorSlots.add(null);
+    }
+
+    // =========================
+    // ✅ TICK JOUR (SOURCE UNIQUE) — FIXED
+    // =========================
+    public void tickDay() {
+
+        System.out.println("[DAY] tickDay country=" + getId());
+
+        // =================================================
+        // ✅ 0) construction: UN SEUL chemin/jour
+        // =================================================
+        ConstructionPipelineService.tickDay(this);
+
+        // =================================================
+        // ✅ 0.5) NATIONAL PROJECTS : 1 tick = 1 jour ingame
+        // time_for_completion = 1 => 1 tickDay
+        // =================================================
+        try {
+            nationalProjectsRuntime.tickDay(this);
+        } catch (Throwable t) {
+            System.err.println("[NPROJECTS][RUNTIME] tickDay error country=" + getId() + " : " + t);
+        }
+
+        // 1) production buildings -> proxy industry
+        long industryProxy =
+                fr.example.economy.production.ProductionService.tickDay(this);
+
+        // 2) reset + set industry du jour
+        economy.set(ResourceType.INDUSTRY, industryProxy);
+
+        // 3) legacy states production (si présent)
+        for (StateRuntime s : states) s.tickDay();
+
+        // 4) money (✅ now uses COUNTRY modifiers, not eco-local container)
+        economy.tick(modifiers);
+    }
+
+    // =========================
+    // GETTERS CORE
+    // =========================
+    public CountryData getData() { return data; }
+    public String getName() { return data.getName(); }
+    public String getId() { return data.getId(); }
+    public Ideology getIdeology() { return ideology; }
+    public CountryEconomy getEconomy() { return economy; }
+    public ModifierContainer getModifiers() { return modifiers; }
+}
+
+
+=================================================
+FILE : fr\example\game\country\CountryRuntimeInitializer.java
+=================================================
+
+// file: src/main/java/fr/example/game/country/CountryRuntimeInitializer.java
+package fr.example.game.country;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterRegistry;
+import fr.example.conditions.context.PartyContext;
+
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * CountryRuntimeInitializer (CRI)
+ *
+ * 🔒 RESPONSABILITÉS :
+ * - binding des dirigeants (président / PM)
+ * - chargement POLITIQUE depuis le JSON pays
+ *
+ * ✅ FIX :
+ * - Guard global par countryId pour éviter double-init.
+ */
+public final class CountryRuntimeInitializer {
+
+    private static final Path COUNTRIES_ROOT =
+            Paths.get("resources_ldn", "countries");
+
+    private static final ObjectMapper JSON =
+            new ObjectMapper();
+
+    // ✅ guard : init déjà effectué
+    private static final Set<String> INIT_DONE =
+            ConcurrentHashMap.newKeySet();
+
+    private CountryRuntimeInitializer() {}
+
+    public static boolean isInitialized(String countryId) {
+        if (countryId == null) return false;
+        return INIT_DONE.contains(countryId.trim());
+    }
+
+    // =================================================
+    // ✅ init complet d’un runtime pays (idempotent)
+    // =================================================
+    public static void initForCountry(CountryRuntime runtime) {
+
+        if (runtime == null) return;
+
+        String countryId = runtime.getId();
+        if (countryId == null || countryId.isBlank()) return;
+        countryId = countryId.trim();
+
+        if (INIT_DONE.contains(countryId)) {
+            return;
+        }
+
+        JsonNode countryJson = loadCountryJson(countryId);
+        if (countryJson == null) {
+            System.err.println("[CRI] Missing country json for " + countryId);
+            return;
+        }
+
+        // ✅ 1) assurer persos (on-demand)
+        ensureCountryCharacters(countryId);
+
+        // ✅ 2) politique + bind exécutif
+        initPolitics(runtime, countryJson);
+
+        // ✅ mark success
+        INIT_DONE.add(countryId);
+    }
+
+    private static JsonNode loadCountryJson(String countryId) {
+
+        try {
+            Path p = COUNTRIES_ROOT.resolve(countryId + ".json");
+            if (!Files.exists(p)) return null;
+
+            return JSON.readTree(p.toFile());
+
+        } catch (Exception e) {
+            System.err.println("[CRI] Failed to read country json for " + countryId + " : " + e);
+            return null;
+        }
+    }
+
+    /**
+     * On-demand init des personnages pour un pays non-joueur.
+     * Reflection-safe.
+     */
+    private static void ensureCountryCharacters(String countryId) {
+
+        try {
+            CharacterData pres = CharacterRegistry.getSingleForRole(countryId, "president");
+            CharacterData pm   = CharacterRegistry.getSingleForRole(countryId, "pm");
+            if (pres != null || pm != null) return;
+        } catch (Throwable ignored) {}
+
+        try {
+            Class<?> svc = Class.forName("fr.example.characters.CharacterAssignmentService");
+
+            for (Method m : svc.getMethods()) {
+                if (!m.getName().equals("initForCountry")) continue;
+
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 1 && pt[0] == String.class) {
+                    m.invoke(null, countryId);
+                    return;
+                }
+            }
+
+            for (Method m : svc.getMethods()) {
+                if (!m.getName().equals("generateGeneric")) continue;
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 1 && pt[0] == String.class) {
+                    m.invoke(null, countryId);
+                    return;
+                }
+            }
+
+        } catch (Throwable ignored) {
+            // si ça échoue : leaders resteront null => GUI vide
+        }
+    }
+
+    // =================================================
+    // INIT POLITICS (API EXISTANTE)
+    // =================================================
+    public static void initPolitics(
+            CountryRuntime runtime,
+            JsonNode sourceJson
+    ) {
+
+        if (runtime == null) {
+            throw new IllegalArgumentException(
+                    "CountryRuntimeInitializer.initPolitics: runtime null"
+            );
+        }
+
+        if (sourceJson == null) {
+            throw new IllegalArgumentException(
+                    "CountryRuntimeInitializer.initPolitics: sourceJson null"
+            );
+        }
+
+        String countryId = runtime.getId();
+
+        CharacterData president =
+                CharacterRegistry.getSingleForRole(
+                        countryId,
+                        "president"
+                );
+
+        CharacterData primeMinister =
+                CharacterRegistry.getSingleForRole(
+                        countryId,
+                        "pm"
+                );
+
+        runtime.setPresident(president);
+        runtime.setPrimeMinister(primeMinister);
+
+        PartyContext ctx = runtime.getPartyContext();
+        ctx.reset();
+
+        JsonNode politics = sourceJson.get("politics");
+        if (politics != null && politics.isObject()) {
+
+            JsonNode pops = politics.get("parties_popularities");
+            if (pops != null && pops.isObject()) {
+                pops.fields().forEachRemaining(e -> {
+                    ctx.setPartyPopularity(
+                            e.getKey(),
+                            e.getValue().asInt(0)
+                    );
+                });
+            }
+
+            JsonNode illegal = politics.get("illegal_parties");
+            if (illegal != null && illegal.isArray()) {
+                for (JsonNode n : illegal) {
+                    ctx.setLegal(n.asText(), false);
+                }
+            }
+
+            JsonNode legal = politics.get("legal_parties");
+            if (legal != null && legal.isArray()) {
+                for (JsonNode n : legal) {
+                    ctx.setLegal(n.asText(), true);
+                }
+            }
+        }
+
+        System.out.println(
+                "[CRI] Executif bound for " + countryId
+                        + " | president="
+                        + (president != null ? president.getName() : "null")
+                        + " | pm="
+                        + (primeMinister != null ? primeMinister.getName() : "null")
+        );
+
+        System.out.println(
+                "[CRI] Politics loaded for " + countryId
+                        + " -> " + ctx
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\GameInit.java
+=================================================
+
+package fr.example.game;
+
+import fr.example.army.ArmyService;
+import fr.example.army.map.ArmyCanton;
+import fr.example.army.map.ArmyCantonGraphBuilder;
+import fr.example.army.map.ArmyCantonProvider;
+import fr.example.decisions.DecisionService;
+import fr.example.decisions.loader.DecisionLoader;
+import fr.example.events.loader.EventLoader;
+import fr.example.laws.national.NationalLawRegistry;
+import fr.example.map.ui.CantonCsvLoader;
+import fr.example.parties.PartyLoader;
+import fr.example.traits.TraitLoader;
+import fr.example.nationalsituation.NationalSituationRegistry;
+
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.Map;
+
+/**
+ * Initialisation globale du jeu.
+ *
+ * PRINCIPES :
+ * - Appelée UNE SEULE FOIS
+ * - Ordre strict
+ * - Aucun GUI
+ * - Aucun GameState
+ * - Data-driven only
+ */
+public final class GameInit {
+
+    private static boolean initialized = false;
+
+    private static ArmyService armyService;
+
+    private GameInit() {}
+
+    // =================================================
+    // ENTRY POINT
+    // =================================================
+    public static void init() throws Exception {
+
+        if (initialized) {
+            System.out.println("[GAME INIT] Already initialized — skipping");
+            return;
+        }
+
+        initialized = true;
+
+        System.out.println("[GAME INIT] ===============================");
+        System.out.println("[GAME INIT] Starting initialization");
+
+        initWorldData();
+        initArmy();
+        initDataDrivenSystems();
+
+        System.out.println("[GAME INIT] Initialization complete");
+        System.out.println("[GAME INIT] ===============================");
+    }
+
+    // =================================================
+    // WORLD / MAP DATA
+    // =================================================
+    private static void initWorldData() throws Exception {
+
+        System.out.println("[GAME INIT] Loading canton data");
+
+        // CSV → RGB → canton IDs
+        Map<Integer, Integer> rgbMap =
+                CantonCsvLoader.load();
+
+        BufferedImage image = ImageIO.read(
+                new File("resources_ldn/map/cantons/cantons.bmp")
+        );
+
+        Map<Integer, ArmyCanton> cantons =
+                ArmyCantonGraphBuilder.build(image, rgbMap);
+
+        ArmyCantonProvider cantonProvider =
+                new ArmyCantonProvider(cantons);
+
+        armyService =
+                new ArmyService(cantonProvider);
+
+        System.out.println(
+                "[GAME INIT] Cantons loaded: " + cantons.size()
+        );
+    }
+
+    // =================================================
+    // ARMY SYSTEM
+    // =================================================
+    private static void initArmy() {
+
+        System.out.println("[GAME INIT] Initializing army system");
+
+        armyService.load();
+
+        System.out.println("[GAME INIT] Army system ready");
+    }
+
+    // =================================================
+    // DATA-DRIVEN SYSTEMS
+    // =================================================
+    private static void initDataDrivenSystems() {
+
+        System.out.println("[GAME INIT] Loading data-driven systems");
+
+        // =================================================
+        // PARTIES POLITIQUES (GLOBAL)
+        // =================================================
+        PartyLoader.loadAll();
+
+        // ✅ TRAITS (RUPA)
+        TraitLoader.loadAll();
+
+        // Events (Medda)
+        EventLoader.loadAll();
+
+        fr.example.jobs.JobRegistry.loadAll();
+
+
+        NationalSituationRegistry.loadAll();
+
+        NationalLawRegistry.loadAll();
+
+        // Decisions (HOI4-like)
+        DecisionLoader.loadAll();
+
+        // Debug clair et fiable
+        DecisionService.debugDump();
+
+        System.out.println("[GAME INIT] Data-driven systems loaded");
+    }
+
+    // =================================================
+    // ACCESSORS
+    // =================================================
+    public static ArmyService getArmyService() {
+
+        if (!initialized) {
+            throw new IllegalStateException(
+                    "GameInit not initialized"
+            );
+        }
+
+        return armyService;
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\ideology\IdeologyModifierApplier.java
+=================================================
+
+package fr.example.game.ideology;
+
+import fr.example.economy.modifier.ModifierKeys;
+import fr.example.ideology.Ideology;
+import fr.example.economy.modifier.ModifierContainer;
+import fr.example.modifier.ModifierInstance;
+
+public class IdeologyModifierApplier {
+
+    private IdeologyModifierApplier() {}
+
+    public static void apply(
+            Ideology ideology,
+            ModifierContainer modifiers
+    ) {
+        if (ideology == null || modifiers == null) return;
+
+        switch (ideology.getId()) {
+
+            case "communism" -> {
+                modifiers.add(
+                        ModifierInstance.permanent(
+                                "ideology_communism_industry",
+                                ModifierKeys.INDUSTRY_OUTPUT,
+                                0.20
+                        )
+                );
+            }
+
+            case "liberalism" -> {
+                modifiers.add(
+                        ModifierInstance.permanent(
+                                "ideology_liberal_money",
+                                ModifierKeys.MONEY_INCOME,
+                                0.15
+                        )
+                );
+            }
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\InGameInitializer.java
+=================================================
+
+// file: src/main/java/fr/example/game/InGameInitializer.java
+package fr.example.game;
+
+import fr.example.GameContext;
+import fr.example.characters.CharacterAssignmentService;
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.game.country.CountryRuntimeInitializer;
+import fr.example.game.state.StateRuntime;
+import fr.example.laws.*;
+import fr.example.map.State;
+
+/**
+ * InGameInitializer (IGI)
+ *
+ * Initialise TOUT ce qui dépend d’un CountryRuntime FINAL.
+ *
+ * ✅ FIX :
+ * - ne double-init pas le joueur si World/CRI l'a déjà fait.
+ * - bootstrap emploi sur la SOURCE UNIQUE des States (World.getStates()).
+ */
+public final class InGameInitializer {
+
+    private InGameInitializer() {}
+
+    public static void init() {
+
+        System.out.println("[GAME] Initializing IN_GAME systems");
+
+        CountryRuntime player =
+                GameContext.getPlayerCountryOrNull();
+
+        // ✅ init runtimes world (idempotent)
+        GameContext.getWorld().initAllCountryRuntimesIfNeeded();
+
+        if (player == null) {
+            throw new IllegalStateException(
+                    "Player country not set before IN_GAME"
+            );
+        }
+
+        if (player.getSourceJson() == null) {
+            throw new IllegalStateException(
+                    "Player CountryRuntime has no source JSON"
+            );
+        }
+
+        // =================================================
+        // 🔥 POLITICS — CRI (SOURCE UNIQUE)
+        // =================================================
+        String pid = player.getId();
+        boolean already = (pid != null && CountryRuntimeInitializer.isInitialized(pid));
+
+        if (!already) {
+            // 1️⃣ Personnages
+            CharacterAssignmentService.initForCountry(
+                    player.getData()
+            );
+
+            // 2️⃣ Politique
+            CountryRuntimeInitializer.initPolitics(
+                    player,
+                    player.getSourceJson()
+            );
+        } else {
+            // sécurité : rebinder l'exécutif / party ctx si edge-case
+            try {
+                CountryRuntimeInitializer.initPolitics(player, player.getSourceJson());
+            } catch (Throwable ignored) {}
+        }
+
+        // =================================================
+        // ✅ Employment bootstrap (SOURCE UNIQUE = World.statesMap)
+        // =================================================
+        fr.example.buildings.BuildingService.loadAll();
+
+        String playerId = player.getId();
+        for (State s : GameContext.getWorld().getStates()) {
+            if (s == null || s.isOcean()) continue;
+            if (playerId == null || playerId.isBlank()) break;
+            if (!playerId.equalsIgnoreCase(s.getOwner())) continue;
+
+            // IMPORTANT: le bootstrap doit modifier les mêmes State que l'UI lit
+            fr.example.population.EmploymentBootstrap
+                    .ensureFullEmploymentForExistingBuildings(s);
+        }
+
+        // =================================================
+        // STATES (INIT / FIRST TICK)
+        // =================================================
+        for (StateRuntime state : player.getStates()) {
+            state.tickDay();
+        }
+
+        // =================================================
+        // ⚖️ LAWS — ARCHITECTURE FINALE
+        // =================================================
+        ConditionContext ctx = new ConditionContext();
+        ctx.setCountryId(player.getId());
+
+        PartyContext parties = player.getPartyContext();
+        ConditionEvaluator evaluator =
+                GameContext.getWorld().getConditionEvaluator();
+
+        LawBootstrap.loadAll(
+                ctx,
+                parties,
+                evaluator
+        );
+
+        LawService.initForCountry(
+                player,
+                ctx,
+                parties,
+                evaluator
+        );
+
+        fr.example.economy.production.ProductionService.seedStartingProduction(
+                GameContext.getPlayerCountry()
+        );
+
+        // juste après le seedStartingProduction(...)
+        var te = GameContext.getTimeEngine();
+        if (te != null) {
+            te.requestImmediateDayTick();
+            System.out.println("[GAME][INIT] requested immediate day tick");
+        }
+
+
+        System.out.println(
+                "[GAME] IN_GAME ready for " + player.getId()
+        );
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\politics\PoliticalService.java
+=================================================
+
+package fr.example.game.politics;
+
+public final class PoliticalService {
+
+    private final PoliticalStats stats;
+
+    public PoliticalService(PoliticalStats stats) {
+        this.stats = stats;
+    }
+
+    /**
+     * Appelé UNE FOIS PAR JOUR par le TimeEngine
+     */
+    public void onNewDay() {
+        stats.addInfluence(1f);
+        stats.addAdminPoints(1f);
+    }
+
+    public PoliticalStats getStats() {
+        return stats;
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\politics\PoliticalStats.java
+=================================================
+
+package fr.example.game.politics;
+
+/**
+ * Stats politiques globales du pays joueur.
+ * Source de vérité unique pour décisions et events.
+ */
+public final class PoliticalStats {
+
+    private float stability = 50f;
+    private float warSupport = 50f;
+    private float legitimacy = 0f;
+    private float influence = 0f;
+    private float adminPoints = 0f;
+
+    // =========================
+    // STABILITY
+    // =========================
+
+    public float getStability() {
+        return stability;
+    }
+
+    public void setStability(float v) {
+        stability = clamp(v);
+    }
+
+    public void addStability(float v) {
+        stability = clamp(stability + v);
+    }
+
+    // =========================
+    // WAR SUPPORT
+    // =========================
+
+    public float getWarSupport() {
+        return warSupport;
+    }
+
+    public void setWarSupport(float v) {
+        warSupport = clamp(v);
+    }
+
+    public void addWarSupport(float v) {
+        warSupport = clamp(warSupport + v);
+    }
+
+    // =========================
+    // LEGITIMACY
+    // =========================
+
+    public float getLegitimacy() {
+        return legitimacy;
+    }
+
+    public void setLegitimacy(float v) {
+        legitimacy = clamp(v);
+    }
+
+    public void addLegitimacy(float v) {
+        legitimacy = clamp(legitimacy + v);
+    }
+
+    // =========================
+    // INFLUENCE POLITIQUE
+    // =========================
+
+    public float getInfluence() {
+        return influence;
+    }
+
+    public void setInfluence(float v) {
+        influence = v;
+    }
+
+    public void addInfluence(float v) {
+        influence += v;
+    }
+
+    // =========================
+    // ADMIN POINTS
+    // =========================
+
+    public float getAdminPoints() {
+        return adminPoints;
+    }
+
+    public void setAdminPoints(float v) {
+        adminPoints = Math.max(0f, v);
+    }
+
+    public void addAdminPoints(float v) {
+        adminPoints = Math.max(0f, adminPoints + v);
+    }
+
+    // =========================
+    // UTILS
+    // =========================
+
+    private float clamp(float v) {
+        return Math.max(0f, Math.min(100f, v));
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\politics\PoliticalValueResolver.java
+=================================================
+
+package fr.example.game.politics;
+
+import fr.example.game.country.CountryRuntime;
+import fr.example.modifier.ModifierService;
+
+public final class PoliticalValueResolver {
+
+    private PoliticalValueResolver() {}
+
+    // -------------------------
+    // Percent values (0..100)
+    // -------------------------
+    public static double stability(CountryRuntime c, double base) {
+        return clampPercent(apply(c, "stability", base));
+    }
+
+    public static double warSupport(CountryRuntime c, double base) {
+        return clampPercent(apply(c, "war_support", base));
+    }
+
+    public static double legitimacy(CountryRuntime c, double base) {
+        return clampPercent(apply(c, "legitimacy", base));
+    }
+
+    // -------------------------
+    // Point values (>= 0)
+    // -------------------------
+    public static double influence(CountryRuntime c, double base) {
+        return clampNonNeg(apply(c, "influence", base));
+    }
+
+    public static double adminPoints(CountryRuntime c, double base) {
+        return clampNonNeg(apply(c, "admin_points", base));
+    }
+
+    // =================================================
+    // Internals
+    // =================================================
+    private static double apply(CountryRuntime c, String key, double base) {
+        if (c == null || c.getModifiers() == null) return base;
+        ModifierService ms = new ModifierService(c.getModifiers());
+        return ms.apply(key, base);
+    }
+
+    private static double clampPercent(double v) {
+        if (v < 0) return 0;
+        if (v > 100) return 100;
+        return v;
+    }
+
+    private static double clampNonNeg(double v) {
+        return Math.max(0, v);
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\state\StateRuntime.java
+=================================================
+
+// file: src/main/java/fr/example/game/state/StateRuntime.java
+package fr.example.game.state;
+
+import fr.example.economy.EconomyStock;
+import fr.example.economy.ResourceType;
+import fr.example.game.country.CountryRuntime;
+import fr.example.map.State;
+
+public class StateRuntime {
+
+    private final State data;
+    private final CountryRuntime owner;
+
+    // Production brute journalière (legacy)
+    private final EconomyStock baseProduction = new EconomyStock();
+
+    public StateRuntime(State data, CountryRuntime owner) {
+        this.data = data;
+        this.owner = owner;
+        initBaseProduction();
+    }
+
+    private void initBaseProduction() {
+        // Ces valeurs pourront venir du JSON plus tard
+        baseProduction.add(ResourceType.INDUSTRY, 2);
+        baseProduction.add(ResourceType.MANPOWER, 5);
+        baseProduction.add(ResourceType.FOOD, 3);
+    }
+
+    public void tickDay() {
+        // 🔁 Transfert direct vers l'économie nationale (legacy)
+        if (owner != null && owner.getEconomy() != null) {
+            owner.getEconomy().addProduction(baseProduction);
+        }
+    }
+
+    // =================================================
+    // ✅ REQUIRED BY ProductionService
+    // =================================================
+    public State getState() {
+        return data;
+    }
+
+    // =================================================
+    // EXISTING API (keep)
+    // =================================================
+    public State getData() {
+        return data;
+    }
+
+    public EconomyStock getBaseProduction() {
+        return baseProduction;
+    }
+
+    public CountryRuntime getOwner() {
+        return owner;
+    }
+}
+
+
+=================================================
+FILE : fr\example\game\World.java
+=================================================
+
+// file: src/main/java/fr/example/game/World.java
+package fr.example.game;
+
+import fr.example.army.ArmyService;
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.economy.production.ProductionService;
+import fr.example.game.country.CountryRuntime;
+import fr.example.game.country.CountryRuntimeInitializer;
+import fr.example.game.politics.PoliticalService;
+import fr.example.game.politics.PoliticalStats;
+import fr.example.map.State;
+
+import java.util.*;
+
+public final class World {
+
+    private final ArmyService armyService;
+    private final PoliticalService politicalService;
+
+    private final ConditionContext conditionContext =
+            new ConditionContext();
+
+    private final ConditionEvaluator conditionEvaluator =
+            new ConditionEvaluator();
+
+    private final Map<String, CountryRuntime> countries =
+            new LinkedHashMap<>();
+
+    // ✅ SOURCE UNIQUE DES STATES (chargés par StateLoader dans Main)
+    private Map<String, State> statesMap = Collections.emptyMap();
+
+    private boolean runtimesInitialized = false;
+
+    public World(ArmyService armyService) {
+        if (armyService == null) {
+            throw new IllegalArgumentException(
+                    "ArmyService cannot be null"
+            );
+        }
+
+        this.armyService = armyService;
+
+        this.politicalService =
+                new PoliticalService(new PoliticalStats());
+    }
+
+    // =================================================
+    // STATES MAP API
+    // =================================================
+    public void setStatesMap(Map<String, State> states) {
+        this.statesMap = (states == null)
+                ? Collections.emptyMap()
+                : states;
+    }
+
+    public Map<String, State> getStatesMap() {
+        return (statesMap == null)
+                ? Collections.emptyMap()
+                : statesMap;
+    }
+
+    /** Compat: certains codes cherchent getStates() */
+    public Collection<State> getStates() {
+        return getStatesMap().values();
+    }
+
+    // =================================================
+    // COUNTRIES
+    // =================================================
+    public void addCountry(CountryRuntime country) {
+        if (country == null) {
+            throw new IllegalArgumentException(
+                    "CountryRuntime cannot be null"
+            );
+        }
+
+        String id = country.getData().getId();
+
+        if (countries.containsKey(id)) {
+            throw new IllegalStateException(
+                    "Country already registered: " + id
+            );
+        }
+
+        countries.put(id, country);
+    }
+
+    public CountryRuntime getCountry(String id) {
+        return countries.get(id);
+    }
+
+    public Collection<CountryRuntime> getCountries() {
+        return Collections.unmodifiableCollection(
+                countries.values()
+        );
+    }
+
+    public ArmyService getArmyService() {
+        return armyService;
+    }
+
+    public PoliticalService getPoliticalService() {
+        return politicalService;
+    }
+
+    public PoliticalStats getPoliticalStats() {
+        return politicalService.getStats();
+    }
+
+    public ConditionContext getConditionContext() {
+        return conditionContext;
+    }
+
+    public ConditionEvaluator getConditionEvaluator() {
+        return conditionEvaluator;
+    }
+
+    // =================================================
+    // ✅ init ALL runtimes (leaders + party context)
+    // =================================================
+    public void initAllCountryRuntimesIfNeeded() {
+
+        if (runtimesInitialized) return;
+        runtimesInitialized = true;
+
+        String playerId = getPlayerIdSafe();
+
+        int ok = 0;
+
+        for (CountryRuntime c : countries.values()) {
+
+            if (c == null || c.getData() == null) continue;
+
+            String id = c.getData().getId();
+            if (id == null || id.isBlank()) continue;
+
+            if (playerId != null && playerId.equalsIgnoreCase(id)) {
+                if (CountryRuntimeInitializer.isInitialized(id)) {
+                    continue;
+                }
+            }
+
+            try {
+                CountryRuntimeInitializer.initForCountry(c);
+
+                // ✅ SEED 3 MOIS DE PRODUCTION AU DÉMARRAGE
+                ProductionService.seedStartingProduction(c);
+
+                ok++;
+            } catch (Throwable t) {
+                System.err.println("[WORLD] init runtime failed for "
+                        + id + " : " + t);
+            }
+        }
+
+        System.out.println("[WORLD] initAllCountryRuntimesIfNeeded OK=" + ok
+                + " total=" + countries.size());
+    }
+
+    private static String getPlayerIdSafe() {
+        try {
+            Class<?> gc = Class.forName("fr.example.GameContext");
+
+            try {
+                var m = gc.getMethod("getPlayerCountryOrNull");
+                Object runtime = m.invoke(null);
+                if (runtime != null) {
+                    try {
+                        var mid = runtime.getClass().getMethod("getId");
+                        Object id = mid.invoke(runtime);
+                        if (id != null) return String.valueOf(id);
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+
+            try {
+                var m = gc.getMethod("getPlayerCountry");
+                Object runtime = m.invoke(null);
+                if (runtime != null) {
+                    try {
+                        var mid = runtime.getClass().getMethod("getId");
+                        Object id = mid.invoke(runtime);
+                        if (id != null) return String.valueOf(id);
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+
+        } catch (Throwable ignored) {}
+
+        return null;
+    }
+
+    // =================================================
+    // ✅ DAILY UPDATE (source unique)
+    // =================================================
+    public void update() {
+
+        // systèmes globaux
+        armyService.update();
+        politicalService.onNewDay();
+
+        // boucle unique sur les pays
+        for (CountryRuntime country : countries.values()) {
+            if (country == null) continue;
+
+            // ✅ un seul tickDay qui fait prod + states + money
+            country.tickDay();
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\GLState.java
+=================================================
+
+package fr.example;
+
+import org.lwjgl.opengl.GL11;
+
+/**
+ * Centralisation stricte des états OpenGL (pipeline fixe).
+ *
+ * RÈGLES :
+ * - OpenGL est STATEFUL
+ * - Toujours reset explicitement
+ * - Toute texture DOIT être rendue avec glColor blanc
+ */
+public final class GLState {
+
+    private GLState() {}
+
+    // =========================
+    // ALPHA
+    // =========================
+    public static void enableAlpha() {
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(
+                GL11.GL_SRC_ALPHA,
+                GL11.GL_ONE_MINUS_SRC_ALPHA
+        );
+    }
+
+    public static void disableAlpha() {
+        GL11.glDisable(GL11.GL_BLEND);
+    }
+
+    // =========================
+    // TEXTURES
+    // =========================
+    /** À appeler AVANT tout rendu de texture */
+    public static void prepareTextured() {
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(1f, 1f, 1f, 1f); // 🔥 CRITIQUE (textures)
+    }
+
+    /**
+     * ✅ Pour le TEXTE / NanoVG / rendu qui gère sa propre couleur.
+     * - On ne force PAS glColor
+     * - On laisse le backend (NanoVG) décider
+     */
+    public static void prepareForText() {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        // ne touche pas glColor
+    }
+
+    // =========================
+    // COULEUR
+    // =========================
+    public static void resetColor() {
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+    }
+
+    // =========================
+    // 2D SAFE SETUP
+    // =========================
+    public static void setup2D() {
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\advisors\AdvisorGuiActionDispatcher.java
+=================================================
+
+package fr.example.gui.advisors;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.GuiOverlayManager;
+
+import java.lang.reflect.Method;
+
+/**
+ * AdvisorGuiActionDispatcher — COS WM
+ */
+public final class AdvisorGuiActionDispatcher {
+
+    private AdvisorGuiActionDispatcher() {}
+
+    public static void handle(String action, String arg) {
+
+        if (action == null) return;
+
+        switch (action) {
+
+            case "open_slots" -> {
+                openTabCompat("advisors");
+                AdvisorGuiController.update();
+            }
+
+            case "close_tab" -> {
+                GuiOverlayManager.closeTab();
+            }
+
+            case "slot_rowcol" -> {
+                int slotIndex = parseRowColToFlatIndex(arg);
+                GuiContext.set("advisors.selected_slot", String.valueOf(slotIndex));
+
+                openTabCompat("advisors_selection");
+                AdvisorGuiController.update();
+            }
+
+            case "pick" -> {
+                // ✅ arg peut être "row.col" (depuis gui) OU "flat"
+                int flatIndex = parseRowColToFlatIndexOrFlat(arg);
+
+                // pick => pending + open advisors_ministry (fait par le controller)
+                AdvisorGuiController.pickAdvisor(String.valueOf(flatIndex));
+
+                // IMPORTANT:
+                // On ne ré-ouvre plus advisors ici, sinon on cache le tab ministry.
+                // Le retour à advisors se fait après choose_ministry.
+            }
+
+            // ✅ NEW : choix ministère
+            case "choose_ministry" -> {
+                // arg attendu: "WAR", "ECONOMY", ...
+                AdvisorGuiController.chooseMinistry(arg);
+
+                // retour visuel
+                openTabCompat("advisors");
+                AdvisorGuiController.update();
+            }
+
+            default -> {
+                // no-op
+            }
+        }
+    }
+
+    // =================================================
+    // COMPAT openTab (évite "Expected 2 arguments")
+    // =================================================
+    private static void openTabCompat(String tabId) {
+
+        if (tabId == null || tabId.isBlank()) return;
+
+        try {
+            Method m = GuiManager.class.getMethod("openTab", String.class);
+            m.invoke(null, tabId);
+            return;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Exception e) {
+            System.err.println("[ADVISORS][GUI] openTab(String) failed: " + e);
+            return;
+        }
+
+        try {
+            Method m = GuiManager.class.getMethod("openTab", String.class, boolean.class);
+            m.invoke(null, tabId, true);
+            return;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Exception e) {
+            System.err.println("[ADVISORS][GUI] openTab(String, boolean) failed: " + e);
+            return;
+        }
+
+        try {
+            Method m = GuiManager.class.getMethod("openTab", String.class, String.class);
+            m.invoke(null, tabId, null);
+            return;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Exception e) {
+            System.err.println("[ADVISORS][GUI] openTab(String, String) failed: " + e);
+            return;
+        }
+
+        System.err.println("[ADVISORS][GUI] No compatible openTab(...) found for tabId=" + tabId);
+    }
+
+    private static int parseRowColToFlatIndexOrFlat(String raw) {
+        if (raw == null) return 0;
+        String s = raw.trim();
+        if (s.isEmpty()) return 0;
+
+        // row.col
+        if (s.contains(".")) {
+            return parseRowColToFlatIndex(s);
+        }
+
+        // flat
+        return parseIntSafe(s, 0);
+    }
+
+    /** row.col -> row*2 + col */
+    private static int parseRowColToFlatIndex(String rc) {
+        if (rc == null) return 0;
+        String s = rc.trim();
+        if (s.isEmpty()) return 0;
+
+        String[] parts = s.split("\\.");
+        int row = (parts.length > 0) ? parseIntSafe(parts[0], 0) : 0;
+        int col = (parts.length > 1) ? parseIntSafe(parts[1], 0) : 0;
+
+        if (row < 0) row = 0;
+        if (col < 0) col = 0;
+        if (col > 1) col = 1;
+
+        return row * 2 + col;
+    }
+
+    private static int parseIntSafe(String v, int def) {
+        try {
+            if (v == null) return def;
+            return Integer.parseInt(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\advisors\AdvisorGuiController.java
+=================================================
+
+package fr.example.gui.advisors;
+
+import fr.example.GameContext;
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterRegistry;
+import fr.example.characters.GenericCharacterFactory;
+import fr.example.culture.CultureService;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.ministry.MinistryService;
+import fr.example.ministry.MinistryType;
+
+import java.util.*;
+
+/**
+ * AdvisorGuiController — COS WM
+ *
+ * - advisors_selection : injecte rows + flat pour le pick
+ * - pick : pending + openTab advisors_ministry
+ * - chooseMinistry : recrute réellement + assigne ministère + remplit bindings slot
+ */
+public final class AdvisorGuiController {
+
+    private static final int MAX_SLOTS = 30;
+    private static final int COLS = 2;
+
+    private static final int MIN_AVAILABLE = 6;
+    private static final int MAX_AVAILABLE = 12;
+
+    private static final String UNKNOWN_PORTRAIT = "textures/characters/Portrait_Unknown.png";
+    private static final String UNKNOWN_NAME = "Unknown Advisor";
+
+    // pending keys (ministry step)
+    private static final String PENDING_ACTIVE   = "advisors.pending.active";
+    private static final String PENDING_SLOT     = "advisors.pending.slot";
+    private static final String PENDING_ID       = "advisors.pending.id";
+    private static final String PENDING_NAME     = "advisors.pending.name";
+    private static final String PENDING_PORTRAIT = "advisors.pending.portrait";
+
+    private AdvisorGuiController() {}
+
+    // =================================================
+    // UPDATE
+    // =================================================
+    public static void update() {
+
+        CountryRuntime country = GameContext.getPlayerCountryOrNull();
+        if (country == null) return;
+
+        injectSlotsGrid(country);
+        injectAvailableList(country);
+    }
+
+    // =================================================
+    // PICK => pending + open ministry picker
+    // =================================================
+    public static void pickAdvisor(String availableFlatIndexStr) {
+
+        CountryRuntime country = GameContext.getPlayerCountryOrNull();
+        if (country == null) return;
+
+        int availableIndex = parseIntSafe(availableFlatIndexStr, 0);
+
+        int slotIndex = GuiContext.getInt("advisors.selected_slot", -1);
+        if (slotIndex < 0 || slotIndex >= MAX_SLOTS) {
+            System.out.println("[ADVISORS][PICK] invalid selected_slot=" + slotIndex);
+            return;
+        }
+
+        String base = "advisors.available." + availableIndex;
+
+        String pickedId = GuiContext.get(base + ".id");
+        String pickedName = GuiContext.get(base + ".name");
+        String pickedPortrait = GuiContext.get(base + ".portrait");
+
+        if (pickedId == null || pickedId.isBlank()) {
+            System.out.println("[ADVISORS][PICK] missing id for availableIndex=" + availableIndex);
+            return;
+        }
+
+        if (pickedName == null || pickedName.isBlank()) pickedName = UNKNOWN_NAME;
+        if (pickedPortrait == null || pickedPortrait.isBlank()) pickedPortrait = UNKNOWN_PORTRAIT;
+
+        // ✅ pending (étape ministry)
+        GuiContext.set(PENDING_ACTIVE, "1");
+        GuiContext.set(PENDING_SLOT, String.valueOf(slotIndex));
+        GuiContext.set(PENDING_ID, pickedId);
+        GuiContext.set(PENDING_NAME, pickedName);
+        GuiContext.set(PENDING_PORTRAIT, pickedPortrait);
+
+        System.out.println("[ADVISORS][PICK_PENDING] slot=" + slotIndex + " <- " + pickedName + " (" + pickedId + ")");
+
+        GuiManager.openTab("advisors_ministry");
+    }
+
+    // =================================================
+    // MINISTRY CHOICE => recruit + assign ministry
+    // ministryStr attendu: "WAR", "ECONOMY", ...
+    // =================================================
+    public static void chooseMinistry(String ministryStr) {
+
+        CountryRuntime country = GameContext.getPlayerCountryOrNull();
+        if (country == null) return;
+
+        String active = GuiContext.get(PENDING_ACTIVE);
+        if (!"1".equals(active)) {
+            System.out.println("[ADVISORS][MINISTRY] no pending active");
+            return;
+        }
+
+        int slotIndex = GuiContext.getInt(PENDING_SLOT, -1);
+        if (slotIndex < 0 || slotIndex >= MAX_SLOTS) {
+            System.out.println("[ADVISORS][MINISTRY] invalid pending slot=" + slotIndex);
+            clearPending();
+            return;
+        }
+
+        String pickedId = GuiContext.get(PENDING_ID);
+        String pickedName = GuiContext.get(PENDING_NAME);
+        String pickedPortrait = GuiContext.get(PENDING_PORTRAIT);
+
+        if (pickedId == null || pickedId.isBlank()) {
+            System.out.println("[ADVISORS][MINISTRY] missing pending id");
+            clearPending();
+            return;
+        }
+
+        MinistryType type;
+        try {
+            type = MinistryType.valueOf(ministryStr.trim().toUpperCase(Locale.ROOT));
+        } catch (Exception e) {
+            System.out.println("[ADVISORS][MINISTRY] invalid ministry=" + ministryStr);
+            return;
+        }
+
+        if (pickedName == null || pickedName.isBlank()) pickedName = UNKNOWN_NAME;
+        if (pickedPortrait == null || pickedPortrait.isBlank()) pickedPortrait = UNKNOWN_PORTRAIT;
+
+        // ✅ 1) Affectation runtime (slots)
+        country.assignAdvisorToSlot(slotIndex, pickedId);
+
+        // ✅ 2) Affectation cabinet (ministry -> advisor)
+        CharacterData cd = resolveCharacterData(pickedId);
+        if (cd != null) {
+            MinistryService.assign(country, type, cd);
+        } else {
+            System.out.println("[ADVISORS][MINISTRY] CharacterData not found for id=" + pickedId + " (cabinet not assigned)");
+        }
+
+        // ✅ 3) Affectation GUI slot + ministry label
+        GuiContext.set("advisors.slot." + slotIndex + ".id", pickedId);
+        GuiContext.set("advisors.slot." + slotIndex + ".name", pickedName);
+        GuiContext.set("advisors.slot." + slotIndex + ".portrait", pickedPortrait);
+        GuiContext.set("advisors.slot." + slotIndex + ".ministry", type.name()); // EN enum name
+
+        System.out.println("[ADVISORS][ASSIGN] slot=" + slotIndex + " <- " + pickedName + " (" + pickedId + ") ministry=" + type.name());
+
+        clearPending();
+    }
+
+    private static void clearPending() {
+        GuiContext.set(PENDING_ACTIVE, "0");
+        GuiContext.set(PENDING_SLOT, "");
+        GuiContext.set(PENDING_ID, "");
+        GuiContext.set(PENDING_NAME, "");
+        GuiContext.set(PENDING_PORTRAIT, "");
+    }
+
+    private static CharacterData resolveCharacterData(String pickedId) {
+        if (pickedId == null) return null;
+
+        // Support "CHAR:xxx" si ton registry stocke l'id brut
+        String raw = pickedId.startsWith("CHAR:") ? pickedId.substring("CHAR:".length()) : pickedId;
+
+        CharacterData cd = CharacterRegistry.getById(pickedId);
+        if (cd != null) return cd;
+
+        return CharacterRegistry.getById(raw);
+    }
+
+    // =================================================
+    // GRID (advisors.gui)
+    // =================================================
+    private static void injectSlotsGrid(CountryRuntime country) {
+
+        int recruited = 0;
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if (isSlotRecruited(i)) recruited++;
+        }
+
+        int visibleSlots = (recruited == 0) ? 1 : (recruited + 1);
+        visibleSlots = Math.min(MAX_SLOTS, Math.max(1, visibleSlots));
+
+        int rows = (visibleSlots + COLS - 1) / COLS;
+        GuiContext.set("advisors.rows.count", String.valueOf(rows));
+
+        for (int slotIndex = 0; slotIndex < rows * COLS; slotIndex++) {
+
+            int row = slotIndex / COLS;
+            int col = slotIndex % COLS;
+
+            String portrait = (slotIndex >= visibleSlots)
+                    ? UNKNOWN_PORTRAIT
+                    : resolveSlotPortrait(slotIndex);
+
+            GuiContext.set("advisors.rows." + row + "." + col + ".portrait", portrait);
+
+            // ✅ name + id + ministry pour affichage
+            String name = (slotIndex >= visibleSlots) ? "" : resolveSlotName(slotIndex);
+            GuiContext.set("advisors.rows." + row + "." + col + ".name", name);
+
+            String id = (slotIndex >= visibleSlots) ? "" : resolveSlotId(slotIndex);
+            GuiContext.set("advisors.rows." + row + "." + col + ".id", id);
+
+            String ministry = (slotIndex >= visibleSlots) ? "" : resolveSlotMinistry(slotIndex);
+            GuiContext.set("advisors.rows." + row + "." + col + ".ministry", ministry);
+        }
+    }
+
+    private static boolean isSlotRecruited(int slotIndex) {
+        String id = GuiContext.get("advisors.slot." + slotIndex + ".id");
+        return id != null && !id.isBlank();
+    }
+
+    private static String resolveSlotPortrait(int slotIndex) {
+        String p = GuiContext.get("advisors.slot." + slotIndex + ".portrait");
+        if (p != null && !p.isBlank()) return p;
+        return UNKNOWN_PORTRAIT;
+    }
+
+    private static String resolveSlotMinistry(int slotIndex) {
+        if (!isSlotRecruited(slotIndex)) return "";
+        String m = GuiContext.get("advisors.slot." + slotIndex + ".ministry");
+        if (m == null) return "";
+        return m.trim();
+    }
+
+    private static String resolveSlotName(int slotIndex) {
+        if (!isSlotRecruited(slotIndex)) return "";
+        String n = GuiContext.get("advisors.slot." + slotIndex + ".name");
+        if (n == null) return "";
+        return n.trim();
+    }
+
+    private static String resolveSlotId(int slotIndex) {
+        String id = GuiContext.get("advisors.slot." + slotIndex + ".id");
+        if (id == null) return "";
+        return id.trim();
+    }
+
+    // =================================================
+    // AVAILABLE LIST (advisors_selection.gui)
+    // =================================================
+    private static void injectAvailableList(CountryRuntime country) {
+
+        GuiContext.clearPrefix("advisors.available.");
+        GuiContext.clearPrefix("advisors.available.rows.");
+
+        String countryId = country.getId();
+
+        Set<String> recruited = new HashSet<>();
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            String id = GuiContext.get("advisors.slot." + i + ".id");
+            if (id != null && !id.isBlank()) recruited.add(id);
+        }
+
+        List<CharacterData> advisors =
+                new ArrayList<>(CharacterRegistry.getForRole(countryId, "advisor"));
+
+        ensureMinAdvisors(country, advisors, MIN_AVAILABLE);
+
+        CharacterData president = country.getPresident();
+        CharacterData pm = country.getPrimeMinister();
+
+        List<Entry> entries = new ArrayList<>();
+
+        for (CharacterData cd : advisors) {
+            if (cd == null) continue;
+            if (cd == president || cd == pm) continue;
+
+            String id = "CHAR:" + cd.getId();
+            if (recruited.contains(id)) continue;
+
+            String name = cd.getName();
+            if (name == null || name.isBlank()) name = cd.getId();
+
+            String portrait = cd.getPortraitTexture();
+            if (portrait == null || portrait.isBlank()) portrait = UNKNOWN_PORTRAIT;
+
+            entries.add(new Entry(id, name, portrait));
+        }
+
+        if (entries.size() > MAX_AVAILABLE) {
+            entries = entries.subList(0, MAX_AVAILABLE);
+        }
+
+        while (entries.size() < MIN_AVAILABLE) {
+
+            CharacterData g = generateAndRegisterGenericAdvisor(country);
+            if (g == null) break;
+
+            String id = "CHAR:" + g.getId();
+            if (recruited.contains(id)) break;
+
+            String name = (g.getName() == null || g.getName().isBlank()) ? g.getId() : g.getName();
+
+            String portrait = g.getPortraitTexture();
+            if (portrait == null || portrait.isBlank()) portrait = UNKNOWN_PORTRAIT;
+
+            entries.add(new Entry(id, name, portrait));
+        }
+
+        GuiContext.set("advisors.available.count", String.valueOf(entries.size()));
+
+        int rows = (entries.size() + COLS - 1) / COLS;
+        GuiContext.set("advisors.available.rows.count", String.valueOf(rows));
+
+        for (int i = 0; i < rows * COLS; i++) {
+
+            int row = i / COLS;
+            int col = i % COLS;
+
+            Entry e = (i < entries.size())
+                    ? entries.get(i)
+                    : new Entry("", "", UNKNOWN_PORTRAIT);
+
+            GuiContext.set("advisors.available." + i + ".id", e.id);
+            GuiContext.set("advisors.available." + i + ".name", e.name);
+            GuiContext.set("advisors.available." + i + ".portrait", e.portrait);
+
+            GuiContext.set("advisors.available.rows." + row + "." + col + ".id", e.id);
+            GuiContext.set("advisors.available.rows." + row + "." + col + ".name", e.name);
+            GuiContext.set("advisors.available.rows." + row + "." + col + ".portrait", e.portrait);
+        }
+    }
+
+    private static void ensureMinAdvisors(CountryRuntime country, List<CharacterData> advisors, int min) {
+
+        int current = advisors.size();
+        if (current >= min) return;
+
+        for (int i = current; i < min; i++) {
+            CharacterData g = generateAndRegisterGenericAdvisor(country);
+            if (g != null) advisors.add(g);
+        }
+    }
+
+    private static CharacterData generateAndRegisterGenericAdvisor(CountryRuntime country) {
+
+        if (country == null || country.getData() == null) return null;
+
+        String countryId = country.getId();
+
+        String cultureId = CultureService.resolveForCountry(country.getData());
+        if (cultureId == null || cultureId.isBlank()) {
+            cultureId = "GENERIC_CULTURE";
+        }
+
+        CharacterData g = GenericCharacterFactory.generate(
+                countryId,
+                cultureId,
+                "MALE",
+                45,
+                List.of("advisor")
+        );
+
+        CharacterRegistry.register(countryId, g);
+        return g;
+    }
+
+    private static int parseIntSafe(String v, int def) {
+        try {
+            if (v == null) return def;
+            return Integer.parseInt(v.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    private static final class Entry {
+        final String id;
+        final String name;
+        final String portrait;
+
+        Entry(String id, String name, String portrait) {
+            this.id = id;
+            this.name = name;
+            this.portrait = portrait;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\advisors\AdvisorRuntimeAccess.java
+=================================================
+
+package fr.example.gui.advisors;
+
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Stockage runtime SIMPLE pour advisors :
+ * - persiste par pays dans GuiContext via clés runtime.*
+ *
+ * Avantage : fonctionne sans toucher save/load.
+ * Migration future : déplacer dans CountryRuntime + save.
+ */
+public final class AdvisorRuntimeAccess {
+
+    private AdvisorRuntimeAccess() {}
+
+    private static String base(CountryRuntime c, int slotIndex) {
+        return "runtime." + c.getId() + ".advisor_slot." + slotIndex + ".";
+    }
+
+    public static String getId(CountryRuntime c, int slotIndex) {
+        if (c == null) return null;
+        return GuiContext.get(base(c, slotIndex) + "id");
+    }
+
+    public static String getName(CountryRuntime c, int slotIndex) {
+        if (c == null) return null;
+        return GuiContext.get(base(c, slotIndex) + "name");
+    }
+
+    public static String getPortrait(CountryRuntime c, int slotIndex) {
+        if (c == null) return null;
+        return GuiContext.get(base(c, slotIndex) + "portrait");
+    }
+
+    public static void set(CountryRuntime c, int slotIndex, String id, String name, String portrait) {
+        if (c == null) return;
+        GuiContext.set(base(c, slotIndex) + "id", id);
+        GuiContext.set(base(c, slotIndex) + "name", name);
+        GuiContext.set(base(c, slotIndex) + "portrait", portrait);
+    }
+
+    public static Set<String> getRecruitedIds(CountryRuntime c, int maxSlots) {
+        Set<String> out = new HashSet<>();
+        if (c == null) return out;
+
+        for (int i = 0; i < maxSlots; i++) {
+            String id = getId(c, i);
+            if (id != null && !id.isBlank()) out.add(id);
+        }
+        return out;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\buildings\BuildingsGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/gui/buildings/BuildingsGuiActionDispatcher.java
+package fr.example.gui.buildings;
+
+import fr.example.buildings.BuildingService;
+import fr.example.buildings.construction.ConstructionMode;
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * BuildingsGuiActionDispatcher — COS WM (STABLE)
+ *
+ * Règles:
+ * - open.buildings => open + sanitize + update (garantit bindings rows.@i.id)
+ * - build mode => ConstructionMode.selectBuilding + setActive(true)
+ * - queue buttons => support buildings.queue.inc/dec.<cantonId>.<buildingId>
+ */
+public final class BuildingsGuiActionDispatcher {
+
+    private BuildingsGuiActionDispatcher() {}
+
+    private static final String OPEN_1 = "buildings_open";
+    private static final String OPEN_2 = "open.buildings";
+
+    private static final String ACT_OPEN_PREFIX = "buildings.open.";
+    private static final String ACT_INC_PREFIX  = "buildings.inc.";
+    private static final String ACT_DEC_PREFIX  = "buildings.dec.";
+
+    private static final String ACT_MODE_EXIT   = "buildings.mode.exit";
+    private static final String ACT_MODE_START  = "buildings.mode.start.";
+
+    // ✅ queue row buttons
+    private static final String ACT_QUEUE_INC_PREFIX = "buildings.queue.inc.";
+    private static final String ACT_QUEUE_DEC_PREFIX = "buildings.queue.dec.";
+
+    // ✅ anti double-trigger (simple)
+    private static String lastAction = null;
+    private static long lastActionAtMs = 0L;
+    private static final long DEDUP_MS = 60L;
+
+    public static void handle(String raw) {
+
+        if (raw == null || raw.isBlank()) return;
+
+        // ✅ ensure defs loaded (idempotent)
+        BuildingService.loadAll();
+
+        final String action = resolveActionSafe(raw);
+        if (action == null || action.isBlank()) return;
+
+        // ✅ anti double trigger (même action en rafale)
+        long now = System.currentTimeMillis();
+        if (action.equals(lastAction) && (now - lastActionAtMs) <= DEDUP_MS) {
+            return;
+        }
+        lastAction = action;
+        lastActionAtMs = now;
+
+        // =================================================
+        // OPEN GUI (CRITIQUE: open -> sanitize -> update)
+        // =================================================
+        if (OPEN_1.equals(action) || OPEN_2.equals(action)) {
+            GuiManager.open("buildings");
+            try { BuildingsGuiController.sanitizeForOpen(); } catch (Throwable ignored) {}
+            safeUpdate();
+            return;
+        }
+
+        // =================================================
+        // EXIT MODE
+        // =================================================
+        if (ACT_MODE_EXIT.equals(action)) {
+            exitMode();
+            safeUpdate();
+            return;
+        }
+
+        // =================================================
+        // QUEUE +/-  (format: buildings.queue.inc.<cantonId>.<buildingId>)
+        // =================================================
+        if (action.startsWith(ACT_QUEUE_INC_PREFIX)) {
+            String payload = action.substring(ACT_QUEUE_INC_PREFIX.length()).trim();
+            handleQueueDelta(payload, +1);
+            safeUpdate();
+            return;
+        }
+
+        if (action.startsWith(ACT_QUEUE_DEC_PREFIX)) {
+            String payload = action.substring(ACT_QUEUE_DEC_PREFIX.length()).trim();
+            handleQueueDelta(payload, -1);
+            safeUpdate();
+            return;
+        }
+
+        // =================================================
+        // START MODE explicit
+        // =================================================
+        if (action.startsWith(ACT_MODE_START)) {
+            String id = action.substring(ACT_MODE_START.length()).trim();
+            if (!id.isBlank()) {
+                if (BuildingService.get(id) == null) {
+                    System.out.println("[BUILD][GUI] ignore unknown buildingId=" + id
+                            + " (bindings not injected? action used @i?)");
+                    return;
+                }
+                enterMode(id);
+            }
+            safeUpdate();
+            return;
+        }
+
+        // =================================================
+        // OPEN DETAILS (optional)
+        // =================================================
+        if (action.startsWith(ACT_OPEN_PREFIX)) {
+            String id = action.substring(ACT_OPEN_PREFIX.length()).trim();
+            if (!id.isBlank()) {
+                GuiContext.set("buildings.selected_building", id);
+            }
+            safeUpdate();
+            return;
+        }
+
+        // =================================================
+        // "+" => enter construction mode for building id
+        // =================================================
+        if (action.startsWith(ACT_INC_PREFIX)) {
+            String id = action.substring(ACT_INC_PREFIX.length()).trim();
+            if (!id.isBlank()) {
+                if (BuildingService.get(id) == null) {
+                    System.out.println("[BUILD][GUI] ignore unknown buildingId=" + id
+                            + " (bindings not injected? action used @i?)");
+                    return;
+                }
+                enterMode(id);
+            }
+            safeUpdate();
+            return;
+        }
+
+        // =================================================
+        // "-" => optional downgrade
+        // =================================================
+        if (action.startsWith(ACT_DEC_PREFIX)) {
+            String id = action.substring(ACT_DEC_PREFIX.length()).trim();
+            if (!id.isBlank()) {
+                if (BuildingService.get(id) == null) {
+                    System.out.println("[BUILD][GUI] ignore unknown buildingId=" + id
+                            + " (bindings not injected? action used @i?)");
+                    return;
+                }
+                changeLevelSelectedCantonReflection(id, -1);
+            }
+            safeUpdate();
+        }
+    }
+
+    // =================================================
+    // QUEUE DELTA HANDLER
+    // =================================================
+    private static void handleQueueDelta(String payload, int delta) {
+        if (payload == null || payload.isBlank()) return;
+
+        // attendu: "<cantonId>.<buildingId>"
+        String[] parts = payload.split("\\.");
+        if (parts.length < 2) return;
+
+        int cantonId = -1;
+        try { cantonId = Integer.parseInt(parts[0].trim()); } catch (Exception ignored) {}
+        if (cantonId <= 0) return;
+
+        String buildingId = parts[1].trim();
+        if (buildingId.isBlank()) return;
+
+        if (BuildingService.get(buildingId) == null) {
+            System.out.println("[BUILD][GUI] queue ignore unknown buildingId=" + buildingId);
+            return;
+        }
+
+        // on applique sur la queue du mode (pas besoin d’être en mode actif)
+        if (delta > 0) {
+            ConstructionMode.selectBuilding(buildingId);
+            ConstructionMode.setActive(true);
+            ConstructionMode.queueAddIfPossible(cantonId, 1);
+        } else {
+            ConstructionMode.queueRemove(cantonId, 1);
+        }
+
+        ConstructionMode.markOverlayDirty();
+    }
+
+    // =================================================
+    // MODE ENTER/EXIT
+    // =================================================
+    private static void enterMode(String buildingId) {
+
+        String bid = (buildingId == null) ? "" : buildingId.trim();
+        if (bid.isBlank()) return;
+
+        ConstructionMode.selectBuilding(bid);
+        ConstructionMode.setActive(true);
+        ConstructionMode.markOverlayDirty();
+
+        GuiContext.set("buildings.active_building", bid);
+        GuiContext.set("buildings.subtitle",
+                "Mode construction : " + bid + " — clic gauche +1 / clic droit -1 sur un canton");
+    }
+
+    private static void exitMode() {
+
+        ConstructionMode.selectBuilding(null);
+        ConstructionMode.setActive(false);
+        ConstructionMode.markOverlayDirty();
+
+        GuiContext.set("buildings.active_building", "");
+        GuiContext.set("buildings.subtitle", "Construction");
+    }
+
+    private static void safeUpdate() {
+        try {
+            BuildingsGuiController.update();
+        } catch (Exception ignored) {}
+    }
+
+    // =================================================
+    // ACTION RESOLVE (@bindings)
+    // =================================================
+    private static String resolveActionSafe(String raw) {
+
+        String s = raw.trim();
+        if (s.isEmpty()) return s;
+
+        if (!s.contains("@")) return s;
+
+        try {
+            return GuiContext.resolveInline(s).trim();
+        } catch (Throwable ignored) {}
+
+        return GuiContext.resolve(s).trim();
+    }
+
+    // =================================================
+    // OPTIONAL DOWNGRADE ON SELECTED CANTON (reflection-safe)
+    // =================================================
+    @SuppressWarnings("unchecked")
+    private static void changeLevelSelectedCantonReflection(String buildingId, int delta) {
+
+        if (buildingId == null || buildingId.isBlank()) return;
+
+        String cantonId = getSelectedCantonIdReflection();
+        if (cantonId == null || cantonId.isBlank()) return;
+
+        Object svc = getCantonDistributionServiceReflection();
+        if (svc == null) return;
+
+        try {
+            Method getLevels = svc.getClass().getMethod("getBuildingsLevels", String.class);
+            Object v = getLevels.invoke(svc, cantonId);
+
+            Map<String, Long> levels = new HashMap<>();
+            if (v instanceof Map<?, ?> mm) {
+                for (Map.Entry<?, ?> e : mm.entrySet()) {
+                    if (e.getKey() == null) continue;
+                    String k = e.getKey().toString();
+                    Object vv = e.getValue();
+                    long lvl = (vv instanceof Number n) ? n.longValue() : 0L;
+                    levels.put(k, Math.max(0L, lvl));
+                }
+            }
+
+            long cur = Math.max(0L, levels.getOrDefault(buildingId, 0L));
+            long next = Math.max(0L, cur + delta);
+            levels.put(buildingId, next);
+
+            if (invokeOn(svc, "setBuildingsLevels",
+                    new Class[]{String.class, Map.class},
+                    new Object[]{cantonId, levels})) {
+                return;
+            }
+
+            invokeOn(svc, "setBuildingLevel",
+                    new Class[]{String.class, String.class, long.class},
+                    new Object[]{cantonId, buildingId, next});
+
+        } catch (Exception ignored) {}
+    }
+
+    private static String getSelectedCantonIdReflection() {
+        try {
+            Class<?> gc = Class.forName("fr.example.GameContext");
+
+            Object v = invokeStatic(gc, "getSelectedCantonId", new Class[]{}, new Object[]{});
+            if (v != null) return v.toString();
+
+            Object canton = invokeStatic(gc, "getSelectedCanton", new Class[]{}, new Object[]{});
+            if (canton != null) {
+                Object id = invokeOn(canton, "getId", new Class[]{}, new Object[]{});
+                if (id != null) return id.toString();
+            }
+
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    private static Object getCantonDistributionServiceReflection() {
+        try {
+            Class<?> gc = Class.forName("fr.example.GameContext");
+            Object svc = invokeStatic(gc, "getCantonDistributionService", new Class[]{}, new Object[]{});
+            if (svc != null) return svc;
+
+            return invokeStatic(gc, "getCantonService", new Class[]{}, new Object[]{});
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    // =================================================
+    // REFLECTION HELPERS
+    // =================================================
+    private static Object invokeStatic(Class<?> clazz, String method, Class<?>[] sig, Object[] args) {
+        try {
+            Method m = clazz.getMethod(method, sig);
+            return m.invoke(null, args);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static boolean invokeOn(Object obj, String method, Class<?>[] sig, Object[] args) {
+        try {
+            Method m = obj.getClass().getMethod(method, sig);
+            m.invoke(obj, args);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\buildings\BuildingsGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/buildings/BuildingsGuiController.java
+package fr.example.gui.buildings;
+
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.buildings.construction.ConstructionMode;
+import fr.example.gui.GuiContext;
+
+import java.util.*;
+
+public final class BuildingsGuiController {
+
+    private static final String FALLBACK_ICON = "textures/gui/unknown.png";
+
+    private static int lastRowsCount = 0;
+    private static int lastQueueCount = 0;
+
+    // borne “safe”
+    private static final int SANITIZE_MAX = 80;
+
+    private BuildingsGuiController() {}
+
+    /** À appeler UNIQUEMENT quand on ouvre l’écran buildings (anti ghost-values). */
+    public static void sanitizeForOpen() {
+        // rows
+        for (int i = 0; i < SANITIZE_MAX; i++) clearRowSlot(i);
+        GuiContext.set("buildings.rows.count", "0");
+        lastRowsCount = 0;
+
+        // queue
+        for (int i = 0; i < SANITIZE_MAX; i++) clearQueueSlot(i);
+        GuiContext.set("buildings.queue.count", "0");
+        lastQueueCount = 0;
+
+        GuiContext.set("buildings.preview", "");
+        GuiContext.set("buildings.active_building", "");
+        GuiContext.set("buildings.selected_building", "");
+    }
+
+    public static void update() {
+
+        // ✅ defs garantis (idempotent)
+        BuildingService.loadAll();
+
+        // ===== Texte UI
+        GuiContext.set("buildings.legend_title", "Légende (mode construction)");
+        GuiContext.set("buildings.legend_1", "Vert : cantons contrôlés");
+        GuiContext.set("buildings.legend_2", "Gris : cantons non contrôlés");
+        GuiContext.set("buildings.legend_3", "Bleu : cantons avec constructions");
+        GuiContext.set("buildings.legend_4", "Double-clic désactivé en mode construction");
+
+        String selected = safe(ConstructionMode.getSelectedBuildingId());
+        if (ConstructionMode.isActive() && !selected.isBlank()) {
+            GuiContext.set(
+                    "buildings.subtitle",
+                    "Mode construction : " + BuildingService.getDisplayName(selected)
+                            + " — clic gauche +1 / clic droit -1 sur un canton"
+            );
+        } else {
+            GuiContext.set(
+                    "buildings.subtitle",
+                    "Construction (sélectionne un bâtiment puis clique sur la carte)"
+            );
+        }
+
+        injectPreview();
+        injectBuildingsRows();
+        injectConstructionQueue();
+    }
+
+    // =================================================
+    // PREVIEW
+    // =================================================
+    private static void injectPreview() {
+
+        String bid = safe(ConstructionMode.getLastBuildingId());
+        int cantonId = ConstructionMode.getLastCantonId();
+        int delta = ConstructionMode.getLastDelta();
+        int total = ConstructionMode.getLastTotal();
+
+        if (bid.isBlank() || cantonId < 0 || delta == 0) {
+            GuiContext.set("buildings.preview", "");
+            return;
+        }
+
+        String name = BuildingService.getDisplayName(bid);
+        if (name == null || name.isBlank()) name = bid;
+
+        String sign = (delta > 0) ? "+" : "-";
+        GuiContext.set(
+                "buildings.preview",
+                sign + " " + name + " (x" + Math.abs(delta) + ") — Canton " + cantonId + " — total: " + total
+        );
+    }
+
+    // =================================================
+    // ROWS
+    // =================================================
+    private static void injectBuildingsRows() {
+
+        List<BuildingDef> defs = new ArrayList<>(BuildingService.getAll());
+        defs.removeIf(Objects::isNull);
+
+        defs.sort(Comparator.comparing(
+                BuildingDef::getId,
+                Comparator.nullsLast(String::compareToIgnoreCase)
+        ));
+
+        int count = defs.size();
+        GuiContext.set("buildings.rows.count", String.valueOf(count));
+
+        String selectedId = safe(ConstructionMode.getSelectedBuildingId());
+
+        for (int i = 0; i < defs.size(); i++) {
+
+            BuildingDef def = defs.get(i);
+            if (def == null) continue;
+
+            String id = safe(def.getId());
+            if (id.isBlank()) continue;
+
+            String name = BuildingService.getDisplayName(id);
+            if (name == null || name.isBlank()) name = id;
+
+            String icon = safe(def.getIcon());
+            if (icon.isBlank()) icon = FALLBACK_ICON;
+
+            String meta = safe(def.getCategory());
+            if (meta.isBlank()) meta = "building";
+
+            GuiContext.set("buildings.rows." + i + ".id", id);
+            GuiContext.set("buildings.rows." + i + ".name", name);
+            GuiContext.set("buildings.rows." + i + ".icon", icon);
+            GuiContext.set("buildings.rows." + i + ".meta", meta);
+            GuiContext.set("buildings.rows." + i + ".level", "0");
+            GuiContext.set("buildings.rows." + i + ".is_selected",
+                    String.valueOf(!selectedId.isBlank() && id.equalsIgnoreCase(selectedId)));
+        }
+
+        if (lastRowsCount > count) {
+            for (int i = count; i < lastRowsCount; i++) clearRowSlot(i);
+        }
+        lastRowsCount = count;
+    }
+
+    private static void clearRowSlot(int i) {
+        GuiContext.set("buildings.rows." + i + ".id", "");
+        GuiContext.set("buildings.rows." + i + ".name", "");
+        GuiContext.set("buildings.rows." + i + ".icon", "");
+        GuiContext.set("buildings.rows." + i + ".meta", "");
+        GuiContext.set("buildings.rows." + i + ".level", "");
+        GuiContext.set("buildings.rows." + i + ".is_selected", "false");
+    }
+
+    // =================================================
+    // QUEUE
+    // =================================================
+    private static void injectConstructionQueue() {
+
+        Map<Integer, Map<String, Integer>> q = ConstructionMode.snapshotQueue();
+        if (q == null || q.isEmpty()) {
+            GuiContext.set("buildings.queue.count", "0");
+            if (lastQueueCount > 0) for (int i = 0; i < lastQueueCount; i++) clearQueueSlot(i);
+            lastQueueCount = 0;
+            return;
+        }
+
+        List<QueueRow> rows = new ArrayList<>();
+        for (var e : q.entrySet()) {
+            Integer cantonId = e.getKey();
+            Map<String, Integer> per = e.getValue();
+            if (cantonId == null || cantonId <= 0) continue;
+            if (per == null || per.isEmpty()) continue;
+
+            for (var b : per.entrySet()) {
+                String bid = safe(b.getKey());
+                int qty = (b.getValue() == null) ? 0 : Math.max(0, b.getValue());
+                if (bid.isBlank() || qty <= 0) continue;
+                rows.add(new QueueRow(cantonId, bid, qty));
+            }
+        }
+
+        rows.sort((a, b) -> {
+            int c = Integer.compare(a.cantonId, b.cantonId);
+            if (c != 0) return c;
+            c = Integer.compare(b.qty, a.qty);
+            if (c != 0) return c;
+            return a.buildingId.compareToIgnoreCase(b.buildingId);
+        });
+
+        int count = rows.size();
+        GuiContext.set("buildings.queue.count", String.valueOf(count));
+
+        for (int i = 0; i < rows.size(); i++) {
+            QueueRow r = rows.get(i);
+
+            String bid = r.buildingId;
+            String bname = BuildingService.getDisplayName(bid);
+            if (bname == null || bname.isBlank()) bname = bid;
+
+            GuiContext.set("buildings.queue." + i + ".canton_id", String.valueOf(r.cantonId));
+            GuiContext.set("buildings.queue." + i + ".building_id", bid);
+
+            GuiContext.set("buildings.queue." + i + ".building_name", bname);
+            GuiContext.set("buildings.queue." + i + ".count", String.valueOf(r.qty));
+
+            // compat legacy
+            GuiContext.set("buildings.queue." + i + ".name", bname);
+            GuiContext.set("buildings.queue." + i + ".qty", String.valueOf(r.qty));
+        }
+
+        if (lastQueueCount > count) {
+            for (int i = count; i < lastQueueCount; i++) clearQueueSlot(i);
+        }
+        lastQueueCount = count;
+    }
+
+    private static void clearQueueSlot(int i) {
+        GuiContext.set("buildings.queue." + i + ".canton_id", "");
+        GuiContext.set("buildings.queue." + i + ".building_id", "");
+        GuiContext.set("buildings.queue." + i + ".building_name", "");
+        GuiContext.set("buildings.queue." + i + ".count", "0");
+        GuiContext.set("buildings.queue." + i + ".name", "");
+        GuiContext.set("buildings.queue." + i + ".qty", "0");
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s.trim();
+    }
+
+    private static final class QueueRow {
+        final int cantonId;
+        final String buildingId;
+        final int qty;
+
+        QueueRow(int cantonId, String buildingId, int qty) {
+            this.cantonId = cantonId;
+            this.buildingId = (buildingId == null) ? "" : buildingId.trim();
+            this.qty = Math.max(0, qty);
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\diplomacy\DiplomacyGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/diplomacy/DiplomacyGuiController.java
+package fr.example.gui.diplomacy;
+
+import fr.example.characters.CharacterData;
+import fr.example.characters.CharacterRegistry;
+import fr.example.conditions.context.PartyContext;
+import fr.example.diplomacy.DiplomacyContext;
+import fr.example.diplomacy.DiplomacyPartyContextLoader;
+import fr.example.gui.GuiContext;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+
+import java.lang.reflect.Method;
+
+public final class DiplomacyGuiController {
+
+    private static final String UNKNOWN_PORTRAIT =
+            "textures/characters/Portrait_Unknown.png";
+
+    private DiplomacyGuiController() {}
+
+    public static void update() {
+
+        if (!DiplomacyContext.hasTargetCountry()) {
+            clear();
+            GuiContext.setObject("diplo.party_ctx", null);
+            return;
+        }
+
+        String countryId = DiplomacyContext.getTargetCountryId();
+        if (countryId == null || countryId.isBlank()) {
+            clear();
+            GuiContext.setObject("diplo.party_ctx", null);
+            return;
+        }
+
+        // ✅ clé utilisée par DiplomacyGuiActionDispatcher (diplo.*)
+        GuiContext.set("diplo_target_country", countryId);
+
+        // ✅ init persos on-demand (pour non-joueur)
+        ensureCountryCharacters(countryId);
+
+        // ✅ portraits/noms
+        setSingle(countryId, "president", "diplo_president_name", "diplo_president_portrait");
+        setSingle(countryId, "pm",        "diplo_pm_name",        "diplo_pm_portrait");
+
+        // ✅ textes
+        CountryData cd = DiplomacyContext.getTargetCountry();
+        GuiContext.set("diplo_country_name", (cd != null ? safe(cd.getName()) : ""));
+        GuiContext.set("diplo_relation", safe(DiplomacyContext.getRelationString()));
+        GuiContext.set("diplo_opinion", String.valueOf(DiplomacyContext.getOpinion()));
+
+        // ✅ PARTY CONTEXT DU PAYS POINTÉ (depuis JSON countries/<ID>.json)
+        PartyContext pc = DiplomacyPartyContextLoader.loadForCountry(countryId);
+        GuiContext.setObject("diplo.party_ctx", pc);
+
+        // ✅ DEBUG leaders
+        CharacterData pres = null;
+        CharacterData pm   = null;
+        try {
+            pres = CharacterRegistry.getSingleForRole(countryId, "president");
+            pm   = CharacterRegistry.getSingleForRole(countryId, "pm");
+        } catch (Throwable ignored) {}
+
+    }
+
+    private static void setSingle(
+            String countryId,
+            String role,
+            String nameKey,
+            String portraitKey
+    ) {
+        CharacterData c = CharacterRegistry.getSingleForRole(countryId, role);
+
+        if (c != null) {
+            GuiContext.set(nameKey, safe(c.getName()));
+            String p = c.getPortraitTexture();
+            GuiContext.set(portraitKey, (p != null && !p.isBlank()) ? p : UNKNOWN_PORTRAIT);
+        } else {
+            GuiContext.set(nameKey, "");
+            GuiContext.set(portraitKey, UNKNOWN_PORTRAIT);
+        }
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s;
+    }
+
+    private static void clear() {
+        GuiContext.set("diplo_target_country", "");
+        GuiContext.set("diplo_president_name", "");
+        GuiContext.set("diplo_president_portrait", "");
+        GuiContext.set("diplo_pm_name", "");
+        GuiContext.set("diplo_pm_portrait", "");
+        GuiContext.set("diplo_country_name", "");
+        GuiContext.set("diplo_relation", "");
+        GuiContext.set("diplo_opinion", "");
+    }
+
+    /**
+     * Init persos d’un pays non-joueur sans dépendre de World.
+     * Compile-safe: reflection.
+     *
+     * Objectif : s’assurer que CharacterRegistry contient au moins
+     * 1 president et 1 pm pour countryId.
+     */
+    private static void ensureCountryCharacters(String countryId) {
+
+        // déjà présent ?
+        try {
+            CharacterData pres = CharacterRegistry.getSingleForRole(countryId, "president");
+            CharacterData pm   = CharacterRegistry.getSingleForRole(countryId, "pm");
+            if (pres != null || pm != null) return;
+        } catch (Throwable ignored) {}
+
+        CountryData cd = null;
+        try { cd = CountryService.getById(countryId); } catch (Throwable ignored) {}
+
+        // on tente plusieurs signatures
+        try {
+            Class<?> svc = Class.forName("fr.example.characters.CharacterAssignmentService");
+
+            // noms de méthodes possibles
+            String[] methodNames = new String[] {
+                    "initForCountry",
+                    "ensureForCountry",
+                    "bootstrapForCountry",
+                    "generateGeneric",
+                    "generateGenericForCountry",
+                    "initCountry"
+            };
+
+            for (String mn : methodNames) {
+                for (Method m : svc.getMethods()) {
+                    if (!m.getName().equals(mn)) continue;
+
+                    Class<?>[] p = m.getParameterTypes();
+
+                    // (String)
+                    if (p.length == 1 && p[0] == String.class) {
+                        m.invoke(null, countryId);
+                        if (hasLeadersNow(countryId)) return;
+                    }
+
+                    // (CountryData) - sans import côté service -> on check par nom
+                    if (p.length == 1 && cd != null && p[0].isInstance(cd)) {
+                        m.invoke(null, cd);
+                        if (hasLeadersNow(countryId)) return;
+                    }
+
+                    // (String, boolean)
+                    if (p.length == 2 && p[0] == String.class && (p[1] == boolean.class || p[1] == Boolean.class)) {
+                        m.invoke(null, countryId, Boolean.TRUE);
+                        if (hasLeadersNow(countryId)) return;
+                    }
+
+                    // (CountryData, boolean)
+                    if (p.length == 2 && cd != null && p[0].isInstance(cd)
+                            && (p[1] == boolean.class || p[1] == Boolean.class)) {
+                        m.invoke(null, cd, Boolean.TRUE);
+                        if (hasLeadersNow(countryId)) return;
+                    }
+                }
+            }
+
+        } catch (Throwable ignored) {
+            // si ça échoue, on affichera unknown/empty
+        }
+    }
+
+    private static boolean hasLeadersNow(String countryId) {
+        try {
+            return CharacterRegistry.getSingleForRole(countryId, "president") != null
+                    || CharacterRegistry.getSingleForRole(countryId, "pm") != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\economy\EconomyGuiActionDispatcher.java
+=================================================
+
+// file: src/main/java/fr/example/gui/economy/EconomyGuiActionDispatcher.java
+package fr.example.gui.economy;
+
+import fr.example.GameContext;
+import fr.example.economy.TaxClass;
+import fr.example.economy.TaxationService;
+import fr.example.game.country.CountryRuntime;
+
+public final class EconomyGuiActionDispatcher {
+
+    private EconomyGuiActionDispatcher() {}
+
+    public static void handle(String action, String arg) {
+
+        if (action == null || action.isBlank()) return;
+
+        // ✅ Support format slider: "economy.set_tax.lower.37"
+        ParsedAction pa = splitNumericSuffix(action);
+        if (pa != null) {
+            action = pa.baseAction;
+            arg = pa.suffixNumber;
+        }
+
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        if (player == null) return;
+
+        switch (action) {
+
+            case "economy.open" -> {
+                fr.example.gui.GuiManager.open("economy");
+                EconomyGuiController.onOpen();
+            }
+
+            case "economy.set_tax.lower" -> setTax(player, TaxClass.LOWER, arg);
+            case "economy.set_tax.middle" -> setTax(player, TaxClass.MIDDLE, arg);
+            case "economy.set_tax.upper" -> setTax(player, TaxClass.UPPER, arg);
+
+            default -> {
+                // ignore
+            }
+        }
+    }
+
+    private static void setTax(CountryRuntime player, TaxClass cls, String arg) {
+
+        int current = player.getEconomy().getTaxRate(cls);
+        int wanted = parseIntSafe(arg, current);
+
+        int clamped = TaxationService.clampRate(cls, wanted, player.getModifiers());
+        player.getEconomy().setTaxRate(cls, clamped);
+
+        // refresh UI
+        EconomyGuiController.update();
+
+        System.out.println("[ECONOMY][TAX] " + cls + " wanted=" + wanted + " clamped=" + clamped);
+    }
+
+    private static int parseIntSafe(String s, int def) {
+        if (s == null) return def;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    private static ParsedAction splitNumericSuffix(String raw) {
+        int lastDot = raw.lastIndexOf('.');
+        if (lastDot <= 0 || lastDot >= raw.length() - 1) return null;
+
+        String suffix = raw.substring(lastDot + 1).trim();
+        if (suffix.isEmpty()) return null;
+
+        boolean isNumber = true;
+        for (int i = 0; i < suffix.length(); i++) {
+            if (!Character.isDigit(suffix.charAt(i))) { isNumber = false; break; }
+        }
+        if (!isNumber) return null;
+
+        ParsedAction out = new ParsedAction();
+        out.baseAction = raw.substring(0, lastDot);
+        out.suffixNumber = suffix;
+        return out;
+    }
+
+    private static final class ParsedAction {
+        String baseAction;
+        String suffixNumber;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\economy\EconomyGuiController.java
+=================================================
+
+// file: src/main/java/fr/example/gui/economy/EconomyGuiController.java
+package fr.example.gui.economy;
+
+import fr.example.GameContext;
+import fr.example.economy.ResourceType;
+import fr.example.economy.TaxClass;
+import fr.example.economy.TaxationService;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+
+public final class EconomyGuiController {
+
+    private EconomyGuiController() {}
+
+    public static void onOpen() {
+        update();
+    }
+
+    public static void update() {
+
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        if (player == null) return;
+
+        var eco = player.getEconomy();
+
+        // argent
+        GuiContext.set("money", String.valueOf(eco.get(ResourceType.MONEY)));
+
+        // bornes issues des lois (country modifiers)
+        int minL = TaxationService.getMin(TaxClass.LOWER, player.getModifiers());
+        int maxL = TaxationService.getMax(TaxClass.LOWER, player.getModifiers());
+
+        int minM = TaxationService.getMin(TaxClass.MIDDLE, player.getModifiers());
+        int maxM = TaxationService.getMax(TaxClass.MIDDLE, player.getModifiers());
+
+        int minU = TaxationService.getMin(TaxClass.UPPER, player.getModifiers());
+        int maxU = TaxationService.getMax(TaxClass.UPPER, player.getModifiers());
+
+        // valeurs actuelles (source économie)
+        int lowerEco  = eco.getTaxRate(TaxClass.LOWER);
+        int middleEco = eco.getTaxRate(TaxClass.MIDDLE);
+        int upperEco  = eco.getTaxRate(TaxClass.UPPER);
+
+        // ✅ IMPORTANT : si l'UI a déjà une valeur (drag slider), on la lit
+        int lowerUi  = (int) GuiContext.getFloat("economy.tax.lower",  lowerEco);
+        int middleUi = (int) GuiContext.getFloat("economy.tax.middle", middleEco);
+        int upperUi  = (int) GuiContext.getFloat("economy.tax.upper",  upperEco);
+
+        // clamp via lois
+        int lower  = TaxationService.clampRate(TaxClass.LOWER,  lowerUi,  player.getModifiers());
+        int middle = TaxationService.clampRate(TaxClass.MIDDLE, middleUi, player.getModifiers());
+        int upper  = TaxationService.clampRate(TaxClass.UPPER,  upperUi,  player.getModifiers());
+
+        // push dans l'économie si ça change
+        if (lower != lowerEco)   eco.setTaxRate(TaxClass.LOWER, lower);
+        if (middle != middleEco) eco.setTaxRate(TaxClass.MIDDLE, middle);
+        if (upper != upperEco)   eco.setTaxRate(TaxClass.UPPER, upper);
+
+        // bindings sliders + labels
+        GuiContext.set("economy.tax.lower",  String.valueOf(lower));
+        GuiContext.set("economy.tax.middle", String.valueOf(middle));
+        GuiContext.set("economy.tax.upper",  String.valueOf(upper));
+
+        // ✅ compat GUI si tu as "@economy.tax.lower%" collé (sinon tu peux supprimer ça)
+        GuiContext.set("economy.tax.lower%",  String.valueOf(lower));
+        GuiContext.set("economy.tax.middle%", String.valueOf(middle));
+        GuiContext.set("economy.tax.upper%",  String.valueOf(upper));
+
+        GuiContext.set("economy.tax.lower.min",  String.valueOf(minL));
+        GuiContext.set("economy.tax.lower.max",  String.valueOf(maxL));
+
+        GuiContext.set("economy.tax.middle.min", String.valueOf(minM));
+        GuiContext.set("economy.tax.middle.max", String.valueOf(maxM));
+
+        GuiContext.set("economy.tax.upper.min",  String.valueOf(minU));
+        GuiContext.set("economy.tax.upper.max",  String.valueOf(maxU));
+
+        // ✅ recettes totales (placeholder logique tant que jobs/revenus pas branchés)
+        long industry = eco.get(ResourceType.INDUSTRY);
+        double baseIncome = industry * 10.0;
+
+        double avgRate = (lower + middle + upper) / 300.0; // 0..1
+        long revenue = Math.round(baseIncome * avgRate);
+
+        GuiContext.set("tax_revenue_total", String.valueOf(revenue));
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\data\GuiDonutDataset.java
+=================================================
+
+package fr.example.gui.elements.data;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class GuiDonutDataset {
+
+    public static final class Slice {
+        public final String id;
+        public final float value; // NORMALISÉ (0..100)
+        public final int color;   // ARGB
+
+        public Slice(String id, float value, int color) {
+            this.id = id;
+            this.value = value;
+            this.color = color;
+        }
+    }
+
+    private final List<Slice> slices = new ArrayList<>();
+    private float rawTotal = 0f;
+
+    public GuiDonutDataset(List<Slice> rawSlices) {
+
+        if (rawSlices == null || rawSlices.isEmpty()) {
+            return;
+        }
+
+        for (Slice s : rawSlices) {
+            if (s != null && s.value > 0f) {
+                rawTotal += s.value;
+            }
+        }
+
+        if (rawTotal <= 0f) return;
+
+        for (Slice s : rawSlices) {
+            if (s == null || s.value <= 0f) continue;
+
+            float normalized =
+                    (s.value / rawTotal) * 100f;
+
+            slices.add(
+                    new Slice(
+                            s.id,
+                            normalized,
+                            s.color
+                    )
+            );
+        }
+    }
+
+    public List<Slice> getSlices() {
+        return slices;
+    }
+
+    public boolean isEmpty() {
+        return slices.isEmpty();
+    }
+
+    public float getTotal() {
+        float sum = 0f;
+        for (Slice s : slices) {
+            sum += s.value;
+        }
+        return sum;
+    }
+
+    public float getRawTotal() {
+        return rawTotal;
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiBlock.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiBlock.java
+package fr.example.gui.elements;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * GuiBlock — conteneur récursif.
+ *
+ * Règles COS WM :
+ * - Les enfants ont des coords RELATIVES au block (x/y du .gui)
+ * - Le block applique son finalX/finalY comme parentOffset à ses enfants
+ * - Update récursif (GuiScreen.update() n’est pas forcément récursif partout)
+ */
+public final class GuiBlock extends GuiElement {
+
+    private final List<GuiElement> children = new ArrayList<>();
+
+    public GuiBlock(String id) {
+        super(id);
+    }
+
+    // =================================================
+    // CONTAINER API
+    // =================================================
+    public void add(GuiElement e) {
+        if (e == null) return;
+        children.add(e);
+    }
+
+    public List<GuiElement> getChildren() {
+        return Collections.unmodifiableList(children);
+    }
+
+    @Override
+    public boolean isInteractive() {
+        // un block n'est pas interactif par défaut
+        return false;
+    }
+
+    // =================================================
+    // UPDATE (RÉCURSIF + OFFSETS)
+    // =================================================
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+
+        // IMPORTANT :
+        // - preUpdate() a déjà calculé finalX/finalY du block
+        // - on propage CET offset à tous les enfants
+        for (GuiElement c : children) {
+            if (c == null || !c.isVisible()) continue;
+
+            // ✅ l'enfant devient relatif au block
+            c.setParentOffset(this.finalX, this.finalY);
+
+            c.preUpdate();
+            c.update(window);
+            c.postUpdate();
+        }
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    @Override
+    public void render() {
+        if (!visible) return;
+        // le rendu profond est géré par GuiScreen/GuiList (renderDeep/renderNanoVGDeep)
+        // on garde vide pour éviter double render
+    }
+
+    @Override
+    public void renderNanoVG() {
+        // idem : pas de rendu ici
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiButton.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiButton.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+import fr.example.gui.render.TextureManager;
+import fr.example.translations.TranslationManager;
+import fr.example.ui.ColoredNanoVGText;
+import fr.example.ui.NanoVGRenderer;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.lwjgl.nanovg.NanoVG.*;
+
+public final class GuiButton extends GuiElement {
+
+    private String text;
+    private String background;
+
+    private String action;
+
+    private Anchor textPosition = Anchor.CENTER;
+
+    private boolean transparent = false;
+    private String enabledBinding;
+
+    private boolean hovered;
+    private boolean pressed;
+
+    private static GuiButton CAPTURE_OWNER = null;
+
+    private boolean capturedThisPress = false;
+
+    private static final Pattern INLINE_BINDING =
+            Pattern.compile("@([A-Za-z0-9_\\-.]+)");
+
+    public GuiButton(String id) {
+        super(id);
+    }
+
+    @Override
+    public boolean isInteractive() {
+        return true;
+    }
+
+    public static void resetGlobalCapture() {
+        CAPTURE_OWNER = null;
+    }
+
+    public String getText() { return text; }
+    public String getBackground() { return background; }
+    public String getAction() { return action; }
+    public Anchor getTextPosition() { return textPosition; }
+    public boolean isTransparent() { return transparent; }
+    public String getEnabledBinding() { return enabledBinding; }
+
+    public void setText(String text) { this.text = text; }
+    public void setBackground(String background) { this.background = background; }
+    public void setAction(String action) { this.action = action; }
+    public void setTextPosition(Anchor position) {
+        this.textPosition = (position != null ? position : Anchor.CENTER);
+    }
+    public void setTransparent(boolean transparent) { this.transparent = transparent; }
+    public void setEnabledBinding(String binding) { this.enabledBinding = binding; }
+
+    private boolean evalEnabled() {
+        if (enabledBinding == null) return true;
+        String v = GuiContext.resolve(enabledBinding);
+        return v == null || !"false".equalsIgnoreCase(v);
+    }
+
+    private boolean isVisibleByBinding() {
+        if (visibleBinding == null || visibleBinding.isBlank()) return true;
+        String v = GuiContext.resolve(visibleBinding);
+        return v == null || !"false".equalsIgnoreCase(v);
+    }
+
+    private String resolveActionToTrigger() {
+
+        boolean hasAction = (action != null && !action.isBlank());
+
+        String raw = hasAction ? action.trim() : id;
+        if (raw == null) return null;
+
+        if (!hasAction && raw.contains("@")) {
+            System.out.println("[BTN] id=" + id + " noAction contains @ => ignored");
+            return null;
+        }
+
+        String v;
+
+        if (raw.startsWith("@")) {
+            v = GuiContext.resolve(raw);
+            if (v == null || v.isBlank()) {
+                System.out.println("[BTN] id=" + id + " action=" + raw + " -> resolved NULL/BLANK");
+                return null;
+            }
+        } else {
+            String fromCtx = GuiContext.get(raw);
+            v = (fromCtx != null && !fromCtx.isBlank()) ? fromCtx : raw;
+        }
+
+        if (v == null) {
+            System.out.println("[BTN] id=" + id + " action=" + raw + " -> v=null");
+            return null;
+        }
+
+        // indirection + inline bindings
+        for (int pass = 0; pass < 3; pass++) {
+            String before = v;
+
+            if (v.contains("@")) v = resolveInlineBindings(v);
+            if (v == null) return null;
+
+            if (v.startsWith("@")) {
+                String vv = GuiContext.resolve(v);
+                if (vv == null || vv.isBlank()) {
+                    System.out.println("[BTN] id=" + id + " action=" + raw + " -> indirect " + v + " is NULL/BLANK");
+                    return null;
+                }
+                v = vv;
+            }
+
+            if (v.equals(before)) break;
+        }
+
+        v = v.trim();
+        if (v.isBlank()) {
+            System.out.println("[BTN] id=" + id + " action=" + raw + " -> blank after trim");
+            return null;
+        }
+
+        if (v.contains("@")) {
+            System.out.println("[BTN] id=" + id + " action=" + raw + " -> still contains @ => " + v);
+            return null;
+        }
+
+        System.out.println("[BTN] id=" + id + " action=" + raw + " -> TRIGGER=" + v);
+        return v;
+    }
+
+    private static String resolveInlineBindings(String s) {
+        if (s == null || s.isBlank()) return s;
+
+        String out = s;
+        for (int pass = 0; pass < 2; pass++) {
+            Matcher m = INLINE_BINDING.matcher(out);
+            StringBuffer sb = new StringBuffer();
+            boolean changed = false;
+
+            while (m.find()) {
+                String key = m.group(1);
+                String rep = GuiContext.get(key);
+                if (rep != null && rep.startsWith("@")) {
+                    rep = GuiContext.get(rep.substring(1));
+                }
+                if (rep == null) rep = "";
+                changed = true;
+                m.appendReplacement(sb, Matcher.quoteReplacement(rep));
+            }
+            m.appendTail(sb);
+
+            if (!changed) break;
+            out = sb.toString();
+        }
+
+        return out;
+    }
+
+    @Override
+    public void update(long window) {
+
+        if (!visible || !isVisibleByBinding() || !evalEnabled()) {
+            if (CAPTURE_OWNER == this) CAPTURE_OWNER = null;
+            hovered = false;
+            pressed = false;
+            capturedThisPress = false;
+            return;
+        }
+
+        double[] mx = new double[1];
+        double[] my = new double[1];
+        GLFW.glfwGetCursorPos(window, mx, my);
+
+        double[] fb = GuiManager.toFramebufferCoords(window, mx[0], my[0]);
+        double fx = fb[0];
+        double fy = fb[1];
+
+        hovered = isMouseOver(fx, fy);
+
+        boolean mouseDown =
+                GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                        == GLFW.GLFW_PRESS;
+
+        if (!mouseDown) {
+
+            if (pressed) {
+                pressed = false;
+
+                if (capturedThisPress) {
+                    capturedThisPress = false;
+
+                    GuiContext.consumeMouse();
+
+                    if (CAPTURE_OWNER == this) CAPTURE_OWNER = null;
+
+                    if (hovered) {
+                        String trig = resolveActionToTrigger();
+                        if (trig != null && !trig.isBlank()) {
+                            GuiContext.triggerButton(trig);
+                        }
+                    }
+                    return;
+                }
+            }
+
+            if (CAPTURE_OWNER == this) CAPTURE_OWNER = null;
+
+            capturedThisPress = false;
+            pressed = false;
+            return;
+        }
+
+        if (CAPTURE_OWNER != null && CAPTURE_OWNER != this) {
+            pressed = false;
+            capturedThisPress = false;
+            return;
+        }
+
+        if (CAPTURE_OWNER == null && hovered && !pressed) {
+            CAPTURE_OWNER = this;
+            pressed = true;
+            capturedThisPress = true;
+
+            GuiContext.consumeMouse();
+            return;
+        }
+
+        if (CAPTURE_OWNER == this) {
+            pressed = true;
+            GuiContext.consumeMouse();
+        }
+    }
+
+    @Override
+    public void render() {
+
+        if (!visible) return;
+        if (!isVisibleByBinding()) return;
+        if (transparent) return;
+
+        float shade = evalEnabled()
+                ? (hovered ? 0.85f : 1f)
+                : 0.45f;
+
+        String bg = background != null ? GuiContext.resolve(background) : null;
+        if (bg != null && bg.contains("@")) return;
+
+        boolean textured = false;
+
+        if (bg != null && !bg.isBlank()) {
+            int tex = TextureManager.get(bg);
+            if (tex != 0) {
+                GL11.glEnable(GL11.GL_TEXTURE_2D);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex);
+                textured = true;
+            }
+        }
+
+        if (!textured) {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+        }
+
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+        GL11.glColor4f(shade, shade, shade, 1f);
+
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glTexCoord2f(0, 0); GL11.glVertex2f(finalX, finalY);
+        GL11.glTexCoord2f(1, 0); GL11.glVertex2f(finalX + width, finalY);
+        GL11.glTexCoord2f(1, 1); GL11.glVertex2f(finalX + width, finalY + height);
+        GL11.glTexCoord2f(0, 1); GL11.glVertex2f(finalX, finalY + height);
+        GL11.glEnd();
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+    }
+
+    @Override
+    public void renderNanoVG() {
+
+        if (!visible) return;
+        if (!isVisibleByBinding()) return;
+
+        if (text == null || text.isBlank()) return;
+
+        String resolved = GuiContext.resolve(text);
+        if (resolved == null) return;
+
+        resolved = resolved.trim();
+        if (resolved.isEmpty()) return;
+        if (resolved.contains("@")) return;
+
+        resolved = TranslationManager.trAuto(resolved);
+
+        long vg = NanoVGRenderer.getContext();
+
+        nvgSave(vg);
+        nvgResetScissor(vg);
+        nvgScissor(vg, finalX, finalY, width, height);
+
+        if (id != null && id.startsWith("advisors.choose_ministry.")) {
+
+            org.lwjgl.nanovg.NVGColor black = org.lwjgl.nanovg.NVGColor.calloc();
+            nvgRGBAf(0f, 0f, 0f, 1f, black);
+            nvgFillColor(vg, black);
+
+            nvgTextAlign(vg, NVG_ALIGN_MIDDLE | NVG_ALIGN_CENTER);
+            nvgFontSize(vg, 14f);
+
+            float tx = finalX + width * 0.5f;
+            float ty = finalY + height * 0.5f;
+
+            nvgText(vg, tx, ty, resolved);
+
+            nvgRestore(vg);
+            return;
+        }
+
+        ColoredNanoVGText.drawPositionButtonText(
+                vg,
+                resolved,
+                finalX,
+                finalY,
+                width,
+                height,
+                14,
+                textPosition
+        );
+
+        nvgRestore(vg);
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiElement.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiElement.java
+package fr.example.gui.elements;
+
+import fr.example.gui.GuiContext;
+import fr.example.gui.GuiManager;
+
+/**
+ * GuiElement — base (STABLE).
+ *
+ * - Compatible GuiParser (anchor + width/height percent)
+ * - Compatible conteneurs (update + handleClick)
+ * - Support movable via parentOffset (injecté par GuiScreen)
+ * - drag_handle flag supporté
+ * - tooltip supporté
+ *
+ * ⚠️ Aucune logique métier.
+ */
+public abstract class GuiElement {
+
+    // =================================================
+    // ANCHOR
+    // =================================================
+    public enum Anchor {
+        LEFT_TOP,
+        RIGHT_TOP,
+        RIGHT_BOTTOM,
+        LEFT_BOTTOM,
+        CENTER
+    }
+
+    // =================================================
+    // ID
+    // =================================================
+    protected final String id;
+
+    // =================================================
+    // RAW (parser)
+    // =================================================
+    protected int x, y;
+    protected int width, height;
+
+    // =================================================
+    // FINAL
+    // =================================================
+    protected int finalX, finalY;
+
+    // =================================================
+    // RELATIVE SIZE
+    // =================================================
+    protected boolean relativeWidth = false;
+    protected boolean relativeHeight = false;
+    protected float widthPercent = 0f;
+    protected float heightPercent = 0f;
+
+    // =================================================
+    // PARENT OFFSET (movable)
+    // =================================================
+    protected int parentOffsetX = 0;
+    protected int parentOffsetY = 0;
+
+    // =================================================
+    // VISIBILITY
+    // =================================================
+    protected boolean visible = true;
+    protected String visibleBinding;
+
+    // =================================================
+    // DRAG HANDLE
+    // =================================================
+    protected boolean dragHandle = false;
+
+    // =================================================
+    // TOOLTIP
+    // =================================================
+    protected String tooltipRaw;
+
+    // =================================================
+    // ANCHOR
+    // =================================================
+    protected Anchor anchor = Anchor.LEFT_TOP;
+
+    protected GuiElement(String id) {
+        this.id = (id == null ? "" : id);
+    }
+
+    // =================================================
+    // GETTERS
+    // =================================================
+    public final String getId() { return id; }
+
+    public final boolean isVisible() { return visible; }
+
+    public final int getFinalX() { return finalX; }
+    public final int getFinalY() { return finalY; }
+    public final int getFinalWidth() { return width; }
+    public final int getFinalHeight() { return height; }
+
+    public final Anchor getAnchor() { return anchor; }
+
+    public boolean isDragHandle() { return dragHandle; }
+
+    public boolean hasTooltip() { return tooltipRaw != null && !tooltipRaw.isBlank(); }
+
+    /** ✅ API actuelle */
+    public String getTooltipRaw() { return tooltipRaw; }
+
+    public final int getParentOffsetX() { return parentOffsetX; }
+    public final int getParentOffsetY() { return parentOffsetY; }
+
+
+    /**
+     * ✅ COMPAT ANCIEN SYSTÈME / code existant (GuiScreen.findTooltipRecursive)
+     * Certains endroits appellent e.getTooltip().
+     * On garde un alias stable pour ne rien casser.
+     */
+    public String getTooltip() { return tooltipRaw; }
+
+    // =================================================
+    // SETTERS (parser)
+    // =================================================
+    public void setX(int x) { this.x = x; }
+    public void setY(int y) { this.y = y; }
+
+    public void setWidth(int w) {
+        this.width = Math.max(0, w);
+        this.relativeWidth = false;
+        this.widthPercent = 0f;
+    }
+
+    public void setHeight(int h) {
+        this.height = Math.max(0, h);
+        this.relativeHeight = false;
+        this.heightPercent = 0f;
+    }
+
+    public void setWidthPercent(float p) {
+        float v = clamp01(p);
+        this.relativeWidth = true;
+        this.widthPercent = v;
+    }
+
+    public void setHeightPercent(float p) {
+        float v = clamp01(p);
+        this.relativeHeight = true;
+        this.heightPercent = v;
+    }
+
+    public void setAnchor(String a) {
+        this.anchor = parseAnchor(a);
+    }
+
+    public void setVisible(boolean v) { this.visible = v; }
+
+    public void setVisibleBinding(String b) {
+        this.visibleBinding = (b == null ? null : b.trim());
+    }
+
+    public void setDragHandle(boolean v) { this.dragHandle = v; }
+
+    public void setParentOffset(int ox, int oy) {
+        this.parentOffsetX = ox;
+        this.parentOffsetY = oy;
+    }
+
+    public void setTooltip(String t) {
+        this.tooltipRaw = (t == null ? null : t.trim());
+    }
+
+    // =================================================
+    // COPY (GuiList.instantiate)
+    // =================================================
+    public void copyFrom(GuiElement src) {
+        if (src == null) return;
+
+        this.x = src.x;
+        this.y = src.y;
+        this.width = src.width;
+        this.height = src.height;
+
+        this.relativeWidth = src.relativeWidth;
+        this.relativeHeight = src.relativeHeight;
+        this.widthPercent = src.widthPercent;
+        this.heightPercent = src.heightPercent;
+
+        this.visible = src.visible;
+        this.visibleBinding = src.visibleBinding;
+
+        this.dragHandle = src.dragHandle;
+        this.anchor = src.anchor;
+
+        this.tooltipRaw = src.tooltipRaw;
+    }
+
+    // file: src/main/java/fr/example/gui/elements/GuiElement.java
+// ...
+    public void preUpdate() {
+
+        // visible binding (@key)
+        if (visibleBinding != null && !visibleBinding.isBlank()) {
+            String r = GuiContext.resolve(visibleBinding);
+            if (r != null) {
+                String t = r.trim();
+                if (!t.contains("@")) {
+                    visible = !(t.equalsIgnoreCase("false") || t.equals("0"));
+                }
+            }
+        }
+
+        // relative width/height => window
+        if (relativeWidth) {
+            int w = Math.max(1, GuiManager.getWindowWidth());
+            this.width = Math.max(0, Math.round(w * widthPercent));
+        }
+        if (relativeHeight) {
+            int h = Math.max(1, GuiManager.getWindowHeight());
+            this.height = Math.max(0, Math.round(h * heightPercent));
+        }
+
+        // =========================
+        // ✅ ANCHOR RESOLVE (COS WM)
+        // =========================
+        int winW = Math.max(1, GuiManager.getWindowWidth());
+        int winH = Math.max(1, GuiManager.getWindowHeight());
+
+        int baseX = this.x + parentOffsetX;
+        int baseY = this.y + parentOffsetY;
+
+        switch (anchor) {
+            case RIGHT_TOP -> {
+                this.finalX = (winW - this.width) + baseX;
+                this.finalY = baseY;
+            }
+            case RIGHT_BOTTOM -> {
+                this.finalX = (winW - this.width) + baseX;
+                this.finalY = (winH - this.height) + baseY;
+            }
+            case LEFT_BOTTOM -> {
+                this.finalX = baseX;
+                this.finalY = (winH - this.height) + baseY;
+            }
+            case CENTER -> {
+                this.finalX = ((winW - this.width) / 2) + baseX;
+                this.finalY = ((winH - this.height) / 2) + baseY;
+            }
+            case LEFT_TOP -> {
+                this.finalX = baseX;
+                this.finalY = baseY;
+            }
+        }
+    }
+
+
+    public void postUpdate() {}
+
+    /** Doit exister : appelé par GuiScreen/GuiBlock/GuiGhost/GuiList. */
+    public void update(long window) {
+        // no-op
+    }
+
+    // =================================================
+    // HIT TEST
+    // =================================================
+    public boolean isMouseOver(double mx, double my) {
+        if (!visible) return false;
+        return mx >= finalX && mx <= (finalX + width)
+                && my >= finalY && my <= (finalY + height);
+    }
+
+    // =================================================
+    // INTERACTION
+    // =================================================
+    public boolean isInteractive() { return false; }
+
+    /** hit-testable si interactif (bouton/slider/list/scrollbar) */
+    public boolean isHitTestable() { return isInteractive(); }
+
+    public boolean handleClick(double mx, double my) {
+        return false;
+    }
+
+    // =================================================
+    // RENDER
+    // =================================================
+    public void render() {}
+    public void renderNanoVG() {}
+
+    // =================================================
+    // UTILS
+    // =================================================
+    private static float clamp01(float p) {
+        float v = p;
+        if (Float.isNaN(v) || Float.isInfinite(v)) v = 0f;
+        if (v < 0f) v = 0f;
+        if (v > 1f) v = 1f;
+        return v;
+    }
+
+    protected void renderDebug() {
+        // no-op
+    }
+
+    private static Anchor parseAnchor(String raw) {
+        if (raw == null) return Anchor.LEFT_TOP;
+        String s = raw.trim();
+        if (s.isEmpty()) return Anchor.LEFT_TOP;
+
+        s = s.toUpperCase()
+                .replace('-', '_')
+                .replace(' ', '_');
+
+        return switch (s) {
+            case "RIGHT_TOP" -> Anchor.RIGHT_TOP;
+            case "RIGHT_BOTTOM" -> Anchor.RIGHT_BOTTOM;
+            case "LEFT_BOTTOM" -> Anchor.LEFT_BOTTOM;
+            case "CENTER", "MIDDLE" -> Anchor.CENTER;
+            default -> Anchor.LEFT_TOP;
+        };
+    }
+}
+
+
+=================================================
+FILE : fr\example\gui\elements\GuiGhost.java
+=================================================
+
+// file: src/main/java/fr/example/gui/elements/GuiGhost.java
+package fr.example.gui.elements;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * GuiGhost — conteneur "invisible" (layout only).
+ *
+ * Règles COS WM :
+ * - Même logique que GuiBlock : enfants RELATIFS au ghost
+ * - Peut être hit-testable/drag_handle selon flags (hérite de GuiElement)
+ */
+public final class GuiGhost extends GuiElement {
+
+    private final List<GuiElement> children = new ArrayList<>();
+
+    public GuiGhost(String id) {
+        super(id);
+    }
+
+    public void add(GuiElement e) {
+        if (e == null) return;
+        children.add(e);
+    }
+
+    public List<GuiElement> getChildren() {
+        return Collections.unmodifiableList(children);
+    }
+
+    @Override
+    public boolean isInteractive() {
+        // un ghost n'est pas interactif, MAIS peut servir de drag_handle (flag)
+        return false;
+    }
+
+    @Override
+    public void update(long window) {
+        if (!visible) return;
+
+        for (GuiElement c : children) {
+            if (c == null || !c.isVisible()) continue;
+
+            // ✅ enfants relatifs au ghost
+            c.setParentOffset(this.finalX, this.finalY);
+
+            c.preUpdate();
+            c.update(window);
+            c.postUpdate();
+        }
+    }
+
+    @Override
+    public void render() {
+        // invisible
+    }
+
+    @Override
+    public void renderNanoVG() {
+        // invisible
+    }
+}
+
+

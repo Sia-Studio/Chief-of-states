@@ -1,0 +1,213 @@
+gui "diplomacy_parties" {
+
+    blocks_input = true
+
+    ghost "layout_root" {
+        x = 620
+        y = 157
+        width = 600
+        height = 1000
+    }
+
+    picture "background" {
+        source = "textures/gui/background.png"
+        x = 620
+        y = 157
+        width = 600
+        height = 1000
+    }
+
+    button "close.tab" {
+        background = "textures/gui/close_button.png"
+        x = 1160
+        y = 167
+        width = 48
+        height = 48
+    }
+
+    text "title" {
+        value = "PARTI"
+        x = 640
+        y = 170
+        size = 22
+    }
+
+    text "party_name_long" {
+        value = "@diplo_party_view.long"
+        x = 640
+        y = 222
+        size = 14
+        max_width = 460
+    }
+
+    picture "party_icon" {
+        source = "@diplo_party_view.icon"
+        x = 1120
+        y = 190
+        width = 48
+        height = 48
+    }
+
+    text "party_ideology" {
+        value = "Ideologie: @diplo_party_view.ideology"
+        x = 640
+        y = 240
+        size = 16
+        max_width = 420
+    }
+
+    text "party_legal" {
+        value = "Statut: @diplo_party_view.legal"
+        x = 640
+        y = 265
+        size = 16
+    }
+
+    text "party_numbers" {
+        value = "Soutien: @diplo_party_view.support\nForce: @diplo_party_view.force"
+        x = 640
+        y = 295
+        size = 16
+    }
+
+    # =================================================
+    # LEADER
+    # =================================================
+    text "leader_title" {
+        value = "Leader"
+        x = 640
+        y = 360
+        size = 18
+    }
+
+    picture "party_leader_office" {
+        source = "textures/offices/advisor_office.png"
+        x = 640
+        y = 390
+        width = 166
+        height = 208
+    }
+
+    picture "leader_portrait" {
+        source = "@diplo_party_view.leader_portrait"
+        x = 640
+        y = 390
+        width = 166
+        height = 208
+    }
+
+    text "leader_name" {
+        value = "@diplo_party_view.leader_name"
+        x = 820
+        y = 400
+        size = 18
+        max_width = 340
+    }
+
+    text "leader_roles" {
+        value = "Roles: @diplo_party_view.leader_roles"
+        x = 820
+        y = 430
+        size = 14
+        max_width = 340
+    }
+
+    # =================================================
+    # MEMBRES DU PARTI
+    # =================================================
+    text "members_title" {
+        value = "Personnages du parti"
+        x = 640
+        y = 635
+        size = 18
+    }
+
+    text "members_count" {
+        value = "Total: @diplo_party_view.members.count"
+        x = 640
+        y = 660
+        size = 14
+    }
+
+    list "diplo_party_members_list" {
+        x = 640
+        y = 690
+        width = 520
+        height = 420
+
+        count = "@diplo_party_view.members.count"
+        scroll_y = "diplo_party_view.members.scrollY"
+
+        slot_height = 112
+        slot_spacing_y = 8
+
+        block "member_slot" {
+
+            picture "slot_bg" {
+                source = "textures/gui/party_slot.png"
+                x = 0
+                y = 0
+                width = 500
+                height = 112
+            }
+
+            picture "member_office" {
+                source = "textures/offices/advisor_office.png"
+                x = 8
+                y = 4
+                width = 83
+                height = 104
+            }
+
+            picture "member_portrait" {
+                source = "@diplo_party_view.members.@i.portrait"
+                x = 8
+                y = 4
+                width = 83
+                height = 104
+                tooltip = "@diplo_party_view.members.@i.name"
+            }
+
+            text "member_name" {
+                value = "@diplo_party_view.members.@i.name"
+                x = 104
+                y = 10
+                size = 16
+                max_width = 260
+                tooltip = "@diplo_party_view.members.@i.name"
+            }
+
+            text "member_roles" {
+                value = "Roles: @diplo_party_view.members.@i.roles"
+                x = 104
+                y = 38
+                size = 13
+                max_width = 300
+                tooltip = "@diplo_party_view.members.@i.roles"
+            }
+
+            text "member_popularity" {
+                value = "Popularite: @diplo_party_view.members.@i.popularity"
+                x = 104
+                y = 64
+                size = 13
+            }
+
+            text "member_leader_flag" {
+    value = "@diplo_party_view.members.@i.leader_label"
+    x = 104
+    y = 88
+    size = 12
+}
+        }
+    }
+
+    scrollbar "diplo_party_members_scrollbar" {
+        x = 1166
+        y = 690
+        width = 18
+        height = 420
+        bind = "diplo_party_view.members.scrollY"
+        target = "diplo_party_members_list"
+    }
+}

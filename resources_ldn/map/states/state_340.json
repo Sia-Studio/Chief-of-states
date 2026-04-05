@@ -1,0 +1,16 @@
+{
+  "id" : "state_340",
+  "owner" : "IZI",
+  "type" : "land",
+  "cantons" : [ 412 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "IZI" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

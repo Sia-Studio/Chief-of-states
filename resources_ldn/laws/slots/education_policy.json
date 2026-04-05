@@ -1,0 +1,35 @@
+{
+  "slot": "education_policy",
+  "default": "basic_education",
+  "laws": [
+    {
+      "id": "basic_education",
+      "icon": "textures/laws/free_trade.png",
+      "cost": 100,
+      "effect": {},
+      "modifier": {
+        "research_speed": 0.05
+      }
+    },
+    {
+      "id": "advanced_education",
+      "icon": "textures/laws/protectionism.png",
+      "cost": 200,
+      "effect": {},
+      "modifier": {
+        "research_speed": 0.15,
+        "industry_output": 0.05
+      }
+    },
+    {
+      "id": "elite_education",
+      "icon": "textures/laws/mercantilism.png",
+      "cost": 150,
+      "effect": {},
+      "modifier": {
+        "research_speed": 0.10,
+        "stability": -0.05
+      }
+    }
+  ]
+}

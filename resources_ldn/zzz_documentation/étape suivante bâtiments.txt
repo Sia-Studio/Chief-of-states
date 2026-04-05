@@ -1,0 +1,2560 @@
+Lis et mémorises le projet Chief of State WM
+
+Ajouter activités population :
+
+- retraités (travaillent pas)
+- handicapés (travaillent pas)
+- employés (travaillent dans les bâtiments)
+- sans-emploi (travaillent pas mais si y'a des bâtiments supplémentaires peuvent devenir employés)
+- enfants (travaillent pas)
+
+Ajouter un système de json où on peut mettre les différents emplois dans resources_ldn/jobs :
+
+Par exemple
+worker = {
+percentage_salary = 10
+social_class = inferior_class
+
+}
+
+ajouter les 3 classes :
+
+- classe supérieure
+- classe moyenne
+- classe inférieure
+
+(les retraités, les handicapés et les enfants ne comptent pas dans ces classes)
+
+Modifier le système de bâtiments pour inclure le fait que tel population travaille
+en gros elle convertit 1 sans-emploi en employé avec tel métier
+
+donc une méthode jobs: [
+workers = 1000,
+cadre = 1000,
+patron = 1,
+]
+
+une industrie fait des bénéfices elle va vendre un produit
+Le produit va donner un bénéfice brut et le pays va pouvoir taxer l'entreprise de 0 à 100%
+dans l'idéal :
+50% des bénéfices net vont aller dans les salaires
+50% des bénéfices net vont servir à acheter les ressources dont elle a besoin pour produire
+
+les employés sont payés 1 fois par mois
+
+Il faut ajouter une méthode time_to_build et l'ajouter dans les buildings sachant que time_to_build: 1 ça veut dire que le bâtiment mettrait 1 jour à construire
+Une industrie qui vient d'être construite est protégée pendant 2 mois (le pays l'équivalent de 100% des bénéfices pendant 2 mois)
+
+Aussi il faut ajouter que le bâtiment "building_industry" va augmenter le pourcentage de construction qu'on peut faire et la vitesse de construction du pays
+un bâtiment en cours de construction peut avoir jusqu'à un bonus de 50% de vitesse de construction, si on a un bonus de vitesse de construction du pays supérieur à 50% alors le pourcentage supplémentaire s'applique au bâtiment suivant dans la liste (queue)
+
+Quand on va démarrer une partie on va s'assurer que les bâtiments déjà existants aient 100% d'emplois (quitte à reconvertir des populations locales sans-emplois en employés)
+{
+  "id" : "state_59",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 96 ],
+  "population" : 100000,
+  "legitimate_claim" : [ "WAN" ],
+  "fragile_claim" : [ ]
+}
+En plus de population on va ajouter un tableau type
+population_type = {
+
+retraités = 5
+handicapés = 76
+employés = 120
+sans-emploi = 65
+enfants = 68
+}
+
+il faut considérer population_type comme un pourcentage (et le remettre sur 100% de la population de l'état)
+package fr.example.map;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.example.map.country.CountryData;
+
+import javax.swing.*;
+import java.io.File;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Chargeur des States (robuste, rétro-compatible).
+ *
+ * Garanties :
+ *  - Ne casse pas les anciens JSON
+ *  - Ignore les champs inconnus
+ *  - N’utilise PAS max_slot / population pour les oceans
+ *  - Compatible outils + runtime
+ */
+public final class StateLoader {
+
+    private static final String STATES_DIR =
+            "resources_ldn/map/states/";
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(
+                    DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+                    false
+            );
+
+    private StateLoader() {}
+
+    // =================================================
+    // API PUBLIQUE (inchangée)
+    // =================================================
+
+    /** Version sans drapeaux (outils internes) */
+    public static Map<String, State> loadAllStates() throws Exception {
+        return loadAllStates(Collections.emptyMap());
+    }
+
+    /** Version principale avec drapeaux */
+    public static Map<String, State> loadAllStates(
+            Map<String, CountryData> countries
+    ) throws Exception {
+
+        Map<String, State> states = new LinkedHashMap<>();
+
+        File folder = new File(STATES_DIR);
+        File[] files = folder.listFiles(
+                (d, n) -> n.endsWith(".json")
+        );
+
+        if (files == null) {
+            return states;
+        }
+
+        for (File file : files) {
+            State state = loadSingleState(file, countries);
+            if (state != null) {
+                states.put(state.getId(), state);
+            }
+        }
+
+        return states;
+    }
+
+    // =================================================
+    // CHARGEMENT UNITAIRE (DEFENSIF)
+    // =================================================
+
+    private static State loadSingleState(
+            File file,
+            Map<String, CountryData> countries
+    ) {
+
+        try {
+            // -------------------------
+            // Lecture JSON brute
+            // -------------------------
+            JsonNode root = MAPPER.readTree(file);
+
+            String type = root.path("type").asText("land");
+
+            // -------------------------
+            // Désérialisation State
+            // -------------------------
+            State state = MAPPER.treeToValue(root, State.class);
+
+            // -------------------------
+            // Sécurité ocean
+            // -------------------------
+            if ("ocean".equals(type)) {
+                sanitizeOceanState(state);
+            }
+
+            // -------------------------
+            // Drapeau propriétaire
+            // -------------------------
+            if (countries != null && state.getOwner() != null) {
+                CountryData cd = countries.get(state.getOwner());
+                if (cd != null) {
+                    ImageIcon flag = cd.getFlagIcon();
+                    state.setOwnerFlag(flag);
+                }
+            }
+
+            return state;
+
+        } catch (Exception e) {
+            System.err.println(
+                    "❌ Erreur chargement state : " + file.getName()
+            );
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    // =================================================
+    // PROTECTION MÉTIER
+    // =================================================
+
+    /**
+     * Garantit qu’un state ocean ne transporte
+     * aucune donnée socio-économique exploitable.
+     */
+    private static void sanitizeOceanState(State state) {
+
+        // Ces setters doivent exister OU être no-op
+        // S’ils n’existent pas → aucun impact
+        try {
+            state.setMaxSlot(0);
+        } catch (Exception ignored) {}
+
+        try {
+            state.setPopulation(0);
+        } catch (Exception ignored) {}
+    }
+}
+package fr.example.map.ui;
+
+import fr.example.map.State;
+import fr.example.ui.NanoVGRenderer;
+
+public final class StateInfoPanel {
+
+    private StateInfoPanel() {}
+
+    public static void render(
+            float mouseX,
+            float mouseY,
+            State state,
+            Integer cantonId,
+            int screenWidth,
+            int screenHeight
+    ) {
+        if (state == null) return;
+
+        float w = 260;
+        float h = 100;
+
+        // =========================
+        // POSITION : À GAUCHE DE LA SOURIS
+        // =========================
+        float x = mouseX - w - 12;
+        float y = mouseY + 8;
+
+        // Clamp écran
+        if (x < 10) x = mouseX + 12;
+        if (y + h > screenHeight - 10)
+            y = screenHeight - h - 10;
+
+        // =========================
+        // PANEL
+        // =========================
+        NanoVGRenderer.drawPanel(x, y, w, h, 0.75f);
+
+        NanoVGRenderer.drawText(
+                x + 10, y + 18,
+                "State: " + state.getId(), 16
+        );
+        NanoVGRenderer.drawText(
+                x + 10, y + 38,
+                "Owner: " + state.getOwner(), 14
+        );
+        NanoVGRenderer.drawText(
+                x + 10, y + 58,
+                "Type: " + state.getType(), 14
+        );
+        NanoVGRenderer.drawText(
+                x + 10, y + 78,
+                "Canton: " + cantonId, 14
+        );
+    }
+}
+// file: src/main/java/fr/example/map/ui/StateInfoController.java
+package fr.example.map.ui;
+
+import fr.example.GameContext;
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.game.country.CountryRuntime;
+import fr.example.gui.GuiContext;
+import fr.example.map.State;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import fr.example.translations.TranslationManager;
+
+import java.lang.reflect.Method;
+import java.util.*;
+
+public final class StateInfoController {
+
+    private static final String FLAG_FALLBACK_PREFIX = "textures/flags/DRP_";
+    private static final String FLAG_FALLBACK_SUFFIX = ".png";
+
+    private static final String UNKNOWN_ICON = "textures/icons/unknown.png";
+
+    // ✅ garder le state actuellement affiché
+    private static State lastState = null;
+
+    private StateInfoController() {}
+
+    public static State getLastState() {
+        return lastState;
+    }
+
+    public static void clear() {
+
+        lastState = null;
+
+        GuiContext.set("state_has_state", "0");
+
+        GuiContext.set("state_id", "");
+        GuiContext.set("state_is_owner", "false");
+
+        GuiContext.set("state_name", "");
+        GuiContext.set("state_population", "0");
+        GuiContext.set("state_max_slot", "0");
+
+        GuiContext.set("state_buildings_total", "0");
+
+        GuiContext.set("state_owner_id", "");
+        GuiContext.set("state_owner_tag", "");
+        GuiContext.set("state_owner_flag", "");
+        GuiContext.set("state_owner_name", "");
+
+        GuiContext.set("state_buildings.count", "0");
+
+        GuiContext.set("state.legitimate_claims.count", "0");
+        GuiContext.set("state.fragile_claims.count", "0");
+
+        // rétrocede button visibility binding (si tu l'utilises)
+        GuiContext.set("state_retrocede_visible", "false");
+    }
+
+    public static void update(State state) {
+
+        if (state == null || state.isOcean()) {
+            clear();
+            return;
+        }
+
+        lastState = state;
+
+        GuiContext.set("state_has_state", "1");
+        GuiContext.set("state_id", safe(state.getId()));
+
+        GuiContext.set("state_name", safe(state.getId()));
+        GuiContext.set("state_population", String.valueOf(state.getPopulation()));
+        GuiContext.set("state_max_slot", String.valueOf(state.getMaxSlot()));
+
+        // =========================
+        // OWNER
+        // =========================
+        String ownerId = state.getOwner();
+
+        GuiContext.set("state_owner_id", safe(ownerId));
+        GuiContext.set("state_owner_tag", safe(ownerId));
+        GuiContext.set("state_owner_flag", resolveFlagPath(ownerId));
+
+        // ✅ Nom affiché = traduction si dispo, sinon CountryData.name, sinon id
+        GuiContext.set("state_owner_name", resolveCountryDisplayName(ownerId));
+
+        // =========================
+        // ✅ VISIBILITY RETROCEDE : joueur == possesseur
+        // =========================
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        boolean isOwner = player != null
+                && player.getId() != null
+                && ownerId != null
+                && player.getId().equalsIgnoreCase(ownerId);
+
+        GuiContext.set("state_is_owner", isOwner ? "true" : "false");
+        GuiContext.set("state_retrocede_visible", isOwner ? "true" : "false");
+
+        // =========================
+        // CLAIMS (flags + name/id) + traduction
+        // =========================
+        injectClaims("state.legitimate_claims", state.getLegitimateClaim());
+        injectClaims("state.fragile_claims", state.getFragileClaim());
+
+        // =========================
+        // BUILDINGS
+        // =========================
+        Map<String, Long> buildings = state.getBuildings();
+        if (buildings == null) buildings = Collections.emptyMap();
+
+        long total = 0L;
+        for (long v : buildings.values()) total += Math.max(0, v);
+
+        GuiContext.set("state_buildings_total", String.valueOf(total));
+
+        List<Map.Entry<String, Long>> entries = new ArrayList<>(buildings.entrySet());
+        entries.sort(Comparator.comparing(Map.Entry::getKey));
+
+        GuiContext.set("state_buildings.count", String.valueOf(entries.size()));
+
+        for (int i = 0; i < entries.size(); i++) {
+
+            Map.Entry<String, Long> e = entries.get(i);
+            String buildingId = e.getKey();
+            long level = Math.max(0, e.getValue());
+
+            // ✅ Service statique
+            BuildingDef def = BuildingService.getDef(buildingId);
+
+            GuiContext.set("state_buildings." + i + ".id", safe(buildingId));
+            GuiContext.set("state_buildings." + i + ".level", String.valueOf(level));
+            GuiContext.set("state_buildings." + i + ".name",
+                    (def != null && def.getName() != null) ? def.getName() : safe(buildingId)
+            );
+
+            String icon;
+            if (def != null && def.getIcon() != null && !def.getIcon().isBlank()) {
+                icon = def.getIcon();
+            } else {
+                icon = "textures/icons/buildings/" + safe(buildingId) + ".png";
+            }
+            if (icon == null || icon.isBlank()) icon = UNKNOWN_ICON;
+
+            GuiContext.set("state_buildings." + i + ".icon", icon);
+        }
+    }
+
+    private static void injectClaims(String baseKey, List<String> claimIds) {
+
+        if (claimIds == null || claimIds.isEmpty()) {
+            GuiContext.set(baseKey + ".count", "0");
+            return;
+        }
+
+        LinkedHashSet<String> uniq = new LinkedHashSet<>();
+        for (String c : claimIds) {
+            if (c != null && !c.isBlank()) uniq.add(c.trim());
+        }
+
+        List<String> list = new ArrayList<>(uniq);
+
+        GuiContext.set(baseKey + ".count", String.valueOf(list.size()));
+
+        for (int i = 0; i < list.size(); i++) {
+            String cid = list.get(i);
+
+            GuiContext.set(baseKey + "." + i + ".id", cid);
+            GuiContext.set(baseKey + "." + i + ".flag", resolveFlagPath(cid));
+
+            // ✅ name traduit si dispo
+            GuiContext.set(baseKey + "." + i + ".name", resolveCountryDisplayName(cid));
+        }
+    }
+
+    private static String resolveCountryDisplayName(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) return "";
+
+        // 1) tentative traduction via TranslationManager (clé "country.<ID>")
+        String key = "country." + countryId;
+        String tr = tryTranslate(key);
+        if (tr != null && !tr.isBlank() && !tr.equals(key)) {
+            return tr;
+        }
+
+        // 2) fallback sur CountryData.name
+        CountryData cd = CountryService.getById(countryId);
+        if (cd != null && cd.getName() != null && !cd.getName().isBlank()) {
+            return cd.getName();
+        }
+
+        // 3) fallback id
+        return countryId;
+    }
+
+    /**
+     * ✅ Safe : on essaye plusieurs noms de méthodes possibles, sans casser la compile.
+     * Si aucune méthode dispo => null.
+     */
+    private static String tryTranslate(String key) {
+        if (key == null || key.isBlank()) return null;
+
+        try {
+            for (String m : new String[]{"tr", "translate", "t", "get"}) {
+                try {
+                    Method mm = TranslationManager.class.getMethod(m, String.class);
+                    Object out = mm.invoke(null, key);
+                    if (out instanceof String s) return s;
+                } catch (NoSuchMethodException ignored) {}
+            }
+        } catch (Exception ignored) {}
+
+        return null;
+    }
+
+    private static String resolveFlagPath(String countryId) {
+
+        if (countryId == null || countryId.isBlank()) return "";
+
+        CountryData data = CountryService.getById(countryId);
+        if (data != null && data.getFlagPath() != null && !data.getFlagPath().isBlank()) {
+            return data.getFlagPath();
+        }
+
+        return FLAG_FALLBACK_PREFIX + countryId + FLAG_FALLBACK_SUFFIX;
+    }
+
+    private static String safe(String s) {
+        return (s == null) ? "" : s;
+    }
+}
+package fr.example.map;
+
+import java.util.Collections;
+import java.util.Map;
+
+public class StateData {
+
+    private final String id;
+    private final String type;
+
+    private final int maxSlot;
+    private final int population;
+
+    private final Map<String, Integer> buildings;
+
+    public StateData(
+            String id,
+            String type,
+            int maxSlot,
+            int population,
+            Map<String, Integer> buildings
+    ) {
+        this.id = id;
+        this.type = type;
+
+        this.maxSlot = maxSlot;
+        this.population = population;
+
+        this.buildings = buildings != null
+                ? buildings
+                : Collections.emptyMap();
+    }
+
+    // =========================
+    // TYPE
+    // =========================
+
+    public boolean isOcean() {
+        return "ocean".equals(type);
+    }
+
+    // =========================
+    // DONNÉES SOCIO-ÉCO (SAFE)
+    // =========================
+
+    public int getMaxSlot() {
+        return isOcean() ? 0 : maxSlot;
+    }
+
+    public int getPopulation() {
+        return isOcean() ? 0 : population;
+    }
+
+    public int getBuildingCount() {
+        if (isOcean()) return 0;
+
+        return buildings.values()
+                .stream()
+                .mapToInt(Integer::intValue)
+                .sum();
+    }
+
+    public Map<String, Integer> getBuildings() {
+        return isOcean()
+                ? Collections.emptyMap()
+                : buildings;
+    }
+
+    // =========================
+    // DEBUG
+    // =========================
+
+    public String getId() {
+        return id;
+    }
+
+    public String getType() {
+        return type;
+    }
+}
+package fr.example.map;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import fr.example.map.cantons.CantonDistributionService;
+
+import javax.swing.*;
+import java.util.*;
+
+/**
+ * 🔥 State (DATA-DRIVEN, SAFE)
+ *
+ * Migration canton-by-canton :
+ * - resources/buildings ne sont plus censés venir du JSON state
+ * - fallback : agrégation via CantonDistributionService (somme des cantons)
+ *
+ * ✅ Max slots :
+ * - règle: 1 canton = 5 maxslots
+ * - donc max_slot est désormais dérivé (cantons.size * 5)
+ *
+ * ✅ Compat :
+ * - anciens JSON peuvent encore contenir resources/buildings/max_slot => conservé en "legacy"
+ */
+public class State {
+
+    // =================================================
+    // RULES
+    // =================================================
+    private static final int SLOTS_PER_CANTON = 5;
+
+    // =========================
+    // CORE (JSON)
+    // =========================
+    private String id;
+    private String owner;
+    private List<Integer> cantons = new ArrayList<>();
+    private String type = "land";
+
+    // =========================
+    // CLAIMS (JSON) ✅
+    // =========================
+    @JsonProperty("legitimate_claim")
+    private List<String> legitimateClaim = new ArrayList<>();
+
+    @JsonProperty("fragile_claim")
+    private List<String> fragileClaim = new ArrayList<>();
+
+    // =========================
+    // SOCIO-ÉCONOMIE (JSON)
+    // =========================
+    private long population = 0;
+    private long manpower = 0;
+
+    /**
+     * LEGACY JSON (ancien format)
+     * - désormais dérivé via cantons * 5
+     */
+    @JsonProperty("max_slot")
+    private int maxSlot = 0;
+
+    // =========================
+    // LEGACY (JSON) — à supprimer des states à terme
+    // =========================
+    private Map<String, Long> resources = new HashMap<>();
+    private Map<String, Long> buildings = new HashMap<>();
+
+    // =========================
+    // RUNTIME ONLY
+    // =========================
+    @JsonIgnore
+    private ImageIcon ownerFlag;
+
+    @JsonIgnore
+    private final List<int[]> borderPixels = new ArrayList<>();
+
+    @JsonIgnore
+    private final List<int[]> hoverPixels = new ArrayList<>();
+
+    // =================================================
+    // TYPE
+    // =================================================
+    @JsonIgnore
+    public boolean isOcean() {
+        return "ocean".equals(type);
+    }
+
+    // =================================================
+    // HOVER / OUTLINE (CARTE)
+    // =================================================
+    public void addHoverPixel(int x, int y) {
+        hoverPixels.add(new int[]{x, y});
+    }
+
+    public List<int[]> getHoverPixels() {
+        return hoverPixels;
+    }
+
+    public void addBorderPixel(int x, int y) {
+        borderPixels.add(new int[]{x, y});
+    }
+
+    public List<int[]> getBorderPixels() {
+        return borderPixels;
+    }
+
+    // =================================================
+    // GETTERS CORE
+    // =================================================
+    public String getId() {
+        return id;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public List<Integer> getCantons() {
+        return cantons == null ? Collections.emptyList() : cantons;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public ImageIcon getOwnerFlag() {
+        return ownerFlag;
+    }
+
+    // =================================================
+    // ✅ CLAIMS GETTERS
+    // =================================================
+    @JsonProperty("legitimate_claim")
+    public List<String> getLegitimateClaim() {
+        return legitimateClaim == null ? Collections.emptyList() : legitimateClaim;
+    }
+
+    @JsonProperty("fragile_claim")
+    public List<String> getFragileClaim() {
+        return fragileClaim == null ? Collections.emptyList() : fragileClaim;
+    }
+
+    // =================================================
+    // SETTERS CORE
+    // =================================================
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public void setOwner(String owner) {
+        this.owner = owner;
+    }
+
+    public void setCantons(List<Integer> cantons) {
+        this.cantons = (cantons != null) ? cantons : new ArrayList<>();
+    }
+
+    public void setType(String type) {
+        this.type = (type != null) ? type : "land";
+    }
+
+    public void setOwnerFlag(ImageIcon ownerFlag) {
+        this.ownerFlag = ownerFlag;
+    }
+
+    // =================================================
+    // ✅ CLAIMS SETTERS
+    // =================================================
+    @JsonProperty("legitimate_claim")
+    public void setLegitimateClaim(List<String> claims) {
+        this.legitimateClaim = (claims != null) ? new ArrayList<>(claims) : new ArrayList<>();
+    }
+
+    @JsonProperty("fragile_claim")
+    public void setFragileClaim(List<String> claims) {
+        this.fragileClaim = (claims != null) ? new ArrayList<>(claims) : new ArrayList<>();
+    }
+
+    @JsonIgnore
+    public void addLegitimateClaim(String countryId) {
+        if (countryId == null || countryId.isBlank()) return;
+        if (legitimateClaim == null) legitimateClaim = new ArrayList<>();
+        if (!legitimateClaim.contains(countryId)) legitimateClaim.add(countryId);
+    }
+
+    @JsonIgnore
+    public void addFragileClaim(String countryId) {
+        if (countryId == null || countryId.isBlank()) return;
+        if (fragileClaim == null) fragileClaim = new ArrayList<>();
+        if (!fragileClaim.contains(countryId)) fragileClaim.add(countryId);
+    }
+
+    // =================================================
+    // POPULATION / MANPOWER (SAFE)
+    // =================================================
+    public long getPopulation() {
+        return isOcean() ? 0 : population;
+    }
+
+    public void setPopulation(long population) {
+        this.population = Math.max(0, population);
+    }
+
+    public long getManpower() {
+        return isOcean() ? 0 : manpower;
+    }
+
+    public void setManpower(long manpower) {
+        this.manpower = Math.max(0, manpower);
+    }
+
+    // =================================================
+    // ✅ MAX SLOT (SAFE) — RÈGLE CANTONS*5
+    // =================================================
+    public int getMaxSlot() {
+        if (isOcean()) return 0;
+
+        int cantonCount = getCantons().size();
+        if (cantonCount > 0) {
+            return cantonCount * SLOTS_PER_CANTON;
+        }
+
+        // fallback legacy si un vieux state n’a pas de cantons
+        return Math.max(0, maxSlot);
+    }
+
+    /** Setter legacy conservé pour compat JSON, mais la valeur n’est plus “source of truth”. */
+    public void setMaxSlot(int maxSlot) {
+        this.maxSlot = Math.max(0, maxSlot);
+    }
+
+    // =================================================
+    // CENTRE GÉOMÉTRIQUE (CARTE)
+    // =================================================
+    @JsonIgnore
+    public int getCenterX() {
+        if (hoverPixels.isEmpty()) return 0;
+        long sum = 0;
+        for (int[] p : hoverPixels) sum += p[0];
+        return (int) (sum / hoverPixels.size());
+    }
+
+    @JsonIgnore
+    public int getCenterY() {
+        if (hoverPixels.isEmpty()) return 0;
+        long sum = 0;
+        for (int[] p : hoverPixels) sum += p[1];
+        return (int) (sum / hoverPixels.size());
+    }
+
+    // =================================================
+    // RESSOURCES (SAFE) — MIGRATION CANTONS
+    // =================================================
+    public long getResource(String id) {
+        if (isOcean()) return 0;
+
+        // 1) legacy si présent
+        if (resources != null && !resources.isEmpty()) {
+            return Math.max(0L, resources.getOrDefault(id, 0L));
+        }
+
+        // 2) fallback canton distribution (agrégé)
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateResourceForState(this, id);
+        }
+
+        return 0;
+    }
+
+    public void setResource(String id, long value) {
+        if (resources == null) resources = new HashMap<>();
+        resources.put(id, Math.max(0, value));
+    }
+
+    public Map<String, Long> getResources() {
+        if (isOcean()) return Collections.emptyMap();
+
+        if (resources != null && !resources.isEmpty()) {
+            return resources;
+        }
+
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateResourcesForState(this);
+        }
+
+        return Collections.emptyMap();
+    }
+
+    // =================================================
+    // BÂTIMENTS (SAFE) — MIGRATION CANTONS
+    // =================================================
+    public long getBuilding(String id) {
+        if (isOcean()) return 0;
+
+        // 1) legacy si présent
+        if (buildings != null && !buildings.isEmpty()) {
+            return Math.max(0L, buildings.getOrDefault(id, 0L));
+        }
+
+        // 2) fallback canton distribution (agrégé)
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateBuildingForState(this, id);
+        }
+
+        return 0;
+    }
+
+    public void setBuilding(String id, long value) {
+        if (buildings == null) buildings = new HashMap<>();
+        buildings.put(id, Math.max(0, value));
+    }
+
+    public Map<String, Long> getBuildings() {
+        if (isOcean()) return Collections.emptyMap();
+
+        if (buildings != null && !buildings.isEmpty()) {
+            return buildings;
+        }
+
+        if (CantonDistributionService.isLoaded()) {
+            return CantonDistributionService.aggregateBuildingsForState(this);
+        }
+
+        return Collections.emptyMap();
+    }
+
+    @JsonIgnore
+    public long getTotalBuildings() {
+        if (isOcean()) return 0;
+        Map<String, Long> b = getBuildings();
+        if (b == null || b.isEmpty()) return 0;
+        return b.values().stream().mapToLong(v -> Math.max(0L, v)).sum();
+    }
+}
+package fr.example.buildings.construction;
+
+import fr.example.GameContext;
+import fr.example.game.country.CountryRuntime;
+
+/**
+ * Règles de constructibilité pour colorer la carte.
+ *
+ * IMPORTANT: tu dois brancher les 3 méthodes "ADAPTER" sur ton moteur :
+ * - getAllCantonIds()
+ * - getCantonOwnerId(cantonId)
+ * - isCantonConstructibleTerrain(cantonId)
+ */
+public final class ConstructionRules {
+
+    private ConstructionRules() {}
+
+    public enum TileColor {
+        GREEN,  // constructible
+        BLUE,   // chantier en cours
+        GRAY,   // pas à nous
+        RED     // non constructible
+    }
+
+    public static TileColor classifyCanton(String cantonId) {
+
+        if (cantonId == null || cantonId.isBlank()) return TileColor.RED;
+
+        CountryRuntime player = GameContext.getPlayerCountryOrNull();
+        if (player == null) return TileColor.GRAY;
+
+        // pas en mode construction => rien à overlay (mais on garde la logique si besoin)
+        if (!ConstructionMode.isActive()) return TileColor.RED;
+
+        // ownership
+        String owner = getCantonOwnerId(cantonId);
+        String playerId = safeCountryId(player);
+
+        if (owner == null || playerId == null || !playerId.equals(owner)) {
+            return TileColor.GRAY;
+        }
+
+        // chantier ?
+        if (ConstructionQueueService.hasOngoing(player, cantonId)) {
+            return TileColor.BLUE;
+        }
+
+        // terrain constructible ?
+        if (!isCantonConstructibleTerrain(cantonId)) {
+            return TileColor.RED;
+        }
+
+        return TileColor.GREEN;
+    }
+
+    // =================================================
+    // ADAPTERS (A BRANCHER)
+    // =================================================
+
+    /** doit retourner l'id du pays propriétaire du canton (ex: "WAN") */
+    public static String getCantonOwnerId(String cantonId) {
+        // TODO: branche sur ton moteur (CantonRegistry/State->owner/etc)
+        // valeur par défaut: "WAN" si tu veux tester vite => mais je laisse null pour éviter des erreurs logiques
+        return null;
+    }
+
+    /** false pour ocean / non-constructible */
+    public static boolean isCantonConstructibleTerrain(String cantonId) {
+        // TODO: branche sur ton CantonType (ocean) ou rules spécifiques
+        return true;
+    }
+
+    private static String safeCountryId(CountryRuntime c) {
+        try {
+            // si tu as getId()
+            var m = c.getClass().getMethod("getId");
+            Object v = m.invoke(c);
+            return (v == null) ? null : v.toString();
+        } catch (Exception ignored) {}
+
+        // fallback courant : champ id public ?
+        try {
+            var f = c.getClass().getField("id");
+            Object v = f.get(c);
+            return (v == null) ? null : v.toString();
+        } catch (Exception ignored) {}
+
+        return null;
+    }
+}
+package fr.example.buildings.construction;
+
+import fr.example.GameContext;
+import fr.example.buildings.BuildingDef;
+import fr.example.buildings.BuildingService;
+import fr.example.game.country.CountryRuntime;
+
+import java.util.*;
+
+/**
+ * Stock des chantiers en cours (bleu).
+ * - pas besoin de modifier CountryRuntime : on associe via WeakHashMap
+ */
+public final class ConstructionQueueService {
+
+    private ConstructionQueueService() {}
+
+    private static final WeakHashMap<CountryRuntime, Map<String, ConstructionOrder>> QUEUES =
+            new WeakHashMap<>();
+
+    public static Map<String, ConstructionOrder> getQueue(CountryRuntime country) {
+        if (country == null) return Collections.emptyMap();
+        return QUEUES.computeIfAbsent(country, c -> new HashMap<>());
+    }
+
+    public static boolean hasOngoing(CountryRuntime country, String cantonId) {
+        if (country == null || cantonId == null) return false;
+        ConstructionOrder o = getQueue(country).get(cantonId);
+        return o != null && o.status == ConstructionStatus.ONGOING;
+    }
+
+    public static Collection<ConstructionOrder> getAll(CountryRuntime country) {
+        return getQueue(country).values();
+    }
+
+    public static boolean start(CountryRuntime country, String cantonId, String buildingId) {
+        if (country == null || cantonId == null || buildingId == null) return false;
+
+        BuildingService bs = GameContext.getBuildingServiceOrNull();
+        if (bs == null) {
+            System.err.println("[BUILD][QUEUE] BuildingService null");
+            return false;
+        }
+
+        BuildingDef def = bs.get(buildingId);
+        if (def == null) {
+            System.err.println("[BUILD][QUEUE] Unknown buildingId=" + buildingId);
+            return false;
+        }
+
+        Map<String, ConstructionOrder> q = getQueue(country);
+
+        if (q.containsKey(cantonId) && q.get(cantonId).status == ConstructionStatus.ONGOING) {
+            System.out.println("[BUILD][QUEUE] already ongoing canton=" + cantonId);
+            return false;
+        }
+
+        int days = Math.max(1, def.getTimeCost() <= 0 ? 7 : def.getTimeCost());
+
+        ConstructionOrder order = new ConstructionOrder(
+                cantonId,
+                buildingId,
+                days
+        );
+
+        q.put(cantonId, order);
+        System.out.println("[BUILD][QUEUE] start canton=" + cantonId + " building=" + buildingId + " days=" + days);
+        return true;
+    }
+
+    public static void tickDays(CountryRuntime country, int days) {
+        if (country == null) return;
+        if (days <= 0) return;
+
+        Map<String, ConstructionOrder> q = getQueue(country);
+
+        for (ConstructionOrder o : q.values()) {
+            if (o == null) continue;
+            if (o.status != ConstructionStatus.ONGOING) continue;
+
+            o.remainingDays -= days;
+            if (o.remainingDays <= 0) {
+                o.remainingDays = 0;
+                o.status = ConstructionStatus.DONE;
+            }
+        }
+    }
+
+    // =================================================
+    // DTO
+    // =================================================
+
+    public enum ConstructionStatus {
+        ONGOING,
+        DONE
+    }
+
+    public static final class ConstructionOrder {
+        public final String cantonId;
+        public final String buildingId;
+        public final int totalDays;
+        public int remainingDays;
+        public ConstructionStatus status = ConstructionStatus.ONGOING;
+
+        public ConstructionOrder(String cantonId, String buildingId, int totalDays) {
+            this.cantonId = cantonId;
+            this.buildingId = buildingId;
+            this.totalDays = Math.max(1, totalDays);
+            this.remainingDays = this.totalDays;
+        }
+    }
+}
+package fr.example.buildings.construction;
+
+import fr.example.map.cantons.CantonDistributionService;
+
+import java.util.*;
+
+/**
+ * ConstructionMode — COS WM
+ *
+ * - Mode construction global
+ * - Building sélectionné : selectedBuildingId
+ * - Queue : cantonId -> (buildingId -> count)
+ *
+ * ✅ Règle slots :
+ * - 1 canton = 5 slots bâtiments max (existants + queue)
+ */
+public final class ConstructionMode {
+
+    private ConstructionMode() {}
+
+    private static boolean active = false;
+    private static boolean baseDirty = true;
+
+    private static String selectedBuildingId = null;
+
+    // cantonId -> (buildingId -> count)
+    private static final Map<Integer, Map<String, Integer>> queue = new HashMap<>();
+
+    // ✅ cap construction par canton
+    private static final int MAX_BUILDINGS_PER_CANTON = 5;
+
+    // =================================================
+    // MODE
+    // =================================================
+    public static boolean isActive() { return active; }
+
+    public static void setActive(boolean v) {
+        if (active != v) {
+            active = v;
+            baseDirty = true;
+        }
+    }
+
+    private static int lastCantonId = -1;
+    private static String lastBuildingId = null;
+    private static int lastDelta = 0;
+    private static int lastTotal = 0;
+
+    public static int getLastCantonId() { return lastCantonId; }
+    public static String getLastBuildingId() { return lastBuildingId; }
+    public static int getLastDelta() { return lastDelta; }
+    public static int getLastTotal() { return lastTotal; }
+
+    private static void setPreview(int cantonId, String buildingId, int delta, int total) {
+        lastCantonId = cantonId;
+        lastBuildingId = buildingId;
+        lastDelta = delta;
+        lastTotal = total;
+    }
+
+    public static void toggle() { setActive(!active); }
+
+    // anciens appels attendus
+    public static void enter() { setActive(true); }
+    public static void exit()  { setActive(false); }
+
+    /** Force rebuild overlay (enter/exit/refresh) */
+    public static void markOverlayDirty() { baseDirty = true; }
+
+    /** Alias compat */
+    public static void markBaseDirty() { markOverlayDirty(); }
+
+    public static boolean consumeBaseDirty() {
+        boolean d = baseDirty;
+        baseDirty = false;
+        return d;
+    }
+
+    // =================================================
+    // SELECTED BUILDING
+    // =================================================
+    public static void selectBuilding(String buildingId) {
+        selectedBuildingId = (buildingId == null || buildingId.isBlank()) ? null : buildingId.trim();
+    }
+
+    public static String getSelectedBuildingId() { return selectedBuildingId; }
+
+    // =================================================
+    // QUEUE (via selected)
+    // =================================================
+    public static void queueAdd(int cantonId, int delta) {
+        if (delta <= 0 || cantonId <= 0 || selectedBuildingId == null) return;
+        queueAdd(cantonId, selectedBuildingId, delta);
+    }
+
+    public static void queueRemove(int cantonId, int delta) {
+        if (delta <= 0 || cantonId <= 0 || selectedBuildingId == null) return;
+        queueRemove(cantonId, selectedBuildingId, delta);
+    }
+
+    // =================================================
+    // EXISTING BUILDINGS (cantons_distribution)
+    // =================================================
+    private static int getExistingBuildingsTotal(int cantonId) {
+        if (cantonId <= 0) return 0;
+        if (!CantonDistributionService.isLoaded()) return 0;
+
+        Map<String, Long> m = CantonDistributionService.getCantonBuildings(cantonId);
+        if (m == null || m.isEmpty()) return 0;
+
+        int sum = 0;
+        for (Long v : m.values()) {
+            if (v == null) continue;
+            sum += (int) Math.max(0L, v);
+        }
+        return sum;
+    }
+
+    // =================================================
+    // QUEUE (explicit)
+    // =================================================
+    public static void queueAdd(int cantonId, String buildingId, int delta) {
+        if (delta <= 0) return;
+        if (cantonId <= 0) return;
+        if (buildingId == null || buildingId.isBlank()) return;
+
+        String bid = buildingId.trim();
+
+        // ✅ CAP: existants + queue <= 5
+        int existing = getExistingBuildingsTotal(cantonId);
+
+        if (existing >= MAX_BUILDINGS_PER_CANTON) {
+            setPreview(cantonId, bid, 0, existing);
+            return;
+        }
+
+        int queued = getQueuedCount(cantonId);
+        int totalBefore = existing + queued;
+
+        int available = MAX_BUILDINGS_PER_CANTON - totalBefore;
+        if (available <= 0) {
+            setPreview(cantonId, bid, 0, totalBefore);
+            return;
+        }
+
+        int add = Math.min(delta, available);
+
+        Map<String, Integer> m = queue.computeIfAbsent(cantonId, k -> new HashMap<>());
+        int cur = Math.max(0, m.getOrDefault(bid, 0));
+        m.put(bid, cur + add);
+
+        baseDirty = true; // ✅ overlay refresh
+
+        int totalAfter = existing + getQueuedCount(cantonId);
+        setPreview(cantonId, bid, add, totalAfter);
+    }
+
+    // =================================================
+    // COMPAT (MapPanel / anciens appels)
+    // =================================================
+
+    /**
+     * Ajoute dans la queue du canton avec le building sélectionné.
+     * @return true si au moins 1 a été ajouté (cap slots respecté), false sinon.
+     */
+    public static boolean queueAddIfPossible(int cantonId, int delta) {
+        if (delta <= 0 || cantonId <= 0) return false;
+
+        String bid = selectedBuildingId;
+        if (bid == null || bid.isBlank()) {
+            // pas de bâtiment sélectionné -> rien à faire
+            int total = getExistingBuildingsTotal(cantonId) + getQueuedCount(cantonId);
+            setPreview(cantonId, null, 0, total);
+            return false;
+        }
+
+        String trimmed = bid.trim();
+
+        // appelle la logique normale (qui applique le cap + setPreview)
+        queueAdd(cantonId, trimmed, delta);
+
+        // si queueAdd a réellement ajouté quelque chose, lastDelta > 0
+        return lastCantonId == cantonId
+                && trimmed.equals(lastBuildingId)
+                && lastDelta > 0;
+    }
+
+    /**
+     * Variante explicite (si un ancien code passe le buildingId).
+     * @return true si au moins 1 a été ajouté.
+     */
+    public static boolean queueAddIfPossible(int cantonId, String buildingId, int delta) {
+        if (delta <= 0 || cantonId <= 0) return false;
+        if (buildingId == null || buildingId.isBlank()) return false;
+
+        String bid = buildingId.trim();
+        queueAdd(cantonId, bid, delta);
+
+        return lastCantonId == cantonId
+                && bid.equals(lastBuildingId)
+                && lastDelta > 0;
+    }
+
+
+    public static void queueRemove(int cantonId, String buildingId, int delta) {
+        if (delta <= 0) return;
+        if (cantonId <= 0) return;
+        if (buildingId == null || buildingId.isBlank()) return;
+
+        String bid = buildingId.trim();
+
+        Map<String, Integer> m = queue.get(cantonId);
+        if (m == null || m.isEmpty()) return;
+
+        int cur = Math.max(0, m.getOrDefault(bid, 0));
+        if (cur <= 0) return;
+
+        int next = cur - delta;
+        if (next <= 0) m.remove(bid);
+        else m.put(bid, next);
+
+        if (m.isEmpty()) queue.remove(cantonId);
+
+        baseDirty = true; // ✅ overlay refresh
+
+        int existing = getExistingBuildingsTotal(cantonId);
+        int totalAfter = existing + getQueuedCount(cantonId);
+        setPreview(cantonId, bid, -Math.min(delta, cur), totalAfter);
+    }
+
+    // =================================================
+    // COUNTS
+    // =================================================
+    public static int getQueuedCount(int cantonId) {
+        Map<String, Integer> m = queue.get(cantonId);
+        if (m == null || m.isEmpty()) return 0;
+        int sum = 0;
+        for (int v : m.values()) sum += Math.max(0, v);
+        return sum;
+    }
+
+    public static Set<Integer> getQueuedCantonsView() {
+        if (queue.isEmpty()) return Collections.emptySet();
+        return Collections.unmodifiableSet(queue.keySet());
+    }
+
+    // =================================================
+    // GUI LIST (flat)
+    // =================================================
+    public static final class QueueEntry {
+        public final int cantonId;
+        public final String buildingId;
+        public final int count;
+
+        public QueueEntry(int cantonId, String buildingId, int count) {
+            this.cantonId = cantonId;
+            this.buildingId = buildingId;
+            this.count = count;
+        }
+    }
+
+    public static List<QueueEntry> getQueueEntriesSnapshot() {
+        if (queue.isEmpty()) return Collections.emptyList();
+
+        List<QueueEntry> out = new ArrayList<>();
+
+        for (var e : queue.entrySet()) {
+            int cantonId = e.getKey();
+            Map<String, Integer> m = e.getValue();
+            if (m == null || m.isEmpty()) continue;
+
+            for (var b : m.entrySet()) {
+                String bid = b.getKey();
+                int c = (b.getValue() == null) ? 0 : b.getValue();
+                c = Math.max(0, c);
+                if (bid == null || bid.isBlank() || c <= 0) continue;
+                out.add(new QueueEntry(cantonId, bid.trim(), c));
+            }
+        }
+
+        out.sort((a, b) -> {
+            int c = Integer.compare(a.cantonId, b.cantonId);
+            if (c != 0) return c;
+            c = Integer.compare(b.count, a.count);
+            if (c != 0) return c;
+            return String.valueOf(a.buildingId).compareTo(String.valueOf(b.buildingId));
+        });
+
+        return out;
+    }
+
+    // =================================================
+    // COMPAT (ancien code)
+    // =================================================
+    /** ✅ Compat avec anciens controllers : cantonId -> (buildingId -> count) */
+    public static Map<Integer, Map<String, Integer>> snapshotQueue() {
+        if (queue.isEmpty()) return Collections.emptyMap();
+
+        Map<Integer, Map<String, Integer>> out = new LinkedHashMap<>();
+        List<Integer> cantons = new ArrayList<>(queue.keySet());
+        Collections.sort(cantons);
+
+        for (Integer cId : cantons) {
+            Map<String, Integer> per = queue.get(cId);
+            if (per == null || per.isEmpty()) continue;
+
+            Map<String, Integer> copy = new LinkedHashMap<>();
+            List<String> bids = new ArrayList<>(per.keySet());
+            Collections.sort(bids);
+
+            for (String bid : bids) {
+                int v = Math.max(0, per.getOrDefault(bid, 0));
+                if (bid != null && !bid.isBlank() && v > 0) copy.put(bid.trim(), v);
+            }
+
+            if (!copy.isEmpty()) out.put(cId, copy);
+        }
+
+        return out;
+    }
+}
+// file: src/main/java/fr/example/buildings/BuildingService.java
+package fr.example.buildings;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * BuildingService — COS WM
+ *
+ * - Chargement data-driven depuis resources_ldn/buildings/*.json
+ * - Chaque json peut contenir: { "buildings": [ { ... } ] }
+ *
+ * API canon:
+ * - getDef(id)
+ * - getAllDefs()
+ *
+ * Aliases compat:
+ * - get(id)
+ * - getAll()
+ *
+ * Helpers:
+ * - getBuildingsAsText(Map<String,Long>) : formatte un texte lisible
+ * - getMissingAsText(Map<String,Long>)   : liste les buildings à 0/absents vs defs
+ */
+public final class BuildingService {
+
+    private static final Path ROOT =
+            Paths.get("resources_ldn", "buildings");
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static final Map<String, BuildingDef> DEFS =
+            new LinkedHashMap<>();
+
+    private static boolean loaded = false;
+
+    private static final BuildingService INSTANCE = new BuildingService();
+
+    private BuildingService() {}
+
+    public static BuildingService getInstance() {
+        return INSTANCE;
+    }
+
+    // =================================================
+    // PUBLIC API
+    // =================================================
+
+    public static void loadAll() {
+        DEFS.clear();
+
+        if (!Files.exists(ROOT)) {
+            System.out.println("[BUILDINGS] Missing folder: " + ROOT.toAbsolutePath());
+            loaded = true;
+            return;
+        }
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(ROOT, "*.json")) {
+
+            int files = 0;
+
+            for (Path p : stream) {
+                files++;
+                loadFile(p);
+            }
+
+            System.out.println("[BUILDINGS] Loaded defs=" + DEFS.size() + " from files=" + files);
+
+        } catch (IOException e) {
+            System.out.println("[BUILDINGS] Load error: " + e.getMessage());
+        }
+
+        loaded = true;
+    }
+
+    public static BuildingDef getDef(String id) {
+        ensureLoaded();
+        if (id == null) return null;
+        return DEFS.get(id.trim());
+    }
+
+    /** Alias compat */
+    public static BuildingDef get(String id) {
+        return getDef(id);
+    }
+
+    public static List<BuildingDef> getAllDefs() {
+        ensureLoaded();
+        return new ArrayList<>(DEFS.values());
+    }
+
+    /** Alias compat */
+    public static List<BuildingDef> getAll() {
+        return getAllDefs();
+    }
+
+    // =================================================
+    // TEXT HELPERS (GUI)
+    // =================================================
+
+    /** Instance version (pour tes controllers). */
+    public String getBuildingsAsText(Map<String, Long> buildings) {
+        return BuildingService.getBuildingsAsTextStatic(buildings);
+    }
+
+    /** Static version. Format: "Aciérie x2, Mine de charbon x1" */
+    public static String getBuildingsAsTextStatic(Map<String, Long> buildings) {
+        ensureLoaded();
+
+        if (buildings == null || buildings.isEmpty()) {
+            return "";
+        }
+
+        List<Map.Entry<String, Long>> entries = new ArrayList<>(buildings.entrySet());
+        entries.removeIf(e -> e == null || e.getKey() == null || e.getKey().isBlank());
+        entries.sort(Comparator.comparing(e -> e.getKey().trim(), String::compareToIgnoreCase));
+
+        StringBuilder sb = new StringBuilder();
+        boolean first = true;
+
+        for (Map.Entry<String, Long> e : entries) {
+            String id = e.getKey().trim();
+            long lvl = (e.getValue() == null) ? 0L : Math.max(0L, e.getValue());
+            if (lvl <= 0) continue;
+
+            BuildingDef def = DEFS.get(id);
+            String name = (def != null && def.getName() != null && !def.getName().isBlank())
+                    ? def.getName().trim()
+                    : id;
+
+            if (!first) sb.append(", ");
+            first = false;
+
+            sb.append(name).append(" x").append(lvl);
+        }
+
+        return first ? "" : sb.toString();
+    }
+
+    /**
+     * ✅ Instance version.
+     * Retourne une string listant les defs dont le niveau agrégé est 0/absent.
+     * Exemple: "Manquants: Aciérie, Caserne"
+     */
+    public String getMissingAsText(Map<String, Long> buildings) {
+        return BuildingService.getMissingAsTextStatic(buildings);
+    }
+
+    /**
+     * ✅ Static version.
+     * - Compare les DEFS chargées vs la map {buildingId -> level}
+     * - Conserve uniquement ceux absents ou <=0
+     */
+    public static String getMissingAsTextStatic(Map<String, Long> buildings) {
+        ensureLoaded();
+
+        if (DEFS.isEmpty()) return "";
+
+        // ids présents avec lvl > 0
+        Set<String> present = new HashSet<>();
+        if (buildings != null) {
+            for (Map.Entry<String, Long> e : buildings.entrySet()) {
+                if (e == null) continue;
+                String id = (e.getKey() == null) ? null : e.getKey().trim();
+                if (id == null || id.isBlank()) continue;
+                long lvl = (e.getValue() == null) ? 0L : Math.max(0L, e.getValue());
+                if (lvl > 0) present.add(id);
+            }
+        }
+
+        // liste manquants = defs - présents
+        List<String> missingNames = new ArrayList<>();
+        for (BuildingDef def : DEFS.values()) {
+            if (def == null) continue;
+            String id = (def.getId() == null) ? "" : def.getId().trim();
+            if (id.isBlank()) continue;
+
+            if (!present.contains(id)) {
+                String name = (def.getName() != null && !def.getName().isBlank())
+                        ? def.getName().trim()
+                        : id;
+                missingNames.add(name);
+            }
+        }
+
+        if (missingNames.isEmpty()) return "";
+
+        missingNames.sort(String::compareToIgnoreCase);
+
+        // Format simple (tu peux changer le prefix)
+        return String.join(", ", missingNames);
+    }
+
+    // =================================================
+    // INTERNALS
+    // =================================================
+
+    private static void ensureLoaded() {
+        if (!loaded) loadAll();
+    }
+
+    private static int loadFile(Path p) {
+
+        try {
+            JsonNode root = JSON.readTree(p.toFile());
+            if (root == null) return 0;
+
+            JsonNode arr = root.get("buildings");
+            if (arr == null || !arr.isArray()) return 0;
+
+            int added = 0;
+
+            for (JsonNode n : arr) {
+                if (n == null || !n.isObject()) continue;
+
+                String id = text(n, "id");
+                if (id == null || id.isBlank()) continue;
+                id = id.trim();
+
+                BuildingDef def = new BuildingDef();
+                def.setId(id);
+                def.setName(text(n, "name"));
+                def.setCategory(text(n, "category"));
+                def.setIcon(text(n, "icon"));
+
+                // Champs optionnels: on applique uniquement si setters existent
+                applyOptionalIntSetter(def, "setTimeCost", intVal(n, "time_cost", 0));
+                applyOptionalIntSetter(def, "setRadius",   intVal(n, "radius", 0));
+
+                // Chez toi setPollution(int) -> accepter int/float et arrondir
+                int pollution = intValFlexible(n, "pollution", 0);
+                applyOptionalIntSetter(def, "setPollution", pollution);
+
+                DEFS.put(id, def);
+                added++;
+            }
+
+            return added;
+
+        } catch (Exception e) {
+            System.out.println("[BUILDINGS] Failed file=" + p.getFileName() + " err=" + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static void applyOptionalIntSetter(Object target, String setterName, int value) {
+        if (target == null) return;
+        try {
+            Method m = target.getClass().getMethod(setterName, int.class);
+            m.invoke(target, value);
+        } catch (NoSuchMethodException ignored) {
+            // setter absent -> OK
+        } catch (Exception e) {
+            System.out.println("[BUILDINGS] Optional setter failed: " + setterName + " err=" + e.getMessage());
+        }
+    }
+
+    private static String text(JsonNode n, String k) {
+        JsonNode v = n.get(k);
+        if (v == null || v.isNull()) return null;
+        String s = v.asText(null);
+        return (s == null) ? null : s.trim();
+    }
+
+    private static int intVal(JsonNode n, String k, int def) {
+        JsonNode v = n.get(k);
+        if (v == null || v.isNull()) return def;
+        if (v.isInt() || v.isLong() || v.isNumber()) return v.asInt(def);
+        try {
+            return Integer.parseInt(v.asText().trim());
+        } catch (Exception ignored) {
+            return def;
+        }
+    }
+
+    private static int intValFlexible(JsonNode n, String k, int def) {
+        JsonNode v = n.get(k);
+        if (v == null || v.isNull()) return def;
+        if (v.isInt() || v.isLong()) return v.asInt(def);
+        if (v.isNumber()) return (int) Math.round(v.asDouble(def));
+        try {
+            double d = Double.parseDouble(v.asText().trim());
+            return (int) Math.round(d);
+        } catch (Exception ignored) {
+            return def;
+        }
+    }
+}
+// file: src/main/java/fr/example/buildings/BuildingDef.java
+package fr.example.buildings;
+
+import java.util.Map;
+
+/**
+ * BuildingDef — COS WM
+ *
+ * Supporte:
+ * - format actuel: id/name/category/icon
+ * - champs futurs optionnels: time_cost/resource_input/resource_output/pollution/radius
+ */
+public final class BuildingDef {
+
+    private String id;
+    private String name;
+    private String category;
+    private String icon;
+
+    // Optionnels (schema futur)
+    private int time_cost;
+    private Map<String, Integer> resource_input;
+    private Map<String, Integer> resource_output;
+    private int pollution;
+    private int radius;
+
+    public BuildingDef() {}
+
+    public BuildingDef(String id, String name, String category, String icon) {
+        this.id = id;
+        this.name = name;
+        this.category = category;
+        this.icon = icon;
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public String getCategory() { return category; }
+    public String getIcon() { return icon; }
+
+    public int getTimeCost() { return time_cost; }
+    public Map<String, Integer> getResourceInput() { return resource_input; }
+    public Map<String, Integer> getResourceOutput() { return resource_output; }
+    public int getPollution() { return pollution; }
+    public int getRadius() { return radius; }
+
+    public void setId(String id) { this.id = id; }
+    public void setName(String name) { this.name = name; }
+    public void setCategory(String category) { this.category = category; }
+    public void setIcon(String icon) { this.icon = icon; }
+
+    // Jackson fields (snake_case)
+    public void setTime_cost(int time_cost) { this.time_cost = time_cost; }
+    public void setResource_input(Map<String, Integer> resource_input) { this.resource_input = resource_input; }
+    public void setResource_output(Map<String, Integer> resource_output) { this.resource_output = resource_output; }
+    public void setPollution(int pollution) { this.pollution = pollution; }
+    public void setRadius(int radius) { this.radius = radius; }
+}
+package fr.example.game;
+
+import fr.example.GameContext;
+import fr.example.characters.CharacterAssignmentService;
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.conditions.context.PartyContext;
+import fr.example.game.country.CountryRuntime;
+import fr.example.game.country.CountryRuntimeInitializer;
+import fr.example.game.state.StateRuntime;
+import fr.example.laws.*;
+
+/**
+ * InGameInitializer (IGI)
+ *
+ * Initialise TOUT ce qui dépend d’un CountryRuntime FINAL.
+ *
+ * 🔒 RÈGLES COS-WM :
+ * - Le CountryRuntime joueur DOIT exister
+ * - Le JSON source DOIT être présent dans le runtime
+ * - CRI est la SOURCE UNIQUE pour la politique
+ * - Les lois sont bootstrappées UNE FOIS
+ */
+public final class InGameInitializer {
+
+    private InGameInitializer() {}
+
+    // =================================================
+    // INIT IN_GAME
+    // =================================================
+    public static void init() {
+
+        System.out.println("[GAME] Initializing IN_GAME systems");
+
+        CountryRuntime player =
+                GameContext.getPlayerCountryOrNull();
+
+        if (player == null) {
+            throw new IllegalStateException(
+                    "Player country not set before IN_GAME"
+            );
+        }
+
+        if (player.getSourceJson() == null) {
+            throw new IllegalStateException(
+                    "Player CountryRuntime has no source JSON"
+            );
+        }
+
+        // =================================================
+        // 🔥 POLITICS — CRI (SOURCE UNIQUE)
+        // =================================================
+
+        // 1️⃣ Personnages
+        CharacterAssignmentService.initForCountry(
+                player.getData()
+        );
+
+        // 2️⃣ Politique (partis, idéologie, etc.)
+        CountryRuntimeInitializer.initPolitics(
+                player,
+                player.getSourceJson()
+        );
+
+        // =================================================
+        // STATES (INIT / FIRST TICK)
+        // =================================================
+        for (StateRuntime state : player.getStates()) {
+            state.tickDay();
+        }
+
+        // =================================================
+        // ⚖️ LAWS — ARCHITECTURE FINALE
+        // =================================================
+
+        // Contextes requis par le moteur de lois
+        ConditionContext ctx = new ConditionContext();
+        ctx.setCountryId(player.getId());
+
+        PartyContext parties = player.getPartyContext();
+        ConditionEvaluator evaluator =
+                GameContext.getWorld().getConditionEvaluator();
+
+        // 1️⃣ BOOTSTRAP GLOBAL (UNE FOIS)
+        LawBootstrap.loadAll(
+                ctx,
+                parties,
+                evaluator
+        );
+
+        // 2️⃣ APPLY DES LOIS PAR DÉFAUT POUR CE PAYS
+        LawService.initForCountry(
+                player,
+                ctx,
+                parties,
+                evaluator
+        );
+
+        System.out.println(
+                "[GAME] IN_GAME ready for " + player.getId()
+        );
+    }
+}
+package fr.example.game.state;
+
+import fr.example.economy.EconomyStock;
+import fr.example.economy.ResourceType;
+import fr.example.game.country.CountryRuntime;
+import fr.example.map.State;
+
+public class StateRuntime {
+
+    private final State data;
+    private final CountryRuntime owner;
+
+    // Production brute journalière
+    private final EconomyStock baseProduction = new EconomyStock();
+
+    public StateRuntime(State data, CountryRuntime owner) {
+        this.data = data;
+        this.owner = owner;
+        initBaseProduction();
+    }
+
+    // =========================
+    // INIT
+    // =========================
+
+    private void initBaseProduction() {
+        // Ces valeurs pourront venir du JSON plus tard
+        baseProduction.add(ResourceType.INDUSTRY, 2);
+        baseProduction.add(ResourceType.MANPOWER, 5);
+        baseProduction.add(ResourceType.FOOD, 3);
+    }
+
+    // =========================
+    // TICK
+    // =========================
+
+    public void tickDay() {
+
+        // 🔁 Transfert direct vers l'économie nationale
+        owner.getEconomy().addProduction(baseProduction);
+    }
+
+    // =========================
+    // GETTERS
+    // =========================
+
+    public State getData() {
+        return data;
+    }
+
+    public EconomyStock getBaseProduction() {
+        return baseProduction;
+    }
+}
+package fr.example.game;
+
+import fr.example.army.ArmyService;
+import fr.example.army.map.ArmyCanton;
+import fr.example.army.map.ArmyCantonGraphBuilder;
+import fr.example.army.map.ArmyCantonProvider;
+import fr.example.decisions.DecisionService;
+import fr.example.decisions.loader.DecisionLoader;
+import fr.example.events.loader.EventLoader;
+import fr.example.map.ui.CantonCsvLoader;
+import fr.example.parties.PartyLoader;
+import fr.example.traits.TraitLoader;
+import fr.example.nationalsituation.NationalSituationRegistry;
+
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.Map;
+
+/**
+ * Initialisation globale du jeu.
+ *
+ * PRINCIPES :
+ * - Appelée UNE SEULE FOIS
+ * - Ordre strict
+ * - Aucun GUI
+ * - Aucun GameState
+ * - Data-driven only
+ */
+public final class GameInit {
+
+    private static boolean initialized = false;
+
+    private static ArmyService armyService;
+
+    private GameInit() {}
+
+    // =================================================
+    // ENTRY POINT
+    // =================================================
+    public static void init() throws Exception {
+
+        if (initialized) {
+            System.out.println("[GAME INIT] Already initialized — skipping");
+            return;
+        }
+
+        initialized = true;
+
+        System.out.println("[GAME INIT] ===============================");
+        System.out.println("[GAME INIT] Starting initialization");
+
+        initWorldData();
+        initArmy();
+        initDataDrivenSystems();
+
+        System.out.println("[GAME INIT] Initialization complete");
+        System.out.println("[GAME INIT] ===============================");
+    }
+
+    // =================================================
+    // WORLD / MAP DATA
+    // =================================================
+    private static void initWorldData() throws Exception {
+
+        System.out.println("[GAME INIT] Loading canton data");
+
+        // CSV → RGB → canton IDs
+        Map<Integer, Integer> rgbMap =
+                CantonCsvLoader.load();
+
+        BufferedImage image = ImageIO.read(
+                new File("resources_ldn/map/cantons/cantons.bmp")
+        );
+
+        Map<Integer, ArmyCanton> cantons =
+                ArmyCantonGraphBuilder.build(image, rgbMap);
+
+        ArmyCantonProvider cantonProvider =
+                new ArmyCantonProvider(cantons);
+
+        armyService =
+                new ArmyService(cantonProvider);
+
+        System.out.println(
+                "[GAME INIT] Cantons loaded: " + cantons.size()
+        );
+    }
+
+    // =================================================
+    // ARMY SYSTEM
+    // =================================================
+    private static void initArmy() {
+
+        System.out.println("[GAME INIT] Initializing army system");
+
+        armyService.load();
+
+        System.out.println("[GAME INIT] Army system ready");
+    }
+
+    // =================================================
+    // DATA-DRIVEN SYSTEMS
+    // =================================================
+    private static void initDataDrivenSystems() {
+
+        System.out.println("[GAME INIT] Loading data-driven systems");
+
+        // =================================================
+        // PARTIES POLITIQUES (GLOBAL)
+        // =================================================
+        PartyLoader.loadAll();
+
+        // ✅ TRAITS (RUPA)
+        TraitLoader.loadAll();
+
+        // Events (Medda)
+        EventLoader.loadAll();
+
+        NationalSituationRegistry.loadAll();
+
+        // Decisions (HOI4-like)
+        DecisionLoader.loadAll();
+
+        // Debug clair et fiable
+        DecisionService.debugDump();
+
+        System.out.println("[GAME INIT] Data-driven systems loaded");
+    }
+
+    // =================================================
+    // ACCESSORS
+    // =================================================
+    public static ArmyService getArmyService() {
+
+        if (!initialized) {
+            throw new IllegalStateException(
+                    "GameInit not initialized"
+            );
+        }
+
+        return armyService;
+    }
+}
+package fr.example.game;
+
+import fr.example.army.ArmyService;
+import fr.example.conditions.ConditionContext;
+import fr.example.conditions.context.ConditionEvaluator;
+import fr.example.game.country.CountryRuntime;
+import fr.example.game.politics.PoliticalService;
+import fr.example.game.politics.PoliticalStats;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class World {
+
+    // =========================
+    // SERVICES
+    // =========================
+
+    private final ArmyService armyService;
+    private final PoliticalService politicalService;
+
+    // =========================
+    // CONDITIONS SYSTEM
+    // =========================
+
+    private final ConditionContext conditionContext =
+            new ConditionContext();
+
+    private final ConditionEvaluator conditionEvaluator =
+            new ConditionEvaluator();
+
+    // =========================
+    // RUNTIME DATA
+    // =========================
+
+    private final Map<String, CountryRuntime> countries =
+            new LinkedHashMap<>();
+
+    // =========================
+    // CONSTRUCTOR
+    // =========================
+
+    public World(ArmyService armyService) {
+        if (armyService == null) {
+            throw new IllegalArgumentException(
+                    "ArmyService cannot be null"
+            );
+        }
+
+        this.armyService = armyService;
+
+        // 🔹 Initialisation du système politique global
+        this.politicalService =
+                new PoliticalService(new PoliticalStats());
+    }
+
+    // =========================
+    // COUNTRIES
+    // =========================
+
+    public void addCountry(CountryRuntime country) {
+        if (country == null) {
+            throw new IllegalArgumentException(
+                    "CountryRuntime cannot be null"
+            );
+        }
+
+        String id = country.getData().getId();
+
+        if (countries.containsKey(id)) {
+            throw new IllegalStateException(
+                    "Country already registered: " + id
+            );
+        }
+
+        countries.put(id, country);
+    }
+
+    public CountryRuntime getCountry(String id) {
+        return countries.get(id);
+    }
+
+    public Collection<CountryRuntime> getCountries() {
+        return Collections.unmodifiableCollection(
+                countries.values()
+        );
+    }
+
+    // =========================
+    // SERVICES ACCESS
+    // =========================
+
+    public ArmyService getArmyService() {
+        return armyService;
+    }
+
+    public PoliticalService getPoliticalService() {
+        return politicalService;
+    }
+
+    public PoliticalStats getPoliticalStats() {
+        return politicalService.getStats();
+    }
+
+    // =========================
+    // CONDITIONS ACCESS
+    // =========================
+
+    public ConditionContext getConditionContext() {
+        return conditionContext;
+    }
+
+    public ConditionEvaluator getConditionEvaluator() {
+        return conditionEvaluator;
+    }
+
+    // =========================
+    // GLOBAL UPDATE
+    // =========================
+
+    /**
+     * Cycle de vie global du monde
+     * 1 tick = 1 jour
+     */
+    public void update() {
+
+        // 1️⃣ Logique militaire
+        armyService.update();
+
+        // 2️⃣ Logique politique globale
+        politicalService.onNewDay();
+
+        // 3️⃣ Tick journalier des pays
+        for (CountryRuntime country : countries.values()) {
+            country.tickDay();
+        }
+    }
+}
+package fr.example;
+
+import fr.example.characters.CharacterAssignmentService;
+import fr.example.diplomacy.DiplomaticActionService;
+import fr.example.game.*;
+import fr.example.gui.*;
+import fr.example.gui.diplomacy.DiplomacyGuiController;
+import fr.example.gui.politics.PoliticalGuiController;
+import fr.example.gui.topbar.TopBarGuiController;
+import fr.example.map.*;
+import fr.example.map.country.CountryData;
+import fr.example.map.country.CountryService;
+import fr.example.map.country.selection.CountrySelectionController;
+import fr.example.map.ui.CantonCsvLoader;
+import fr.example.map.ui.StateInfoPanel;
+import fr.example.map.ui.StateOverlayController;
+import fr.example.map.cantons.CantonBorderCacheService;
+import fr.example.time.*;
+import fr.example.ui.NanoVGRenderer;
+import fr.example.ui.ScreenOverlayRenderer;
+import fr.example.translations.TranslationManager;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+
+import java.awt.image.BufferedImage;
+import java.util.*;
+
+public class Main {
+
+    public static void main(String[] args) throws Exception {
+
+        // =================================================
+        // GLFW INIT
+        // =================================================
+        if (!GLFW.glfwInit()) {
+            throw new IllegalStateException("GLFW init failed");
+        }
+
+        long window = GLFW.glfwCreateWindow(
+                1280, 720,
+                "Chief of State WM",
+                0, 0
+        );
+
+        if (window == 0) {
+            throw new RuntimeException("Window creation failed");
+        }
+
+        GLFW.glfwMakeContextCurrent(window);
+        GLFW.glfwSwapInterval(1);
+        GL.createCapabilities();
+
+        // =================================================
+        // OPENGL BASELINE
+        // =================================================
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glClearColor(0f, 0f, 0f, 1f);
+
+        // =================================================
+        // WINDOW SIZE CALLBACK
+        // =================================================
+        GLFW.glfwSetFramebufferSizeCallback(
+                window,
+                (w, width, height) -> {
+                    GuiManager.setWindowSize(width, height);
+                    GL11.glViewport(0, 0, width, height);
+                }
+        );
+
+        GuiManager.setWindowSize(1280, 720);
+        GL11.glViewport(0, 0, 1280, 720);
+
+        // =================================================
+        // GUI INIT
+        // =================================================
+        NanoVGRenderer.init();
+        GuiManager.init();
+
+        // =================================================
+        // LOAD COUNTRIES & STATES
+        // =================================================
+        List<CountryData> countryList = CountryService.loadAll();
+        Map<String, CountryData> countries = new HashMap<>();
+        for (CountryData c : countryList) {
+            countries.put(c.getId(), c);
+        }
+
+        Map<String, State> states =
+                StateLoader.loadAllStates(countries);
+
+        fr.example.map.cantons.CantonDistributionService.loadAll();
+
+        Map<Integer, Integer> rgbToCanton =
+                CantonCsvLoader.load();
+
+        StateMapRenderer stateMapRenderer =
+                new StateMapRenderer();
+
+        // ✅ ownerColors : calculé 1 seule fois + passé au MapPanel
+        Map<String, Integer> ownerColors =
+                CountryService.buildOwnerColors();
+
+        BufferedImage politicalMap =
+                stateMapRenderer.renderStates(
+                        states,
+                        rgbToCanton,
+                        ownerColors
+                );
+
+        // =================================================
+        // CANTON BORDER CACHE (AUTO)
+        // - ne rebuild QUE si cache absent ou outdated
+        // - à faire AVANT MapPanel (qui s'en sert)
+        // =================================================
+        CantonBorderCacheService.ensureCacheLoaded();
+
+        // ⚠️ GuiManager.init() était appelé 2 fois -> on garde UNE seule init
+        TranslationManager.init();
+        TranslationManager.setLanguage("french");
+
+        // =================================================
+        // MAP
+        // =================================================
+        MapPanel mapPanel =
+                new MapPanel(
+                        politicalMap,
+                        stateMapRenderer,
+                        states,
+                        rgbToCanton,
+                        ownerColors
+                );
+
+        MapInputController mapInput =
+                new MapInputController(mapPanel);
+
+        // =================================================
+        // INPUT CALLBACKS
+        // =================================================
+        GLFW.glfwSetMouseButtonCallback(
+                window,
+                (w, button, action, mods) -> {
+                    double[] mx = new double[1];
+                    double[] my = new double[1];
+                    GLFW.glfwGetCursorPos(w, mx, my);
+
+                    mapInput.onMouseButton(
+                            button, action,
+                            mx[0], my[0],
+                            w
+                    );
+                }
+        );
+
+        GLFW.glfwSetCursorPosCallback(
+                window,
+                (w, x, y) -> mapInput.onMouseMove(x, y, w)
+        );
+
+        GLFW.glfwSetScrollCallback(
+                window,
+                (w, xoff, yoff) -> {
+                    double[] mx = new double[1];
+                    double[] my = new double[1];
+                    GLFW.glfwGetCursorPos(w, mx, my);
+
+                    mapInput.onScroll(
+                            yoff,
+                            w,
+                            mx[0],
+                            my[0]
+                    );
+                }
+        );
+
+        // =================================================
+        // GAME INIT
+        // =================================================
+        GameInit.init();
+
+        World world = new World(GameInit.getArmyService());
+        GameContext.setWorld(world);
+
+        DiplomaticActionService.loadAll();
+
+        // =================================================
+        // COUNTRY SELECTION
+        // =================================================
+        CountrySelectionController.start(countryList, mapPanel);
+        GameStateManager.set(GameState.COUNTRY_SELECTION);
+        GuiManager.open("country_selection");
+
+        // =================================================
+        // TIME SYSTEM
+        // =================================================
+        GameTime gameTime = new GameTime();
+        TimeEngine timeEngine = new TimeEngine(gameTime);
+        GameContext.setTimeEngine(timeEngine);
+
+        TimeInputController timeInput =
+                new TimeInputController(timeEngine);
+
+        new Thread(timeEngine, "TimeEngine").start();
+
+        // =================================================
+        // MAIN LOOP
+        // =================================================
+        GameState previousState = GameStateManager.get();
+
+        while (!GLFW.glfwWindowShouldClose(window)) {
+
+            GLFW.glfwPollEvents();
+
+            // -------------------------
+            // UPDATE
+            // -------------------------
+            timeInput.update(window);
+            TimeGuiController.update(timeEngine);
+
+            if (GameStateManager.get() == GameState.IN_GAME) {
+                TopBarGuiController.update();
+                PoliticalGuiController.update();
+                DiplomacyGuiController.update();
+            }
+
+            GuiManager.update(window);
+            mapInput.update(window);
+            mapPanel.update(window);
+            StateOverlayController.update();
+
+            // -------------------------
+            // GUI ACTION DISPATCH
+            // -------------------------
+            Set<String> clicked =
+                    GuiContext.consumeClickedButtons();
+
+            GuiActionDispatcher.update(clicked);
+            GuiContext.resetFrameInput();
+
+            // -------------------------
+            // GAME STATE TRANSITIONS
+            // -------------------------
+            GameState currentState = GameStateManager.get();
+            if (previousState != currentState) {
+
+                if (previousState == GameState.COUNTRY_SELECTION
+                        && currentState == GameState.IN_GAME) {
+
+                    GuiManager.close();
+                    GuiManager.openPersistent("topbar");
+                    GuiManager.openPersistent("timebar");
+
+                    InGameInitializer.init();
+
+                    CharacterAssignmentService.initForCountry(
+                            GameContext.getPlayerCountry().getData()
+                    );
+                }
+
+                previousState = currentState;
+            }
+
+            // -------------------------
+            // RENDER
+            // -------------------------
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+
+            mapPanel.render(window);
+
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(
+                    GL11.GL_SRC_ALPHA,
+                    GL11.GL_ONE_MINUS_SRC_ALPHA
+            );
+
+            GL11.glMatrixMode(GL11.GL_PROJECTION);
+            GL11.glLoadIdentity();
+            GL11.glOrtho(
+                    0,
+                    GuiManager.getWindowWidth(),
+                    GuiManager.getWindowHeight(),
+                    0,
+                    -1,
+                    1
+            );
+
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+            GL11.glLoadIdentity();
+
+            if (GameContext.getFlag("debug_red_filter")) {
+                ScreenOverlayRenderer.drawRedFilter(
+                        GuiManager.getWindowWidth(),
+                        GuiManager.getWindowHeight()
+                );
+            }
+
+            GuiManager.render();
+            GuiManager.renderNanoVG(); // ✅ UNIQUE POINT NANO-VG
+
+            double[] mx = new double[1];
+            double[] my = new double[1];
+            GLFW.glfwGetCursorPos(window, mx, my);
+
+            if (!GuiManager.isMouseOverGui(window, mx[0], my[0])) {
+                StateInfoPanel.render(
+                        (float) mx[0],
+                        (float) my[0],
+                        mapPanel.getHoveredState(),
+                        mapPanel.getHoveredCanton(),
+                        GuiManager.getWindowWidth(),
+                        GuiManager.getWindowHeight()
+                );
+            }
+
+            GLFW.glfwSwapBuffers(window);
+        }
+
+        // =================================================
+        // CLEANUP
+        // =================================================
+        timeEngine.stop();
+        NanoVGRenderer.cleanup();
+        GLFW.glfwDestroyWindow(window);
+        GLFW.glfwTerminate();
+    }
+}

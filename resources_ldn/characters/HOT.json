@@ -1,0 +1,18 @@
+{
+  "characters": [
+    {
+      "id": "HOT_Oktom_Basharin",
+      "first_name": "Oktom",
+      "last_name": "Basharin",
+      "gender": "male",
+      "portrait": "textures/characters/HOT/Portrait_HOT_Oktom_Basharin.png",
+      "country": "HOT",
+      "party": "HOT_party_of_the_national_supremacy",
+      "roles": ["president"],
+      "traits": ["charismatic", "strategist"],
+      "age": 38,
+      "popularity": 0.63,
+      "biography": "Lucien de Vraimont est un aristocrate éclairé n'ayant pas participé à la rébellion"
+    }
+  ]
+}

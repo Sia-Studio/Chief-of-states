@@ -1,0 +1,26 @@
+event = {
+  id = wan_event.1
+
+immediate = {
+  #add_stability = -5
+}
+
+conditions = {
+
+}
+
+is_triggered_only = yes
+
+once = yes
+
+option = {
+  name = "wan_event.1a"
+  set_prime_minister = WAN_Georg_Vilbert
+}
+
+option = {
+  name = "wan_event.1b"
+  set_prime_minister = WAN_Vittore_Nevin
+  
+}
+}

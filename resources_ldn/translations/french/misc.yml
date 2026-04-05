@@ -1,0 +1,95 @@
+free_trade: "Libre-échange"
+party_liberal: "Parti LLALALA"
+political_reforms: "§NRéformes politiques§!"
+state_856: "Lestinek"
+state_786: "Santerek"
+TRADE: "Commerce"
+EDUCATION: "Éducation"
+WAR: "Guerre"
+HEALTH: "Santé"
+HOUSING: "Logement"
+ECONOMY: "Économie"
+INTERIOR: "Intérieur"
+INDUSTRY: "Industries"
+FOREIGN_AFFAIRS: "Affaires étrangères"
+JUSTICE: "Justice"
+RESEARCH: "Recherche"
+AGRICULTURE: "Agriculture"
+MONEY_INCOME: "Recettes"
+INDUSTRY_OUTPUT: "Production des industries"
+MANPOWER_GAIN: "Gain en main d'oeuvre"
+
+# =========================
+# MONARCHY
+# =========================
+gov.monarchy.absolute: "Monarchie absolue"
+gov.monarchy.absolute_direct: "Monarchie absolue directe"
+gov.monarchy.parliamentary: "Monarchie parlementaire"
+gov.monarchy.presidential: "Monarchie présidentielle"
+gov.monarchy.anarchic: "Monarchie anarchique"
+gov.monarchy.council_system: "Monarchie des conseils"
+gov.monarchy.farmer_vote: "Monarchie agraire"
+
+# =========================
+# OLIGARCHY
+# =========================
+gov.oligarchy.absolute: "Oligarchie absolue"
+gov.oligarchy.absolute_direct: "Oligarchie directe"
+gov.oligarchy.parliamentary: "Conseil parlementaire"
+gov.oligarchy.presidential: "Oligarchie présidentielle"
+gov.oligarchy.anarchic: "Oligarchie anarchique"
+gov.oligarchy.council_system: "Oligarchie des conseils"
+gov.oligarchy.farmer_vote: "Oligarchie agraire"
+
+# =========================
+# REPUBLIC
+# =========================
+gov.republic.absolute: "République autoritaire"
+gov.republic.absolute_direct: "République démocratique libertaire"
+gov.republic.parliamentary: "République parlementaire"
+gov.republic.presidential: "République présidentielle"
+gov.republic.anarchic: "République anarchique"
+gov.republic.council_system: "République des conseils"
+gov.republic.farmer_vote: "République fermière"
+
+# =========================
+# DEMOCRACY
+# =========================
+gov.democracy.absolute: "Dictature de la majorité"
+gov.democracy.absolute_direct: "Démocratie liquide directe"
+gov.democracy.parliamentary: "Démocratie parlementaire"
+gov.democracy.presidential: "Démocratie présidentielle"
+gov.democracy.anarchic: "Régime anarchiste"
+gov.democracy.council_system: "Démocratie populaire"
+gov.democracy.farmer_vote: "Démocratie des paysans"
+
+# =========================
+# DICTATORSHIP
+# =========================
+gov.dictatorship.absolute: "Dictature"
+gov.dictatorship.absolute_direct: "Dictature à démocratie directe"
+gov.dictatorship.parliamentary: "Assemblée constituante"
+gov.dictatorship.presidential: "Dictature présidentielle"
+gov.dictatorship.anarchic: "Loi du plus fort"
+gov.dictatorship.council_system: "Dictature communiste"
+gov.dictatorship.farmer_vote: "Dictature fermière"
+
+# =========================
+# THEOCRACY
+# =========================
+gov.theocracy.absolute: "Théocratie"
+gov.theocracy.absolute_direct: "République démocratique théocratique"
+gov.theocracy.parliamentary: "Théocratie parlementaire"
+gov.theocracy.presidential: "Théocratie présidentielle"
+gov.theocracy.anarchic: "Théocratie anarchique"
+gov.theocracy.council_system: "Théocratie des conseils"
+gov.theocracy.farmer_vote: "Théocratie agraire"
+
+emirate: "Émirat"
+emir: "Émir"
+title.emir: "Kila"
+
+kaiserreich: "Kaiserreich"
+kaiser: "Kaiser"
+kanzler: "Chancelier"
+president_du_conseil: "Président du conseil"

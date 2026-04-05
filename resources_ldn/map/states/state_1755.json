@@ -1,0 +1,16 @@
+{
+  "id" : "state_1755",
+  "owner" : "ARC",
+  "type" : "land",
+  "cantons" : [ 1956 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "SUL" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

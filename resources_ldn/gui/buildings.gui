@@ -1,0 +1,241 @@
+# file: resources_ldn/gui/buildings.gui
+gui "buildings" {
+
+    ghost "root" {
+        x = 600
+        y = 106
+        width = 860
+        height = 700
+    }
+
+    picture "bg" {
+        x = 600
+        y = 106
+        width = 860
+        height = 700
+        source = "textures/gui/background.png"
+    }
+
+    text "title" {
+        x = 620
+        y = 108
+        value = "Construction"
+        size = 28
+    }
+
+    text "subtitle" {
+        x = 620
+        y = 142
+        value = "@buildings.subtitle"
+        size = 16
+    }
+
+    text "legend_title" {
+        x = 620
+        y = 162
+        value = "@buildings.legend_title"
+        size = 14
+    }
+
+    text "legend_line_1" {
+        x = 620
+        y = 178
+        value = "@buildings.legend_1"
+        size = 14
+    }
+
+    text "legend_line_2" {
+        x = 620
+        y = 194
+        value = "@buildings.legend_2"
+        size = 14
+    }
+
+    text "legend_line_3" {
+        x = 620
+        y = 210
+        value = "@buildings.legend_3"
+        size = 14
+    }
+
+    text "legend_line_4" {
+        x = 620
+        y = 226
+        value = "@buildings.legend_4"
+        size = 14
+    }
+
+    button "buildings.exit_mode" {
+        x = 1284
+        y = 130
+        width = 156
+        height = 34
+        background = "textures/gui/button_small.png"
+        text = "Quitter mode"
+        action = "buildings.mode.exit"
+    }
+
+    # ==================================================
+    # LISTE 1 : defs buildings (GRID)
+    # ==================================================
+    list "buildings.rows" {
+
+        x = 620
+        y = 248
+        width = 820
+        height = 360
+
+        # ✅ slot “card” (sinon tes enfants sortent du slot)
+        slot_height = 170
+        slot_width  = 120
+
+        slot_spacing_x = 16
+        slot_spacing_y = 12
+
+        maxslot  = 60
+        maxXslot = 6
+        count = "@buildings.rows.count"
+
+        block {
+
+            picture "slot_bg" {
+                x = 0
+                y = 0
+                width = 120
+                height = 170
+                source = "textures/gui/slot_bg.png"
+            }
+
+            picture "icon" {
+                x = 18
+                y = 10
+                width = 84
+                height = 84
+                source = "@buildings.rows.@i.icon"
+            }
+
+            text "name" {
+                x = 8
+                y = 100
+                value = "@buildings.rows.@i.name"
+                max_width = 104
+                size = 14
+            }
+
+            # ✅ boutons BIEN dans la card
+            button "row_dec_@i" {
+                x = 12
+                y = 132
+                width = 40
+                height = 28
+                background = "textures/gui/button_small.png"
+                text = "-"
+                action = "buildings.dec.@buildings.rows.@i.id"
+            }
+
+            button "row_inc_@i" {
+                x = 68
+                y = 132
+                width = 40
+                height = 28
+                background = "textures/gui/button_small.png"
+                text = "+"
+                action = "buildings.mode.start.@buildings.rows.@i.id"
+            }
+
+            # ✅ “open” ne doit PAS capturer le +/-
+            # -> on le met en haut seulement (84px) pour éviter toute collision
+            button "row_open_@i" {
+                x = 0
+                y = 0
+                width = 120
+                height = 120
+                transparent = true
+                action = "buildings.open.@buildings.rows.@i.id"
+            }
+        }
+    }
+
+    # ==================================================
+    # SECTION : CONSTRUCTIONS EN COURS
+    # ==================================================
+    text "queue_title" {
+        x = 620
+        y = 620
+        value = "Constructions en cours"
+        size = 16
+    }
+
+    text "queue_subtitle" {
+        x = 620
+        y = 640
+        value = "Liste des chantiers (par canton)"
+        size = 14
+    }
+
+    list "buildings.queue" {
+
+        x = 620
+        y = 664
+        width = 820
+        height = 132
+
+        slot_height = 40
+        slot_spacing_y = 6
+
+        maxslot = 40
+        count = "@buildings.queue.count"
+
+        block {
+
+            picture "slot_bg" {
+                x = 0
+                y = 0
+                width = 820
+                height = 40
+                source = "textures/gui/slot_bg.png"
+            }
+
+            text "canton" {
+                x = 10
+                y = 12
+                value = "Canton @buildings.queue.@i.canton_id"
+                size = 14
+            }
+
+            text "name" {
+                x = 180
+                y = 12
+                value = "@buildings.queue.@i.building_name"
+                size = 14
+            }
+
+            text "qty" {
+                x = 700
+                y = 12
+                value = "x@buildings.queue.@i.count"
+                size = 14
+            }
+
+            button "queue_dec_@i" {
+                x = 760
+                y = 6
+                width = 26
+                height = 28
+                background = "textures/gui/button_small.png"
+                text = "-"
+                action = "buildings.queue.dec.@buildings.queue.@i.canton_id.@buildings.queue.@i.building_id"
+            }
+
+            button "queue_inc_@i" {
+                x = 792
+                y = 6
+                width = 26
+                height = 28
+                background = "textures/gui/button_small.png"
+                text = "+"
+                action = "buildings.queue.inc.@buildings.queue.@i.canton_id.@buildings.queue.@i.building_id"
+            }
+        }
+    }
+}

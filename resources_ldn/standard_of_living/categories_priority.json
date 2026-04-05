@@ -1,0 +1,8 @@
+{
+  "food": ["wheat"],
+  "consumer_goods": ["basic_clothes", "furniture"],
+  "luxury": ["car", "household_appliances"],
+  "raw_material": ["coal", "iron", "oil"],
+  "manufacturing_material": ["steel"],
+  "heating": ["cast_iron_radiator"]
+}

@@ -1,0 +1,16 @@
+{
+  "id" : "state_1847",
+  "owner" : "LET",
+  "type" : "land",
+  "cantons" : [ 2054 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "LET" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

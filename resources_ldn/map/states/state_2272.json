@@ -1,0 +1,16 @@
+{
+  "id" : "state_2272",
+  "owner" : "KOK",
+  "type" : "land",
+  "cantons" : [ 2601 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "KOK" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

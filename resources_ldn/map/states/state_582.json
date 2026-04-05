@@ -1,0 +1,16 @@
+{
+  "id" : "state_582",
+  "owner" : "PTK",
+  "type" : "land",
+  "cantons" : [ 2206, 2207, 2208, 2209, 2210, 2211, 2212, 2213, 2214, 2215, 2216, 2218, 2219 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "PTK" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

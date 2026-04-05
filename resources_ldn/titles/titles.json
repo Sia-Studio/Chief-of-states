@@ -1,0 +1,34 @@
+{
+  "titles": [
+    {
+      "id": "emirate",
+      "government_loc_key": "emirate",
+      "representation_title_loc_key": "emir",
+      "conditions": {
+        "has_law": "representation:rep_monarchy"
+      }
+    },
+	{
+      "id": "kaiserreich",
+      "government_loc_key": "kaiserreich",
+      "representation_title_loc_key": "kaiser",
+      "conditions": {
+        "has_law": "representation:rep_monarchy"
+      }
+    },
+	{
+      "id": "kanzler",
+      "executive_title_loc_key": "kanzler",
+      "conditions": {
+        "has_law": "executive:exec_parliamentary"
+      }
+    },
+	{
+      "id": "president_du_conseil",
+      "executive_title_loc_key": "president_du_conseil",
+      "conditions": {
+        "has_law": "executive:exec_parliamentary"
+      }
+    }
+  ]
+}

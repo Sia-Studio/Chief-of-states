@@ -1,0 +1,148 @@
+{
+  "buildings": [
+    {
+      "id": "steel_mill",
+      "category": "industry",
+      "icon": "textures/buildings/steel_mill.png",
+      "time_to_build": 7,
+      "pollution": 12,
+      "radius": 0,
+      "resource_input": {
+        "iron": 1,
+        "coal": 1
+      },
+      "resource_output": {
+        "steel": 1
+      },
+      "jobs": {
+        "worker": 1200,
+        "cadre": 120,
+        "boss": 1
+      }
+    },
+    {
+      "id": "coal_mine",
+      "category": "resource",
+      "icon": "textures/buildings/coal_mine.png",
+      "time_to_build": 5,
+      "pollution": 8,
+      "radius": 0,
+      "resource_input": {},
+      "resource_output": {
+        "coal": 12
+      },
+      "jobs": {
+        "worker": 900,
+        "cadre": 60,
+        "boss": 1
+      }
+    },
+    {
+      "id": "iron_mine",
+      "category": "resource",
+      "icon": "textures/buildings/coal_mine.png",
+      "time_to_build": 5,
+      "pollution": 8,
+      "radius": 0,
+      "resource_input": {},
+      "resource_output": {
+        "iron": 12
+      },
+      "jobs": {
+        "worker": 900,
+        "cadre": 60,
+        "boss": 1
+      }
+    },
+    {
+      "id": "oil_rig",
+      "category": "resource",
+      "icon": "textures/buildings/oil_rig.png",
+      "time_to_build": 10,
+      "pollution": 10,
+      "radius": 0,
+      "resource_input": {},
+      "resource_output": {
+        "oil": 10
+      },
+      "jobs": {
+        "worker": 700,
+        "cadre": 80,
+        "boss": 1
+      }
+    },
+    {
+      "id": "building_industry",
+      "category": "industry",
+      "icon": "textures/buildings/building_industry.png",
+      "time_to_build": 4,
+      "pollution": 2,
+      "radius": 0,
+      "resource_input": {
+        "steel": 2,
+        "coal": 1
+      },
+      "resource_output": {},
+      "jobs": {
+        "worker": 600,
+        "cadre": 90,
+        "boss": 1
+      },
+      "construction_bonus": {
+        "max_parallel_percent": 10,
+        "speed_percent": 10
+      }
+    },
+    {
+      "id": "barracks",
+      "category": "military",
+      "icon": "textures/buildings/barracks.png",
+      "time_to_build": 6,
+      "pollution": 1,
+      "radius": 0,
+      "resource_input": {
+        "steel": 1
+      },
+      "resource_output": {},
+      "jobs": {
+        "worker": 300,
+        "cadre": 40,
+        "boss": 1
+      }
+    },
+
+    {
+      "id": "highway",
+      "category": "infrastructure",
+      "icon": "textures/buildings/highway.png",
+      "time_to_build": 1,
+      "pollution": 1,
+      "radius": 2,
+      "resource_input": {},
+      "resource_output": {},
+      "jobs": {}
+    },
+    {
+      "id": "railway",
+      "category": "infrastructure",
+      "icon": "textures/buildings/railway.png",
+      "time_to_build": 1,
+      "pollution": 1,
+      "radius": 2,
+      "resource_input": {},
+      "resource_output": {},
+      "jobs": {}
+    },
+    {
+      "id": "subway",
+      "category": "infrastructure",
+      "icon": "textures/buildings/subway.png",
+      "time_to_build": 1,
+      "pollution": 1,
+      "radius": 2,
+      "resource_input": {},
+      "resource_output": {},
+      "jobs": {}
+    }
+  ]
+}

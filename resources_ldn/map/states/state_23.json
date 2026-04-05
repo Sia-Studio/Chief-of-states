@@ -1,0 +1,16 @@
+{
+  "id" : "state_23",
+  "owner" : "UDR",
+  "type" : "land",
+  "cantons" : [ 51, 39, 25, 44 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "UDR" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

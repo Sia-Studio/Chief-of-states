@@ -1,0 +1,26 @@
+{
+  "divisions": [
+    {
+      "id": "1st_infantry_division",
+      "name": "1st Infantry Division",
+      "owner": "WAN",
+      "currentCanton": "12",
+      "brigades": [
+        { "type": "INFANTRY", "strength": 3000 },
+        { "type": "ARTILLERY", "strength": 1200 },
+        { "type": "TANK", "strength": 600 }
+      ]
+    },
+    {
+      "id": "2st_infantry_division",
+      "name": "2st Infantry Division",
+      "owner": "WAN",
+      "currentCanton": "12",
+      "brigades": [
+        { "type": "INFANTRY", "strength": 2800 },
+        { "type": "ARTILLERY", "strength": 1000 },
+        { "type": "TANK", "strength": 400 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+gui "laws_list" {
+
+  ghost "root" {
+    x = 520
+    y = 120
+    width = 640
+    height = 840
+  }
+
+  picture "bg" {
+    x = 520
+    y = 120
+    width = 640
+    height = 840
+    source = "textures/gui/background.png"
+  }
+
+  text "category_title" {
+    x = 560
+    y = 140
+    value = "@laws.list.category_name"
+    size = 26
+  }
+
+  text "slot_title" {
+    x = 560
+    y = 170
+    value = "@laws.list.slot_name"
+    size = 16
+  }
+
+  button "close.tab" {
+    x = 1090
+    y = 140
+    width = 64
+    height = 64
+    background = "textures/gui/close_button.png"
+    action = "close.tab"
+  }
+
+  button "laws_list.enact_selected" {
+    x = 560
+    y = 210
+    width = 220
+    height = 42
+    text = "Promulguer"
+    background = "textures/gui/button_confirm.png"
+    action = "laws_list.enact_selected"
+    enabledBinding = "@laws.list.selected.enabled"
+  }
+
+  text "selected_click_cost" {
+    x = 790
+    y = 214
+    value = "@laws.list.selected.click_cost_text"
+    size = 13
+  }
+
+  text "selected_enact_cost" {
+    x = 790
+    y = 232
+    value = "@laws.list.selected.enact_cost_text"
+    size = 13
+  }
+
+  text "selected_days" {
+    x = 790
+    y = 250
+    value = "@laws.list.selected.days_text"
+    size = 13
+  }
+
+  text "selected_support" {
+    x = 560
+    y = 255
+    value = "@laws.list.selected.support_text"
+    size = 13
+  }
+
+  list "laws.list" {
+    x = 560
+    y = 285
+    width = 560
+    height = 625
+
+    slot_width = 170
+    slot_height = 170
+    slot_spacing_x = 20
+    slot_spacing_y = 20
+    maxXslot = 3
+
+    maxslot = 60
+    count = "@laws.list.count"
+
+    block {
+
+      picture "slot_bg" {
+        x = 0
+        y = 0
+        width = 170
+        height = 170
+        source = "textures/gui/slot_square_bg.png"
+      }
+
+      picture "blue_frame" {
+        x = 0
+        y = 0
+        width = 170
+        height = 170
+        source = "textures/gui/frame_blue.png"
+        visible = "@laws.list.@i.selected_only"
+      }
+
+      picture "gold_frame" {
+        x = 0
+        y = 0
+        width = 170
+        height = 170
+        source = "textures/gui/frame_gold.png"
+        visible = "@laws.list.@i.active_only"
+      }
+
+      picture "vote_frame" {
+        x = 0
+        y = 0
+        width = 170
+        height = 170
+        source = "textures/gui/frame_vote.png"
+        visible = "@laws.list.@i.enacting_only"
+      }
+
+      picture "icon" {
+        x = 49
+        y = 30
+        width = 72
+        height = 72
+        source = "@laws.list.@i.icon"
+      }
+
+      text "law_name" {
+        x = 10
+        y = 10
+        value = "@laws.list.@i.name"
+        size = 15
+        max_width = 150
+      }
+
+      text "click_cost" {
+        x = 10
+        y = 108
+        value = "@laws.list.@i.click_cost_text"
+        size = 11
+        max_width = 150
+      }
+
+      text "enact_cost" {
+        x = 10
+        y = 122
+        value = "@laws.list.@i.enact_cost_text"
+        size = 11
+        max_width = 150
+      }
+
+      text "days_text" {
+        x = 10
+        y = 136
+        value = "@laws.list.@i.days_text"
+        size = 11
+        max_width = 150
+      }
+
+      text "support_text" {
+        x = 10
+        y = 150
+        value = "@laws.list.@i.support_text"
+        size = 11
+        max_width = 150
+      }
+
+      progress_bar "enact_progress" {
+        x = 10
+        y = 160
+        width = 150
+        height = 8
+        value = "@laws.list.@i.enact_progress"
+        visible = "@laws.list.@i.enacting"
+        background = "#66000000"
+        color = "#D9A441"
+        border = "#AA6E1A"
+        draw_border = true
+      }
+
+      button "laws_list.select.@i" {
+        x = 0
+        y = 0
+        width = 170
+        height = 170
+        transparent = true
+        action = "laws_list.select.@i"
+        tooltip = "@laws.list.@i.tooltip"
+      }
+    }
+  }
+}

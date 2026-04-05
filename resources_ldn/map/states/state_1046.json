@@ -1,0 +1,16 @@
+{
+  "id" : "state_1046",
+  "owner" : "WAN",
+  "type" : "land",
+  "cantons" : [ 1170, 1175, 1161, 1276, 1229, 2270, 2271, 2272, 2273, 2274, 2275, 2276, 2277, 2278 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "WAN" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

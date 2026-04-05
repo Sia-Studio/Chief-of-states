@@ -1,0 +1,16 @@
+{
+  "id" : "state_847",
+  "owner" : "OKT",
+  "type" : "land",
+  "cantons" : [ 938 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "OKT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

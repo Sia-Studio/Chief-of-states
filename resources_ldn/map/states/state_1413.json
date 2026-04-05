@@ -1,0 +1,16 @@
+{
+  "id" : "state_1413",
+  "owner" : "TRI",
+  "type" : "land",
+  "cantons" : [ 1578 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "TRI" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

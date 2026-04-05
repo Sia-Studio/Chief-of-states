@@ -1,0 +1,16 @@
+{
+  "id" : "state_1552",
+  "owner" : "CEP",
+  "type" : "land",
+  "cantons" : [ 1809, 1778, 1738, 1754, 1758, 1791 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "CEP" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

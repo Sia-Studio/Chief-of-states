@@ -1,0 +1,16 @@
+{
+  "id" : "state_259",
+  "owner" : "RUA",
+  "type" : "land",
+  "cantons" : [ 320, 336, 338, 354, 339, 356, 344, 332 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "RUA" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

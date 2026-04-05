@@ -1,0 +1,16 @@
+{
+  "id" : "state_818",
+  "owner" : "SIT",
+  "type" : "land",
+  "cantons" : [ 907 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "SIT" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}

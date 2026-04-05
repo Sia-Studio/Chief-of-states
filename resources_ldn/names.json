@@ -1,0 +1,258 @@
+{
+  "cultures": {
+    "GENERIC_CULTURE": {
+      "male_first_names": [
+        "Jean",
+        "Paul",
+        "Robert",
+		"Albert",
+		"Jeremy",
+		"Jacques",
+		"Pierre",
+		"Alphonse",
+		"Gilbert",
+		"Gerald",
+		"Oswald",
+		"Bernard",
+		"Arnault",
+		"Guillaume",
+		"William",
+		"Hugo",
+		"Charles"
+      ],
+      "female_first_names": [
+        "Marie",
+        "Anne",
+        "Claire"
+      ],
+      "last_names": [
+        "Durand",
+        "Martin",
+        "Bernaud",
+		"Labbe",
+		"Descamps",
+		"Deschamps",
+		"Ducamps",
+		"Duchamps",
+		"Larcher",
+		"Archer",
+		"Boulanger",
+		"Baker",
+		"Smith",
+		"Butcher",
+		"Boucher",
+		"Forgeron",
+		"Laforge",
+		"Leforgeron",
+		"Fermier",
+		"Hutte",
+		"Pelletier", "Cabane", "Cabanon", "Ralberg", "Augustinat", "Artichaut", "Levent", "Lahoe", "Lahoue", "Bellepioche",
+		"Picard", "Pichon", "Landry", "Arnald", "Chaloubin", "Maransson", "Tiberion", "Castor", "Manjoseph", "Lemanche",
+		"Debrel", "Lebrel", "Constinat", "Inconstant", "Dubrave", "Cheval", "Cochon", "Loie", "Leglu", "Paransel",
+		"Logat", "Limat", "Gartel", "Vransem", "Adolide", "Mersenard", "Loche", "Gabrieli", "Lemartet", "Massu",
+		"Malanche", "Sirovat", "Rochat", "Glenance", "Vavance", "Louglem", "Atovolf", "Lechkat", "Pardon",
+		"Galeche", "Galet", "Britali", "Hernevant", "Lesueur", "Loctat", "Octavion", "Saladat", "Tompson", "Sarant",
+		"Sabélan", "Chambellan", "Arnilain", "Gachou", "Pacarni", "Belfort", "Lahusette", "Franchi", "Jégenat", "Mougrouber",
+		"Huntzilat", "Herbelin", "Leherbe", "Gassou", "Pelenchat", "Lagarde", "Mizelle", "Charban", "Charbon", "Gazatel",
+		"Lubras", "Hache", "Duvelat"
+      ]
+    },
+    "Wanestin": {
+  "male_first_names": [
+    "Tomas", "Karel", "Luik", "Gaan", "Jan", "Yan", "Filip", "Yakaos", "Yakaem", "Lif", "Pael", "Rael", "Sael", "Petri", "Petre",
+    "Georg", "Kankel", "Kius", "Vittori", "Vittore", "Villem", "Alfons", "Andras", "Uki", "Uke", "Iusifi", "Iusife", "Umbard", "Robard", "Lambard",
+    "Norbard", "Gelbard", "Gard", "Tuleri", "Tulere", "Mikkeli", "Milan"
+  ],
+  "female_first_names": [
+    "Karela", "Luika", "Luisa", "Gaana", "Jana", "Yana", "Filipa", "Aena", "Serena", "Lifa", "Yakane", "Petra", "Georga", "Kunekunta", "Iusifa",
+    "Andra", "Uka", "Vittora", "Vittorea", "Vittoria", "Leane", "Leoane", "Tulera"
+  ],
+  "last_names": [
+    "Nalgan", "Malgan", "Brogan", "Borgan", "Morgan", "Ney", "Fey", "Kandr", "Moran", "Moranan", "Molan", "Noran", "Del", "Guetal", "Dugan",
+    "Dugal", "Midan", "Milan", "Horvatch", "Korney", "Malan", "Makan", "Manan", "Mori", "Mora", "Dal", "Mingard", "Elgard", "Moesgaard", "Ker",
+    "Kel", "Komani", "Yun", "Yen", "Raan", "Lidan", "Loran", "Liran", "Laan", "Maan", "Naan", "Lyudi", "Vaskan", "Vaskam", "Karn",
+    "Han", "Haan", "Ban", "Baan", "Van", "Vaan", "Kulevi", "Kulervi", "Aley", "Adey", "Kamara", "Kamaran", "Koln", "Kon", "Kalevi",
+    "Kalervi", "Miniska", "Wenska", "Venska", "Vinska", "Winska", "Daralo", "Daranie", "Daranye", "Olgan", "Olgam", "Nirdan", "Nirdam", "Lirdan", "Lirdam",
+    "Pellam", "Pellan"
+  ]
+},
+
+"Arcand": {
+  "male_first_names": [
+    "Thomas", "Charles", "Louis", "John", "Jonas", "Jonathan", "Philip", "James", "Jack", "Leon", "Paul", "Raul", "Saul", "Peter", "Hiram",
+    "George", "Frederick", "Randolph", "Victor", "Donald", "William", "Alphons", "Andrew", "Hugh", "Whitelaw", "Joseph", "Sidewall", "Humbert", "Robert", "Lambert",
+    "Norbert", "Gilbert", "Gerald", "Josh", "Martin", "Michael", "Marcus"
+  ],
+  "female_first_names": [
+    "Charlie", "Louisa", "Luisa", "Johanna", "Jean", "Grace", "Philipa", "Susan", "Andrea", "Leona", "Jacqueline", "Jennifer", "Georgie", "Alberta", "Josepha",
+    "Lisa", "Elizabeth", "Augusta", "Caitlyn", "Victoria", "Lea", "Loane", "Joyce"
+  ],
+  "last_names": [
+    "Johnson", "Jackson", "Wilson", "Williamson", "Harrison", "Bush", "Butcher", "Baker", "Brown", "White", "Black", "Red", "Reagan", "Biden", "McKinley",
+    "Pierce", "Franklin", "Hunter", "Lumberjack", "Lawson", "Cleveland", "Tyler", "Taylor", "Jobs", "Jameson", "Smith", "Smithers", "Burns", "Born", "Humphrey",
+    "Nixon", "Robertson", "Watt", "Reid", "Eddison", "Bullock", "Cooper", "Davies", "Jefferson", "Lincoln", "McKee", "Boylston", "Johnston", "Byrnes", "McKirk",
+    "Dixon", "Wilis", "Robinson", "Wayne", "Newman", "Hoffman", "Huntington", "Washington", "Blair", "McAdoo", "Kirkman", "Boyman", "Cass", "Mastermind", "Kent",
+    "Brooks", "Simpson", "Samson", "Hutcher", "Buscow", "Bee", "Richarson", "Lennon", "Pullman", "Garfield", "Hayes", "Chubbs", "Girby", "Bronson", "Baggerley",
+    "Walterson", "Garbey"
+  ]
+},
+
+ "Wensh": {
+  "male_first_names": [
+    "Abedu", "Abel", "Asiz", "Marza", "Eskandi", "Fulbe", "Haile", "Karos", "Tulbe", "Tabaras", "Moshi", "Bakundo", "Kirgen", "Karti", "Gedere",
+    "Mumat", "Mumad", "Kelifa", "Gaas", "Gaaz", "Gavar", "Hussan", "Haitham", "Ismail", "Yurij", "Yujiv", "Amar", "Ghasafi", "Moyav", "Ambaraz",
+    "Lutaz", "Aldo", "Rashey", "Tayip", "Goldor", "Misal", "Gorga"
+  ],
+  "female_first_names": [
+    "Ala", "Ama", "Asel", "Asiza", "Marza", "Eskandaa", "Maha", "Mala", "Nala", "Bakunda", "Kirgena", "Fania", "Armen", "Luti", "Moka",
+    "Moïs", "Kelde", "Talipa", "Misala", "Miala", "Askendr", "Zahina", "Kosora"
+  ],
+  "last_names": [
+    "Koras", "Beyim", "Bohor", "Baaj", "Belem", "Kader", "Koyli", "Masra", "Somko", "Sassari", "Agor", "Paskari", "Anderev", "Asfafu", "Busra",
+    "Lusra", "Kaori", "Gebele", "Gedele", "Kodosh", "Zahil", "Xarafi", "Qunsaf", "Titurus", "Bana", "Bol", "Atari", "Goyf", "Maedr", "Junqi",
+    "Junshi", "Muss", "Uaraf", "Seyim", "Feref", "Orga", "Lek", "Lesh", "Munsor", "Garbi", "Fuzala", "Mirdam", "Dinga", "Liposef", "Zundere",
+    "Moy", "Gudira", "Vehendr", "Urki", "Zahef", "Omera", "Beykossi", "Torbele", "Tordele", "Guaranzi", "Oshoki", "Baldundr", "Oko", "Zomko", "Abako",
+    "Koniko", "Kodr", "Abele", "Shukele", "Mako", "Nako", "Ijarko", "Dalko", "Umbele", "Azako", "Kezako", "Tipele", "Poyko", "Modr", "Anikele",
+    "Oshiko", "Mabendr"
+  ]
+},
+
+"Kelnos": {
+  "male_first_names": [
+    "Alfonso", "Peire", "Juan", "Jacobo", "Jaime", "Jaume", "Miguel", "Luis", "Joaquim", "Joaquin", "Carlos", "Francisco", "Roberto", "Alberto",
+	"Norberto", "Edmundo", "Eduardo", "Marcial", "José", "Abelardo", "Sébastiano", "Esteban", "Cristobal", "Pablo", "Paolo", "Raul", "Saul", "Umberto",
+	"Gustavo", "Victorio", "Leo", "Leonardo", "Hugo", "Maximiliano", "Jorge", "Samuel", "Guillermo", "Milano", "Tomaso"
+  ],
+  "female_first_names": [
+    "Carla", "Clara", "Alfonsina", "Peira", "Juana", "Jacoba", "Miguela", "Luisa", "Francisca", "Roberta", "Alberta", "Norberta", "Edmunda", "Eduarda",
+	"Joséfa", "Abelarda", "Christina", "Paola", "Raula", "Saula", "Umberta", "Carmen", "Isabella", "Margarita", "Victoria", "Lea", "Leonarda", "Jorga",
+	"Samuela", "Guillerma", "Milana", "Melania", "Tomasa", "Nicola", "Ida", "Ada"
+  ],
+  "last_names": [
+    "Perez", "Gonzalez", "Rodriguez", "Alardo", "Bentez", "Puerez", "Bustamante", "Riviera", "Fiera", "Bolivar", "Caldon", "Cardonez", "Come", "Harnalez",
+	"Cortes", "Savi", "Pundeles", "Moca", "Mirales", "Morales", "Reyes", "Martinez", "Riquez", "Aguirre", "Orbano", "Orbanez", "Jimenez", "Vasquez"
+  ]
+},
+
+"Swavian": {
+  "male_first_names": [
+    "Alfonso", "Peire", "Juan", "Jacobo", "Jaime", "Jaume", "Miguel", "Luis", "Joaquim", "Joaquin", "Carlos", "Francisco", "Roberto", "Alberto",
+	"Norberto", "Edmundo", "Eduardo", "Marcial", "José", "Abelardo", "Sébastiano", "Esteban", "Cristobal", "Pablo", "Paolo", "Raul", "Saul", "Umberto",
+	"Gustavo", "Victorio", "Leo", "Leonardo", "Hugo", "Maximiliano", "Jorge", "Samuel", "Guillermo", "Milano", "Tomaso"
+  ],
+  "female_first_names": [
+    "Carla", "Clara", "Alfonsina", "Peira", "Juana", "Jacoba", "Miguela", "Luisa", "Francisca", "Roberta", "Alberta", "Norberta", "Edmunda", "Eduarda",
+	"Joséfa", "Abelarda", "Christina", "Paola", "Raula", "Saula", "Umberta", "Carmen", "Isabella", "Margarita", "Victoria", "Lea", "Leonarda", "Jorga",
+	"Samuela", "Guillerma", "Milana", "Melania", "Tomasa", "Nicola", "Ida", "Ada"
+  ],
+  "last_names": [
+    "Perez", "Gonzalez", "Rodriguez", "Alardo", "Bentez", "Puerez", "Bustamante", "Riviera", "Fiera", "Bolivar", "Caldon", "Cardonez", "Come", "Harnalez",
+	"Cortes", "Savi", "Pundeles", "Moca", "Mirales", "Morales", "Reyes", "Martinez", "Riquez", "Aguirre", "Orbano", "Orbanez", "Jimenez", "Vasquez"
+  ]
+},
+
+"Sudospartakian": {
+  "male_first_names": [
+    "Adolf", "Peter", "Jens", "Jakob", "Hans", "Otto", "Michael", "Ludwig", "Joachim", "Joaquin", "Karl", "Franz", "Rupprecht", "Albrecht",
+	"Günther", "Edmund", "Eduard", "Oswald", "Josef", "Adelbrecht", "Werner", "Stefan", "Christoph", "August", "Paul", "Martin", "Rudolf", "Walther",
+	"Gustav", "Viktor", "Leo", "Leonhard", "Hugo", "Maximilian", "Jürgen", "Frederich", "Wilhelm", "Waldemar", "Thomas"
+  ],
+  "female_first_names": [
+    "Karla", "Klara", "Ulrika", "Petra", "Walburga", "Jakoba", "Michaela", "Tankreda", "Franziska", "Kaya", "Katya", "Mathilda", "Manfreda", "Eduarda",
+	"Josefa", "Ingrid", "Kristina", "Paula", "Brigitte", "Klementia", "Karina", "Frederika", "Wilma", "Margreta", "Viktoria", "Lea", "Leonharda", "Elsa",
+	"Zita", "Wilhelma", "Heike", "Hannah", "Minna", "Gertrude", "Ida", "Annika"
+  ],
+  "last_names": [
+    "Müller", "Goetz", "Mandchmal", "Eichelbaum", "Bäker", "Gerz", "Altenhausen", "Schuli", "Kartoffeln", "Steiger", "Schneider", "Becker", "Bunder", "Alsen",
+	"Marker", "Bach", "Hirsch", "Koenig", "Jung", "Schmidt", "Schulz", "Stein", "Strauss", "Fried", "Neuberger", "Burger", "Manndorf", "Hartmann"
+  ]
+},
+
+"Ostrospartakian": {
+  "male_first_names": [
+    "Adolf", "Peter", "Jens", "Jakob", "Hans", "Otto", "Michael", "Ludwig", "Joachim", "Joaquin", "Karl", "Franz", "Rupprecht", "Albrecht",
+	"Günther", "Edmund", "Eduard", "Oswald", "Josef", "Adelbrecht", "Werner", "Stefan", "Christoph", "August", "Paul", "Martin", "Rudolf", "Walther",
+	"Gustav", "Viktor", "Leo", "Leonhard", "Hugo", "Maximilian", "Jürgen", "Frederich", "Wilhelm", "Waldemar", "Thomas"
+  ],
+  "female_first_names": [
+    "Karla", "Klara", "Ulrika", "Petra", "Walburga", "Jakoba", "Michaela", "Tankreda", "Franziska", "Kaya", "Katya", "Mathilda", "Manfreda", "Eduarda",
+	"Josefa", "Ingrid", "Kristina", "Paula", "Brigitte", "Klementia", "Karina", "Frederika", "Wilma", "Margreta", "Viktoria", "Lea", "Leonharda", "Elsa",
+	"Zita", "Wilhelma", "Heike", "Hannah", "Minna", "Gertrude", "Ida", "Annika"
+  ],
+  "last_names": [
+    "Müller", "Goetz", "Mandchmal", "Eichelbaum", "Bäker", "Gerz", "Altenhausen", "Schuli", "Kartoffeln", "Steiger", "Schneider", "Becker", "Bunder", "Alsen",
+	"Marker", "Bach", "Hirsch", "Koenig", "Jung", "Schmidt", "Schulz", "Stein", "Strauss", "Fried", "Neuberger", "Burger", "Manndorf", "Hartmann"
+  ]
+},
+
+"Wisispartakian": {
+  "male_first_names": [
+    "Adolf", "Peter", "Jens", "Jakob", "Hans", "Otto", "Michael", "Ludwig", "Joachim", "Joaquin", "Karl", "Franz", "Rupprecht", "Albrecht",
+	"Günther", "Edmund", "Eduard", "Oswald", "Josef", "Adelbrecht", "Werner", "Stefan", "Christoph", "August", "Paul", "Martin", "Rudolf", "Walther",
+	"Gustav", "Viktor", "Leo", "Leonhard", "Hugo", "Maximilian", "Jürgen", "Frederich", "Wilhelm", "Waldemar", "Thomas"
+  ],
+  "female_first_names": [
+    "Karla", "Klara", "Ulrika", "Petra", "Walburga", "Jakoba", "Michaela", "Tankreda", "Franziska", "Kaya", "Katya", "Mathilda", "Manfreda", "Eduarda",
+	"Josefa", "Ingrid", "Kristina", "Paula", "Brigitte", "Klementia", "Karina", "Frederika", "Wilma", "Margreta", "Viktoria", "Lea", "Leonharda", "Elsa",
+	"Zita", "Wilhelma", "Heike", "Hannah", "Minna", "Gertrude", "Ida", "Annika"
+  ],
+  "last_names": [
+    "Müller", "Goetz", "Mandchmal", "Eichelbaum", "Bäker", "Gerz", "Altenhausen", "Schuli", "Kartoffeln", "Steiger", "Schneider", "Becker", "Bunder", "Alsen",
+	"Marker", "Bach", "Hirsch", "Koenig", "Jung", "Schmidt", "Schulz", "Stein", "Strauss", "Fried", "Neuberger", "Burger", "Manndorf", "Hartmann"
+  ]
+},
+
+"Marovian": {
+  "male_first_names": [
+    "Adolf", "Peter", "Jens", "Jakob", "Hans", "Otto", "Michael", "Ludwig", "Joachim", "Joaquin", "Karl", "Franz", "Rupprecht", "Albrecht",
+	"Günther", "Edmund", "Eduard", "Oswald", "Josef", "Adelbrecht", "Werner", "Stefan", "Christoph", "August", "Paul", "Martin", "Rudolf", "Walther",
+	"Gustav", "Viktor", "Leo", "Leonhard", "Hugo", "Maximilian", "Jürgen", "Frederich", "Wilhelm", "Waldemar", "Thomas"
+  ],
+  "female_first_names": [
+    "Karla", "Klara", "Ulrika", "Petra", "Walburga", "Jakoba", "Michaela", "Tankreda", "Franziska", "Kaya", "Katya", "Mathilda", "Manfreda", "Eduarda",
+	"Josefa", "Ingrid", "Kristina", "Paula", "Brigitte", "Klementia", "Karina", "Frederika", "Wilma", "Margreta", "Viktoria", "Lea", "Leonharda", "Elsa",
+	"Zita", "Wilhelma", "Heike", "Hannah", "Minna", "Gertrude", "Ida", "Annika"
+  ],
+  "last_names": [
+    "Müller", "Goetz", "Mandchmal", "Eichelbaum", "Bäker", "Gerz", "Altenhausen", "Schuli", "Kartoffeln", "Steiger", "Schneider", "Becker", "Bunder", "Alsen",
+	"Marker", "Bach", "Hirsch", "Koenig", "Jung", "Schmidt", "Schulz", "Stein", "Strauss", "Fried", "Neuberger", "Burger", "Manndorf", "Hartmann"
+  ]
+},
+
+"Ocarnian": {
+  "male_first_names": [
+    "Ábel", "Péter", "Janusz", "Jakab", "János", "Miklós", "Mihály", "Lajos", "Joáhim", "Laszlo", "Károly", "Ferenc", "Róbert", "Albert",
+	"Kálmán", "Egon", "Edvárd", "Imre", "József", "Kornél", "Lőrinc", "István", "Kristóf", "Augusztus", "Pál", "Alajos", "Zoltán", "Ratko",
+	"Gusztáv", "Győző", "Miksa", "Nándor", "Hugó", "Csombor", "György", "Ágoston", "Vilmos", "Dénes", "Donát"
+  ],
+  "female_first_names": [
+    "Abigél", "Fruzsina", "Anikó", "Angyalka", "Androméda", "Piroska", "Zsanett", "Lotti", "Erzsébet", "Etelka", "Cecília", "Csilla", "Borbolya", "Borbála",
+	"Boglárka", "Bernadett", "Bianka", "Annamária", "Aranka", "Apollónia", "Imola", "Ilona", "Izabella", "Irén", "Ildikó", "Gizella", "Jolana", "Józsa",
+	"Juliska", "Viktória", "Zenóbia", "Tímea", "Zsófia", "Margitka", "Margó", "Petra"
+  ],
+  "last_names": [
+    "Angyal", "Balint", "Bibó", "Bödör", "Bődőr", "Bús", "Elek", "Ferenczy", "Forgács", "Fülei", "Haász", "Hajnal", "Almásy", "Botond",
+	"Metikoš", "Diószegi", "Farkaš", "Frivaldszky", "Somssich", "Tihanyi", "Vékony", "Povázsay", "Kárpáti", "Kornfeder", "Herczog", "Nad", "Nemes", "Bodrogi"
+  ]
+},
+
+"Kusslhan": {
+  "male_first_names": [
+    "Vladimir", "Pyotr", "Ivan", "Sergey", "Mikhaïl", "Yaropoll", "Radimir", "Radomir", "Vojtech", "Lavrenti", "Lev", "Grigori", "Gueorgui", "Andrei",
+	"Pavel", "Nikolai", "Edvard", "Dimitri", "Aleksandr", "Iuri", "Nikita", "Kiril", "Igor", "Maksim", "Iocif", "Leonid", "Ievgeni", "Branislav",
+	"Feodor", "Oleg", "Zhakary", "Boris", "Syatopolk", "Vyatchelav", "Mstislav", "Avgust", "Konstantin", "Stepan", "Viktor"
+  ],
+  "female_first_names": [
+    "Svetlana", "Ivana", "Petra", "Vladimira", "Anastasia", "Anna", "Irena", "Elena", "Nadia", "Nadeja", "Olga", "Tatiana", "Evdokia", "Jadwiga",
+	"Maria", "Katarina", "Adela", "Ksenia", "Marina", "Lydia", "Milena", "Mstislava", "Misha", "Masha", "Antonina", "Bozena", "Bronislawa", "Ludmila",
+	"Jarmila", "Venceslava", "Jaroslawa", "Boleslava", "Zbigniewa", "Bogdana", "Bogna", "Dragoslava"
+  ],
+  "last_names": [
+    "Azarov", "Abramov", "Belinski", "Baranov", "Voronov", "Gorbounov", "Gavrilov", "Gagarine", "Dragomirov", "Dolgoroukov", "Iolkine", "Joukov", "Jdanov", "Zakharov",
+	"Lavrov", "Loukov", "Mikhalev", "Nemtsov", "Novosseltsev", "Obolenski", "Pavlenko", "Rykov", "Sazonov", "Tikhonov", "Ounkovski", "Khoudiakov", "Tsereteli", "Iouchkov"
+  ]
+}
+
+  }
+}
+

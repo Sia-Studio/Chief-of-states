@@ -1,0 +1,16 @@
+{
+  "id" : "state_290",
+  "owner" : "CHO",
+  "type" : "land",
+  "cantons" : [ 643, 644, 359, 727, 552, 2502 ],
+  "population" : 1000000,
+  "legitimate_claim" : [ "CHO" ],
+  "fragile_claim" : [ ],
+  "population_type" : {
+    "retraités" : 10,
+    "handicapés" : 0,
+    "employés" : 0,
+    "sans-emploi" : 80,
+    "enfants" : 10
+  }
+}
