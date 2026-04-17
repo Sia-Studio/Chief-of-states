@@ -1,13 +1,7 @@
 target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
 
 ### IntelliJ IDEA ###
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
+.idea/
 *.iws
 *.iml
 *.ipr
@@ -37,10 +31,10 @@ build/
 ### Mac OS ###
 .DS_Store
 
-/cache/
+cache/
 generated_portraits/
 *.bmp
 *.png
 *.ttf
-analyses/
+analysis/
 cantons.csv
